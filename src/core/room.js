@@ -25,6 +25,7 @@ import {
 import {
     adjustMoveAccuracy,
     applyStageChange,
+    applyMirrorHerbs,
     calculateStagedStats,
     clearHitKillSurvivalGrace,
     disableHitKillProtection,
@@ -722,6 +723,7 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
         const changed = applyStageChange(consumed.token, seed[1], 1);
         return recordTraitEvent(changed, { kind: "item", sourceId: itemId, label: "Semente ativada", detail: `Terreno ${terrain}`, round: room.round });
     });
+    combined=applyMirrorHerbs(tokenInput,combined,room.round);
     return { tokens: combined, weather:weatherClearedByTeraformZero?"limpo":resolveExceptionalWeather(weather,combined), terrain, weatherClearedByTeraformZero };
 };
 
@@ -1672,7 +1674,7 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
     return {
         room: {
             ...room,
-            tokens:tokens.map(advanceGimmickRound),
+            tokens:applyMirrorHerbs(room.tokens,tokens,room.round).map(advanceGimmickRound),
             gmaxHazards:room.gmaxHazards.map(entry=>({...entry,turns:entry.turns-1})).filter(entry=>entry.turns>0),
             hitKillProtectionUsed,
             hitKillProtectionDisabled,

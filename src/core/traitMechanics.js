@@ -244,8 +244,10 @@ export const getHeldItemPatchBlockReason = (previousSnapshot, nextSnapshot) => {
 
 export const setAbilitySuppressed = (token, suppressed, reason = "Efeito da cena") => {
     const state = normalizeTraitState(token?.traitState, token?.item, token?.ability);
+    const clearFireBoost = suppressed && token?.gimmickState?.active !== "mega" && traitSlug(token?.ability) === "flash-fire" && Array.isArray(token?.specialState?.markers);
     return {
         ...token,
+        ...(clearFireBoost ? {specialState:{...token.specialState,markers:token.specialState.markers.filter(marker=>marker!=="flash-fire-boost")}} : {}),
         traitState: {
             ...state,
             ability: {
@@ -338,7 +340,7 @@ const ITEM_PROFILES = Object.freeze({
     "ability-shield": profile("ability-shield", "Impede que outros efeitos suprimam, troquem, substituam ou ignorem a habilidade do portador.", "Tentativa de alterar ou ignorar a habilidade", "automatic"),
     "air-balloon": profile("air-balloon", "Concede imunidade a golpes de Ground até estourar ao sofrer dano.", "Golpe de Ground ou dano recebido", "automatic"),
     "adrenaline-orb": profile("adrenaline-orb", "Aumenta a Velocidade em um estágio quando Intimidate é ativada contra o portador.", "Intimidate", "automatic"),
-    "mirror-herb": profile("mirror-herb", "Copia aumentos de atributos de um oponente uma vez. O Narrador aplica o efeito quando não houver resolução automática.", "Aumento de atributos do oponente", "guided"),
+    "mirror-herb": profile("mirror-herb", "Copia aumentos de atributos de um oponente uma vez.", "Aumento de atributos do oponente", "automatic"),
     "assault-vest": profile("assault-vest", "Reduz dano especial, mas impede movimentos de estado.", "Golpe especial recebido ou movimento de estado", "automatic"),
     "black-sludge": profile("black-sludge", "Recupera Pokémon de Poison e fere os demais no fim da rodada.", "Fim da rodada", "automatic"),
     "choice-band": profile("choice-band", "Fortalece golpes físicos e registra o primeiro movimento para o bloqueio de escolha.", "Primeiro movimento ofensivo", "contextual"),

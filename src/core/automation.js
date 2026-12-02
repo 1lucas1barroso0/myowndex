@@ -189,6 +189,27 @@ export const applyStageChange = (token, stat, change) => {
     return { ...next, stats: calculateStagedStats(next) };
 };
 
+// Copy an opponent's actual positive stage changes, not its total stages.
+export const applyMirrorHerbs = (before, after, round = 0) => {
+    const previous = new Map(before.map(token => [token.id, token]));
+    const boosts = after.flatMap(token => {
+        const old = previous.get(token.id);
+        if (!old || token.currentHp <= 0 || token.side === "neutral" || !token.side) return [];
+        const initial = normalizeStageMap(old.stages), current = normalizeStageMap(token.stages);
+        const changes = Object.entries(current).filter(([stat, value]) => value > initial[stat]).map(([stat, value]) => [stat, value - initial[stat]]);
+        return changes.length ? [{ token, changes }] : [];
+    });
+    return after.map(token => {
+        if (token.currentHp <= 0 || !token.side || token.side === "neutral" || !isHeldItemActive(token) || traitSlug(token.item) !== "mirror-herb") return token;
+        const current = normalizeStageMap(token.stages);
+        const selected = boosts.find(event => event.token.side !== token.side && event.changes.some(([stat]) => current[stat] < 6));
+        if (!selected) return token;
+        let next = consumeHeldItem(token, { reason: "Mirror Herb copiou aumentos de "+selected.token.name, round }).token;
+        for (const [stat, change] of selected.changes) next = applyStageChange(next, stat, change);
+        return recordTraitEvent(next, {kind:"item",sourceId:"mirror-herb",label:"Aumentos copiados",detail:"Mirror Herb copiou "+selected.token.name,round});
+    });
+};
+
 export const getDefensiveTypes = token => {
     const teraType = normalizeSlug(token?.teraType);
     if (token?.teraActive && teraType && teraType!=="stellar") return [teraType];
@@ -1836,6 +1857,7 @@ export const applyMoveConsequences = ({
         });
     }
 
+    nextTokens = applyMirrorHerbs(source,nextTokens,round);
     return {
         tokens: nextTokens,
         hitKillProtectionUsed: nextHitKillProtectionUsed,

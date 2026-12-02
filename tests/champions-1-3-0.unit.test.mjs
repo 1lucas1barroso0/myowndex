@@ -83,3 +83,15 @@ test('M-D all roster forms have a pinned, non-level-up training pool',()=>{
  }
 });
 test('Battle Bond Greninja can Mega Evolve with its stone',()=>assert.equal(megaFormFor({speciesName:'greninja-battle-bond',speciesId:10116,item:'greninjanite'}),'greninja-mega'));
+
+import { applyMirrorHerbs } from '../src/core/automation.js';
+import { setAbilitySuppressed } from '../src/core/traitMechanics.js';
+test('Mirror Herb copies actual opposing stage increases once without copying existing stages',()=>{
+ const holder={id:'a',name:'Holder',side:'player',currentHp:100,maxHp:100,item:'mirror-herb',stages:{attack:1}};const enemy={id:'b',name:'Opponent',side:'enemy',currentHp:100,maxHp:100,stages:{attack:2,speed:2}};
+ const after=[holder,{...enemy,stages:{attack:4,speed:1,'special-attack':1}}];const result=applyMirrorHerbs([holder,enemy],after,1);
+ assert.equal(result[0].item,'');assert.equal(result[0].stages.attack,3);assert.equal(result[0].stages.speed,0);assert.equal(result[0].stages['special-attack'],1);assert.equal(applyMirrorHerbs([holder,enemy],result,2)[0].stages.attack,3);
+});
+test('suppressed Flash Fire cannot carry an inactive boost into a later Mega Evolution',()=>{
+ const normal={ability:'flash-fire',specialState:{markers:['flash-fire-boost']}};assert.deepEqual(setAbilitySuppressed(normal,true).specialState.markers,[]);
+ const mega={...normal,gimmickState:{active:'mega'}};assert.deepEqual(setAbilitySuppressed(mega,true).specialState.markers,['flash-fire-boost']);
+});

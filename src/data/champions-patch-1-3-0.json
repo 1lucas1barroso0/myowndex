@@ -153,6 +153,66 @@
       "original": "Copies an ally's stat changes on entry.",
       "portuguese": "Copia as alterações de atributos de um aliado ao entrar em campo.",
       "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:adrenaline-orb": {
+      "original": "Raises Speed by one stage when Intimidate is used against the holder; consumed.",
+      "portuguese": "Aumenta a Velocidade em um estágio quando o portador sofre Intimidate; é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:mirror-herb": {
+      "original": "Copies an opposing Pokémon's stat increases once, then is consumed.",
+      "portuguese": "Copia uma vez os aumentos de atributos de um Pokémon adversário e é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:assault-vest": {
+      "original": "Increases Special Defense by 50% but prevents status moves.",
+      "portuguese": "Aumenta a Defesa Especial em 50%, mas impede movimentos da categoria Status.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:choice-band": {
+      "original": "Raises Attack by 50% and locks the holder into its chosen move.",
+      "portuguese": "Aumenta o Ataque em 50% e restringe o portador ao movimento escolhido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:choice-specs": {
+      "original": "Raises Special Attack by 50% and locks the holder into its chosen move.",
+      "portuguese": "Aumenta o Ataque Especial em 50% e restringe o portador ao movimento escolhido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:flame-orb": {
+      "original": "Burns the holder at the end of a turn if possible.",
+      "portuguese": "Queima o portador no fim da rodada, se possível.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:toxic-orb": {
+      "original": "Badly poisons the holder at the end of a turn if possible.",
+      "portuguese": "Envenena gravemente o portador no fim da rodada, se possível.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:weakness-policy": {
+      "original": "Raises Attack and Special Attack by two stages when hit by a super-effective move; consumed.",
+      "portuguese": "Ao sofrer um golpe superefetivo, aumenta Ataque e Ataque Especial em dois estágios e é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:heatranite": {
+      "original": "Enables Heatran to Mega Evolve.",
+      "portuguese": "Permite que Heatran Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:latiasite": {
+      "original": "Enables Latias to Mega Evolve.",
+      "portuguese": "Permite que Latias Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:latiosite": {
+      "original": "Enables Latios to Mega Evolve.",
+      "portuguese": "Permite que Latios Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:tatsugirinite": {
+      "original": "Enables Tatsugiri to Mega Evolve.",
+      "portuguese": "Permite que Tatsugiri Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
     }
   },
   "formAbilities": {

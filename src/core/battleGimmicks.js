@@ -33,7 +33,7 @@ const ZA_MEGA_FORM_DATA = new Map(zaForms.entries.map(entry=>[entry.name,{
  abilities:entry.ability?[{ability:{name:entry.ability}}]:[],
  stats:Object.entries(entry.stats).map(([name,base_stat])=>({stat:{name},base_stat})),
 }]));
-export const getZAMegaFormData = key => ZA_MEGA_FORM_DATA.get(slug(key))||null;
+export const getZAMegaFormData = key => applyChampionsFormAbility(ZA_MEGA_FORM_DATA.get(slug(key))||null);
 const GMAX_SPECIES = new Set([
   "venusaur","charizard","blastoise","butterfree","pikachu","meowth",
   "machamp","gengar","kingler","lapras","eevee","snorlax",

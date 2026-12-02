@@ -117,17 +117,32 @@
       ],
       "implementation": {
         "status": "published-with-follow-up-review",
-        "publishedRevision": "7592acdf58f97c270f5fc418294900b5e53e20e4",
-        "publishedVersion": "2.3.4",
+        "publishedRevision": "426e44b4a221bee4af07583b2a6252ac1546e223",
+        "publishedVersion": "2.3.5",
         "scope": [
           "Accuracy and Rock Slide secondary",
           "Official training additions",
           "Stalwart Substitute bypass",
-          "Fire Boost persistence on Mega Evolution"
+          "Fire Boost persistence on Mega Evolution",
+          "Fire Boost persists through ability loss and suppression"
         ],
-        "remaining": [
-          "2.3.5 extends Fire Boost persistence to ability loss/suppression, consistent with current Showdown implementation; verify release"
-        ]
+        "remaining": [],
+        "verification": {
+          "date": "2026-12-02",
+          "productionUrl": "https://myowndex.vercel.app/api/version",
+          "productionVersion": "2.3.5",
+          "productionRevision": "426e44b4a221bee4af07583b2a6252ac1546e223",
+          "vercelDeployment": "dpl_dZW3RDRRmCoeTz3S1u7sThhDaKZ5",
+          "vercelState": "READY",
+          "qualityRun": 46952221790,
+          "qualityJob": "success",
+          "browserQualityJob": "success",
+          "targetedChampionsTests": {
+            "passed": 22,
+            "failed": 0
+          },
+          "sourceFreshness": "blocked: upstream source changes still require separate review"
+        }
       }
     },
     {
@@ -297,7 +312,7 @@
         "https://pocketmonsters.net/news/9774"
       ],
       "implementation": {
-        "status": "release-candidate",
+        "status": "published-with-follow-up-review",
         "scope": [
           "26 base form records, six Mega form records, existing Mega Greninja compatibility, 24 pinned training pools",
           "Eight held items and four Mega Stones in editor and reference data",
@@ -311,10 +326,27 @@
           "Storm Drain and Lightning Rod single-target redirection and Stalwart bypass"
         ],
         "remaining": [
-          "Verify production version/revision and UI manually",
           "Review upstream callback changes before moving global Showdown pin",
           "Resolve ambiguous multi-ally scenes and exact per-hit, simultaneous boost and rare ability acquisition interactions; core RPG guidance still applies"
-        ]
+        ],
+        "publishedRevision": "426e44b4a221bee4af07583b2a6252ac1546e223",
+        "publishedVersion": "2.3.5",
+        "verification": {
+          "date": "2026-12-02",
+          "productionUrl": "https://myowndex.vercel.app/api/version",
+          "productionVersion": "2.3.5",
+          "productionRevision": "426e44b4a221bee4af07583b2a6252ac1546e223",
+          "vercelDeployment": "dpl_dZW3RDRRmCoeTz3S1u7sThhDaKZ5",
+          "vercelState": "READY",
+          "qualityRun": 46952221790,
+          "qualityJob": "success",
+          "browserQualityJob": "success",
+          "targetedChampionsTests": {
+            "passed": 22,
+            "failed": 0
+          },
+          "sourceFreshness": "blocked: upstream source changes still require separate review"
+        }
       },
       "movesSource": "https://www.pokemon-zone.com/champions/regulations/m-d/"
     }

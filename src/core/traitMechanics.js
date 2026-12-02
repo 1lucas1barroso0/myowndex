@@ -290,7 +290,7 @@ const ABILITY_PROFILES = Object.freeze({
     "battle-bond": profile("battle-bond", "Uma vez por batalha, um nocaute eleva Ataque, Ataque Especial e Velocidade em um estágio na referência atual.", "Nocaute causado", "automatic"),
     "color-change": profile("color-change", "Ao sofrer dano, assume o tipo do movimento recebido.", "Dano direto", "automatic"),
     "costar": profile("costar", "Copia os estágios do aliado ao entrar em campo.", "Entrada em campo", "contextual"),
-    "commander": profile("commander", "Tatsugiri entra na boca de Dondozo aliado, que ganha dois estágios nos cinco atributos de combate. O Narrador controla a dupla e suas ações.", "Entrada da dupla em campo", "guided"),
+    "commander": profile("commander", "Tatsugiri entra na boca de Dondozo aliado, que ganha dois estágios nos cinco atributos de combate. Tatsugiri fica protegido e não age; Dondozo não pode trocar.", "Entrada da dupla em campo", "automatic"),
     "water-compaction": profile("water-compaction", "Eleva a Defesa em dois estágios após sofrer dano de Water.", "Dano direto de Water", "automatic"),
     "special-order": profile("special-order", "Eleva o Ataque Especial em um estágio ao entrar em campo.", "Entrada ou Mega Evolução", "automatic"),
     "toxic-boost": profile("toxic-boost", "Fortalece movimentos físicos quando envenenado.", "Dano físico", "automatic"),

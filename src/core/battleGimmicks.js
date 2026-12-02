@@ -1,3 +1,4 @@
+import { isCommanderGuest } from "./commander.js";
 import zaForms from "../data/mega-za-forms.json" with { type: "json" };
 import { calculateStat, convertToTTRPG, NATURES } from "./mechanics.js";
 import { getPokemonSpriteSources } from "./pokemonSpriteSources.js";
@@ -185,7 +186,7 @@ export const trainerHasUsedGimmick = (token,snapshot,kind="") => {
       && normalizeGimmickState(other.gimmickState,other).used.some(id=>family.includes(id)));
 };
 export const getGimmickChoices = (token, {phase="batalha",snapshot=null}={})=>{
- if(!token || token.currentHp<=0 || phase!=="batalha" || snapshot?.battleEnded || snapshot?.initiative?.length)return [];
+ if(!token || token.currentHp<=0 || isCommanderGuest(token) || phase!=="batalha" || snapshot?.battleEnded || snapshot?.initiative?.length)return [];
  const state=normalizeGimmickState(token.gimmickState,token);
  if(state.active)return [];
  const used=new Set(state.used);

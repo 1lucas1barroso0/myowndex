@@ -1,3 +1,4 @@
+import { isCommanderGuest } from "./commander.js";
 import { formatPokemonWeight } from "./measurements.js";
 import { formatEnglishName } from "./names.js";
 import { isAbilityActive, isHeldItemActive, moveHasTrait, traitSlug } from "./traitMechanics.js";
@@ -490,7 +491,7 @@ const MOVE_FAMILIES = [
         profile: moveProfile("stage-control", "Controle excepcional de modificadores", "Limpa, copia, troca ou inverte estágios em vez de aplicar uma alteração simples.", "automatic"),
     },
     {
-        names: ["substitute", "leech-seed", "perish-song", "aqua-ring", "ingrain"],
+        names: ["substitute", "leech-seed", "perish-song", "aqua-ring", "ingrain", "magma-storm", "thunder-cage"],
         profile: moveProfile("persistent", "Efeito persistente", "Cria um estado visível que continua entre ações e é resolvido no fim de cada rodada.", "automatic"),
     },
     {
@@ -662,6 +663,8 @@ export const getAbilityMoveBlock = ({ move, attacker, defender, effectiveness = 
 
 export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = {}) => {
     const name = slug(move?.name);
+    if (isCommanderGuest(attacker)) return "Tatsugiri não pode agir enquanto estiver na boca de Dondozo";
+    if (defender?.id!==attacker?.id && isCommanderGuest(defender)) return "Tatsugiri está protegido por Commander";
     if (["dyna", "gmax"].includes(defender?.gimmickState?.active) && ["fissure", "guillotine", "horn-drill", "sheer-cold", "low-kick", "grass-knot", "heavy-slam", "heat-crash", "roar", "whirlwind"].includes(name)) return "Dynamax bloqueou este movimento";
     const protectedTarget = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection");
     const targetName = slug(move?.target?.name);

@@ -1,3 +1,4 @@
+import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollIntegerHpEffect, getBaseMaxHp } from "./integerRules.js";
 import { convertToTTRPG, formatName, RPG_SCALE_DIVISOR } from "./mechanics.js";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./math.js";
 import { CONDITION_HELP, RPG_STATUS_LABELS } from "./conditionHelp.js";
 import { rollPercentTest } from "./rpgRules.js";
+import { randomInt } from "./random.js";
 import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleConditions.js";
 import {
     copyObservedMove,
@@ -818,7 +820,7 @@ export const applyMoveConsequences = ({
     const protectionDisabledThisAction = [];
     const originalAttacker = source.find(token => token.id === attackerId);
     const originalTarget = targetId ? source.find(token => token.id === targetId) : null;
-    if (!originalAttacker || !move || !resolution) {
+    if (!originalAttacker || !move || !resolution || isCommanderGuest(originalAttacker)) {
         return {
             tokens: source,
             hitKillProtectionUsed: protectionUsage,
@@ -880,9 +882,10 @@ export const applyMoveConsequences = ({
     }
 
     const moveName = normalizeSlug(move?.name);
-    const moveConnected = Boolean(resolution.moveConnected ?? resolution.hit);
+    const untargetable = originalTarget && originalTarget.id !== originalAttacker.id && isCommanderGuest(originalTarget);
+    const moveConnected = !untargetable && Boolean(resolution.moveConnected ?? resolution.hit);
     const delayedDamage = ["future-sight", "doom-desire"].includes(moveName) && moveConnected;
-    const damageHit = Boolean(resolution.damageHit ?? resolution.hit) && !delayedDamage;
+    const damageHit = !untargetable && Boolean(resolution.damageHit ?? resolution.hit) && !delayedDamage;
     const targetSecondariesBlocked = Boolean(
         resolution.profile?.damaging
         && (resolution.traitModifiers?.suppressTargetSecondaries || resolution.traitModifiers?.blockTargetSecondaries)
@@ -1309,6 +1312,17 @@ export const applyMoveConsequences = ({
         specialChange = { kind: "reset-stages", targetId: target.id };
     }
 
+    if (moveConnected && moveName === "order-up" && applySelfChanges && commanderEffect(attacker,"host")) {
+        const stat=({"tatsugiri-curly":"attack","tatsugiri-droopy":"defense","tatsugiri-stretchy":"speed"})[commanderEffect(attacker,"host").sourceMove];
+        if(stat) attacker=applyTraitStage(attacker,stat,1,"ability","commander","Order Up reagiu à forma de Tatsugiri");
+    }
+    if (moveConnected && target && !substituteBlockedTarget && ["magma-storm","thunder-cage"].includes(moveName) && damage>0 && target.currentHp>0) {
+        const effects=normalizeVolatileEffects(target.volatileEffects).filter(effect=>effect.id!=="bound");
+        effects.push({id:"bound",sourceMove:moveName,sourceTokenId:attacker.id,sourceName:attacker.name,turns:isHeldItemActive(attacker)&&traitSlug(attacker.item)==="grip-claw"?7:randomInt(4,5,random),amount:isHeldItemActive(attacker)&&traitSlug(attacker.item)==="binding-band"?6:8});
+        replaceEntity(target.id,{...target,volatileEffects:effects});
+        specialNarratives.push(`${target.name} ficou preso por ${formatName(moveName)}.`);
+        trackedEffect="bound";
+    }
     if (moveConnected && moveName === "psych-up" && target) {
         const stages = normalizeStageMap(target.stages);
         const changed = { ...attacker, stages };
@@ -1857,7 +1871,7 @@ export const applyMoveConsequences = ({
         });
     }
 
-    nextTokens = applyMirrorHerbs(source,nextTokens,round);
+    nextTokens = clearBrokenCommanderLinks(applyMirrorHerbs(source,nextTokens,round));
     return {
         tokens: nextTokens,
         hitKillProtectionUsed: nextHitKillProtectionUsed,

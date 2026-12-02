@@ -121,12 +121,12 @@
           "accuracy and Rock Slide flinch in current move resolution",
           "learnset additions via cache-independent training overlay",
           "Stalwart substitute bypass in status and damage resolution",
-          "paired reference text"
+          "paired reference text",
+          "Flash Fire current Mega persistence and ordinary active ability condition"
         ],
         "remaining": [
-          "Verify Flash Fire Mega Evolution, suppression and switch-out",
-          "Run complete test suite and verify production",
-          "Audit other consumers and source regeneration"
+          "Verify Flash Fire and Stalwart interactions end-to-end; verify explicit historical references",
+          "Complete dependent catalog regeneration, full tests, typecheck, lint and production verification"
         ]
       }
     },
@@ -200,7 +200,7 @@
           "Recruit Pokémon",
           "Roster Info"
         ],
-        "countingCaution": "Do not infer two unnamed Mega species from the count of four: Tatsugiri has three forms. Verify the official roster and counting convention.",
+        "countingCaution": "Reported four Mega species include Latias, Latios, Heatran and Tatsugiri; the latter has three distinct Mega forms. Verify in-game roster before marking complete.",
         "reportedNewPokemon": [
           "cobalion",
           "cryogonal",
@@ -208,7 +208,7 @@
           "flamigo",
           "flygon",
           "grafaiai",
-          "greninja",
+          "greninja-battle-bond",
           "grumpig",
           "heatran",
           "kecleon",
@@ -254,15 +254,16 @@
             "stretchy"
           ],
           "abilityJapanese": "とくじょう",
-          "abilityEnglish": null,
+          "abilityEnglish": "Special Order",
           "effect": {
             "trigger": "Each entry into battle",
             "stat": "special-attack",
             "stages": 1
           },
-          "notes": "No verified official English name in this audit. Do not promote fan translations such as Premium Grade to an official identifier. Verify the Mega Evolution trigger and re-entry interactions before implementation.",
+          "notes": "English name corroborated by Serebii, Pokémon Zone and current Showdown data. Entry and acquisition on Mega Evolution coded; interactions need end-to-end verification.",
           "reportedAbilityEnglish": "Special Order",
-          "reportedAbilitySource": "https://pokechampdex.com/news/reg-m-d-leak-24-pokemon-4-mega-abilities-items-pokemon-champions/en"
+          "reportedAbilitySource": "https://pokechampdex.com/news/reg-m-d-leak-24-pokemon-4-mega-abilities-items-pokemon-champions/en",
+          "abilityId": "special-order"
         }
       ],
       "mechanics": {
@@ -271,12 +272,10 @@
       },
       "activationPolicy": "Keep announced information in this register; do not silently enable unreleased Champions eligibility or battle effects. Announced data can be shown with its pending status. Preserve historical game rules and existing personal data.",
       "openItems": [
-        "Complete 24-Pokémon roster and exact form counting",
-        "Official English name and identifier of Tatsugiri's new Ability",
-        "Exact timing and maintenance completion",
-        "Actual move pools, stats, Mega Stones and game data",
-        "Tatsugiri entry/Mega Evolution/Commander interactions",
-        "Heatran Water Compaction and Flash Fire/Fire Boost persistence interactions"
+        "Verify complete official roster and form counting",
+        "Actual move pools, stats, item availability and game data integration",
+        "Commander interactions and shared room verification",
+        "Verify complete ability behavior and production"
       ],
       "requiredValidation": [
         "Check all three Tatsugiri forms separately",
@@ -291,9 +290,35 @@
         "https://pocketmonsters.net/news/9774"
       ],
       "implementation": {
-        "status": "pending",
-        "notes": "Nintendo confirms M-D Pokémon and held items were added; full roster, abilities and exact game data still require validation and integration."
+        "status": "partial-review-branch",
+        "scope": [
+          "Water Compaction post-hit Defense +2",
+          "Special Order entry and Mega Evolution",
+          "All three Tatsugiri form ability overlays",
+          "Toxic Boost current and historical multipliers",
+          "Eight item identifiers and four Mega Stone identifiers in patch data",
+          "EN/PT editorial ability text"
+        ],
+        "remaining": [
+          "Full roster and learnsets, item selection and effects, Pokédex/form lookup and shared room end-to-end verification",
+          "Regenerate source dependencies without bypassing mechanical review",
+          "Complete validation and publish"
+        ]
       }
     }
-  ]
+  ],
+  "validation": {
+    "branch": "champions-1-3-0-verified-patch",
+    "testedCommit": "60627fd4fd6a7a13111643ced15cedd8d8b6817e",
+    "targeted": {
+      "passed": 35,
+      "failed": 0
+    },
+    "directFullSuiteWithoutDependencies": {
+      "passed": 577,
+      "failed": 18,
+      "notes": "Incomplete environment: missing dependencies and pretest-generated assets; not a release-quality run."
+    },
+    "production": "not published"
+  }
 }

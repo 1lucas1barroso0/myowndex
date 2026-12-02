@@ -88,6 +88,43 @@
     "ability:flash-fire": {
       "original": "Fire-type moves do not damage this Pokémon when Flash Fire activates. It gains Fire Boost, which persists through Mega Evolution.",
       "portuguese": "Quando Flash Fire é ativada, o Pokémon não sofre dano do movimento de Fire e recebe Fire Boost. Esse efeito permanece mesmo após a Mega Evolução."
+    },
+    "ability:special-order": {
+      "original": "Raises Special Attack by one stage on entry.",
+      "portuguese": "Aumenta o Ataque Especial em um estágio ao entrar em campo.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:water-compaction": {
+      "original": "After taking damage from a Water-type move, Defense rises by two stages.",
+      "portuguese": "Após sofrer dano de um movimento do tipo Water, a Defesa aumenta em dois estágios.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:toxic-boost": {
+      "original": "Physical moves deal double damage while poisoned in Champions.",
+      "portuguese": "Em Champions, os movimentos físicos causam o dobro de dano enquanto o Pokémon está envenenado.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
     }
-  }
+  },
+  "formAbilities": {
+    "heatran-mega": "water-compaction",
+    "tatsugiri-curly-mega": "special-order",
+    "tatsugiri-droopy-mega": "special-order",
+    "tatsugiri-stretchy-mega": "special-order"
+  },
+  "items": [
+    "adrenaline-orb",
+    "assault-vest",
+    "choice-band",
+    "choice-specs",
+    "flame-orb",
+    "mirror-herb",
+    "toxic-orb",
+    "weakness-policy"
+  ],
+  "megaStones": [
+    "heatranite",
+    "latiasite",
+    "latiosite",
+    "tatsugirinite"
+  ]
 }

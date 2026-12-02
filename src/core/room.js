@@ -652,6 +652,10 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
             terrain = terrainAbilities[ability];
             entered = recordTraitEvent(entered, { kind: "ability", sourceId: ability, label: "Terreno criado", detail: `Terreno alterado para ${terrain}`, round: room.round });
         }
+        if (ability === "special-order") {
+            entered = applyStageChange(entered, "special-attack", 1);
+            entered = recordTraitEvent(entered, { kind: "ability", sourceId: ability, label: "Ataque Especial aumentou", detail: "Entrada em campo", round: room.round });
+        }
         if (ability === "intrepid-sword") {
             entered = applyStageChange(entered, "attack", 1);
             entered = recordTraitEvent(entered, { kind: "ability", sourceId: ability, label: "Ataque aumentou", detail: "Entrada em campo", round: room.round });
@@ -1988,7 +1992,9 @@ export const calculateMoveResolution = ({
         critical: Boolean(attackTest?.critical),
     });
     const stab = traitModifiers.stab;
-    const flashFireMultiplier = moveType === "fire" && normalizeSpecialState(attacker?.specialState).markers.includes("flash-fire-boost") ? 1.5 : 1;
+    const flashFireActive = isAbilityActive(attacker) && traitSlug(attacker?.ability) === "flash-fire";
+    const megaFireBoost = move?.reference_ruleset === "champions" && attacker?.gimmickState?.active === "mega";
+    const flashFireMultiplier = moveType === "fire" && (flashFireActive || megaFireBoost) && normalizeSpecialState(attacker?.specialState).markers.includes("flash-fire-boost") ? 1.5 : 1;
     const directKnockout = isDirectKnockoutMove(move);
     const listedMinimumHits = integerInRange(move?.meta?.min_hits, 1, 20, 1);
     const listedMaximumHits = integerInRange(move?.meta?.max_hits, listedMinimumHits, 20, listedMinimumHits);

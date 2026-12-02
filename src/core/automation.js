@@ -1593,6 +1593,9 @@ export const applyMoveConsequences = ({
     if (target && damage > 0) {
         const targetItemAtImpact = isHeldItemActive(target) ? traitSlug(target.item) : "";
         const targetAbilityAtImpact = isAbilityActive(target) ? traitSlug(target.ability) : "";
+        if (target.currentHp > 0 && targetAbilityAtImpact === "water-compaction" && traitSlug(move?.type?.name) === "water") {
+            target = applyTraitStage(target, "defense", 2, "ability", "water-compaction", "Water Compaction reagiu ao dano de Water");
+        }
         if (targetItemAtImpact === "air-balloon") {
             target = consumeTraitItem(target, "O dano estourou Air Balloon");
             specialNarratives.push(`Air Balloon de ${target.name} estourou após o impacto.`);

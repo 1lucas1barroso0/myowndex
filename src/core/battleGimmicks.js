@@ -1,7 +1,9 @@
 import zaForms from "../data/mega-za-forms.json" with { type: "json" };
 import { calculateStat, convertToTTRPG, NATURES } from "./mechanics.js";
 import { getPokemonSpriteSources } from "./pokemonSpriteSources.js";
-import { calculateStagedStats } from "./automation.js";
+import { calculateStagedStats, applyStageChange } from "./automation.js";
+import { applyChampionsFormAbility } from "./championsPatch.js";
+import { isAbilityActive, recordTraitEvent, traitSlug } from "./traitMechanics.js";
 import { integerInRange, MAX_BATTLE_HP } from "./math.js";
 
 const slug = value => typeof value === "string" ? value.trim().toLowerCase().replace(/\s+/g, "-") : "";
@@ -269,6 +271,7 @@ export const applyGimmick = (token,id,{formData=null,snapshot=null}={})=>{
    changed={...changed,maxHp,currentHp,gimmickState:{...nextState,maxEntryHp:currentHp}};
  }
  if(formData){
+   if(id==="mega")formData=applyChampionsFormAbility(formData);
    const typeNames=(formData.types||[]).map(entry=>slug(entry?.type?.name)).filter(Boolean);
    const nature=NATURES[token.nature]||NATURES.hardy;
    const computed=Object.fromEntries((formData.stats||[]).filter(entry=>entry?.stat?.name&&entry.stat.name!=="hp").map(entry=>{
@@ -295,6 +298,10 @@ export const applyGimmick = (token,id,{formData=null,snapshot=null}={})=>{
      changed={...changed,maxHp:nextMaxHp,currentHp:token.currentHp<=0?0:Math.max(1,Math.ceil(nextMaxHp*token.currentHp/Math.max(1,token.maxHp)))};
    }
    changed={...changed,stats:calculateStagedStats(changed)};
+   if(id==="mega" && changed.ability==="special-order" && token.ability!=="special-order" && isAbilityActive(changed) && (!(snapshot?.tokens||[]).some(candidate=>candidate.currentHp>0 && isAbilityActive(candidate) && traitSlug(candidate.ability)==="neutralizing-gas") || traitSlug(changed.item)==="ability-shield")) {
+     changed=applyStageChange(changed,"special-attack",1);
+     changed=recordTraitEvent(changed,{kind:"ability",sourceId:"special-order",label:"Ataque Especial aumentou",detail:"Mega Evolução",round:snapshot?.round});
+   }
  }
  return {applied:true,token:changed};
 };

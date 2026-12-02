@@ -54,3 +54,21 @@ test('released changes have paired editorial text', () => {
         assert.ok(pair.original && pair.portuguese && pair.source.startsWith('https://www.nintendo.com/'));
     }
 });
+
+import { applyChampionsFormAbility } from '../src/core/championsPatch.js';
+import { getDamageTraitModifiers } from '../src/core/traitMechanics.js';
+test('all M-D Mega forms have their separate current ability overlays',()=>{
+ for(const [name,ability] of [['heatran-mega','water-compaction'],...['curly','droopy','stretchy'].map(form=>['tatsugiri-'+form+'-mega','special-order'])]){
+  const raw={name,abilities:[]};assert.equal(applyChampionsFormAbility(raw).abilities[0].ability.name,ability);assert.deepEqual(raw.abilities,[]);
+ }
+});
+test('Toxic Boost distinguishes Champions from historical physical damage',()=>{
+ const attacker={ability:'toxic-boost',status:'poison',currentHp:100,maxHp:100};const move={name:'tackle',damage_class:{name:'physical'},type:{name:'normal'},power:40};
+ assert.equal(getDamageTraitModifiers({attacker,move}).multiplier,1.5);
+ assert.equal(getDamageTraitModifiers({attacker,move:getCurrentMoveReference(move)}).multiplier,2);
+});
+test('Water Compaction does not absorb Water damage and raises Defense after a hit',()=>{
+ const attacker={id:'user',name:'User',currentHp:100,maxHp:100,moves:['water-gun']};const defender={id:'target',name:'Target',ability:'water-compaction',currentHp:100,maxHp:100};const move={name:'water-gun',type:{name:'water'},damage_class:{name:'special'},meta:{}};
+ const result=applyMoveConsequences({tokens:[attacker,defender],attackerId:'user',defenderId:'target',move:getCurrentMoveReference(move),resolution:{hit:true,damage:10},consumePp:false,random:{nextUint32:()=>2}}).tokens.find(t=>t.id==='target');
+ assert.equal(result.currentHp,90);assert.equal(result.stages.defense,2);
+});

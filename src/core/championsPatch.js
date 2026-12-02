@@ -5,7 +5,7 @@ import patch from '../data/champions-patch-1-3-0.json' with { type: 'json' };
 export const getChampionsPatchMove = name => patch.moves[name] || null;
 export const getChampionsPatchText = (kind, name) => {
     const pair = patch.texts[`${kind}:${name}`];
-    return pair ? { ...pair, originalLanguage: 'en', source: patch.source, version: 'champions', sourceKind: 'editorial' } : null;
+    return pair ? { ...pair, originalLanguage: 'en', source: pair.source || patch.source, version: 'champions', sourceKind: 'editorial' } : null;
 };
 
 export const applyChampionsLearnsetPatch = pokemon => {
@@ -30,4 +30,10 @@ export const applyChampionsLearnsetPatch = pokemon => {
         if (index < 0) moves.push(entry); else moves[index] = entry;
     }
     return moves === pokemon.moves ? pokemon : { ...pokemon, moves };
+};
+
+export const getChampionsFormAbility = name => patch.formAbilities?.[name] || null;
+export const applyChampionsFormAbility = pokemon => {
+    const ability = getChampionsFormAbility(pokemon?.name);
+    return ability ? {...pokemon, abilities:[{ability:{name:ability,url:`https://pokeapi.co/api/v2/ability/${ability}/`},is_hidden:false,slot:1}]} : pokemon;
 };

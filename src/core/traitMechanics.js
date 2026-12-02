@@ -468,6 +468,7 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
         addModifier(entries, "ability", ability, adjustedStab / stab, "Adaptability elevou o STAB");
     }
     if (["huge-power", "pure-power"].includes(ability) && damageClass === "physical") addModifier(entries, "ability", ability, 2, "Golpe físico fortalecido");
+    if (ability === "toxic-boost" && ["poison","bad-poison"].includes(attacker?.status) && damageClass === "physical") addModifier(entries, "ability", ability, move?.reference_ruleset === "champions" ? 2 : 1.5, "Veneno ativou Toxic Boost");
     if (ability === "guts" && attacker?.status && damageClass === "physical") addModifier(entries, "ability", ability, 1.5, "Condição ativou Guts");
     if (attacker?.status === "burn" && damageClass === "physical" && ability !== "guts" && traitSlug(move?.name) !== "facade") addModifier(entries, "condition", "burn", 0.5, "Queimadura reduziu o dano físico");
     if (ability === "technician" && power > 0 && power <= 60) addModifier(entries, "ability", ability, 1.5, "Poder base até 60");

@@ -1,7 +1,9 @@
 import zaForms from "../data/mega-za-forms.json" with { type: "json" };
 import { calculateStat, convertToTTRPG, NATURES } from "./mechanics.js";
 import { getPokemonSpriteSources } from "./pokemonSpriteSources.js";
-import { calculateStagedStats } from "./automation.js";
+import { calculateStagedStats, applyStageChange } from "./automation.js";
+import { applyChampionsFormAbility } from "./championsPatch.js";
+import { isAbilityActive, recordTraitEvent, traitSlug } from "./traitMechanics.js";
 import { integerInRange, MAX_BATTLE_HP } from "./math.js";
 
 const slug = value => typeof value === "string" ? value.trim().toLowerCase().replace(/\s+/g, "-") : "";
@@ -31,7 +33,7 @@ const ZA_MEGA_FORM_DATA = new Map(zaForms.entries.map(entry=>[entry.name,{
  abilities:entry.ability?[{ability:{name:entry.ability}}]:[],
  stats:Object.entries(entry.stats).map(([name,base_stat])=>({stat:{name},base_stat})),
 }]));
-export const getZAMegaFormData = key => ZA_MEGA_FORM_DATA.get(slug(key))||null;
+export const getZAMegaFormData = key => applyChampionsFormAbility(ZA_MEGA_FORM_DATA.get(slug(key))||null);
 const GMAX_SPECIES = new Set([
   "venusaur","charizard","blastoise","butterfree","pikachu","meowth",
   "machamp","gengar","kingler","lapras","eevee","snorlax",
@@ -164,6 +166,7 @@ export const megaFormFor = token =>{
  const item=slug(token?.item),species=baseSpecies(token);
  if(species==="rayquaza" && Number(token.speciesId)===384)
    return (token.moves||[]).includes("dragon-ascent") && !item.endsWith("-z")?"rayquaza-mega":"";
+ if(species==="greninja-battle-bond" && Number(token.speciesId)===10116 && item==="greninjanite")return "greninja-mega";
  const fromZA=zaForms.entries.find(form=>form.item===item && Number(token.speciesId)===form.baseId);
  if(fromZA)return fromZA.name;
  if(STONE_TO_SPECIES.get(item)!==species || /-(?:alola|galar|hisui|paldea)(?:-|$)/.test(formIdentity(token)))return "";
@@ -269,6 +272,7 @@ export const applyGimmick = (token,id,{formData=null,snapshot=null}={})=>{
    changed={...changed,maxHp,currentHp,gimmickState:{...nextState,maxEntryHp:currentHp}};
  }
  if(formData){
+   if(id==="mega")formData=applyChampionsFormAbility(formData);
    const typeNames=(formData.types||[]).map(entry=>slug(entry?.type?.name)).filter(Boolean);
    const nature=NATURES[token.nature]||NATURES.hardy;
    const computed=Object.fromEntries((formData.stats||[]).filter(entry=>entry?.stat?.name&&entry.stat.name!=="hp").map(entry=>{
@@ -295,6 +299,10 @@ export const applyGimmick = (token,id,{formData=null,snapshot=null}={})=>{
      changed={...changed,maxHp:nextMaxHp,currentHp:token.currentHp<=0?0:Math.max(1,Math.ceil(nextMaxHp*token.currentHp/Math.max(1,token.maxHp)))};
    }
    changed={...changed,stats:calculateStagedStats(changed)};
+   if(id==="mega" && changed.ability==="special-order" && token.ability!=="special-order" && isAbilityActive(changed) && (!(snapshot?.tokens||[]).some(candidate=>candidate.currentHp>0 && isAbilityActive(candidate) && traitSlug(candidate.ability)==="neutralizing-gas") || traitSlug(changed.item)==="ability-shield")) {
+     changed=applyStageChange(changed,"special-attack",1);
+     changed=recordTraitEvent(changed,{kind:"ability",sourceId:"special-order",label:"Ataque Especial aumentou",detail:"Mega Evolução",round:snapshot?.round});
+   }
  }
  return {applied:true,token:changed};
 };

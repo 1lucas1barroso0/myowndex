@@ -1,0 +1,242 @@
+{
+  "source": "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+  "version": "1.3.0",
+  "effectiveAt": "2026-12-02T07:00:00Z",
+  "moves": {
+    "screech": {
+      "accuracy": 100
+    },
+    "rock-slide": {
+      "accuracy": 95,
+      "flinchChance": 20
+    },
+    "steel-wing": {
+      "accuracy": 100
+    },
+    "metal-sound": {
+      "accuracy": 100
+    },
+    "frost-breath": {
+      "accuracy": 100
+    }
+  },
+  "learnsets": {
+    "psych-up": [
+      "alakazam",
+      "starmie",
+      "mr-mime",
+      "mawile",
+      "altaria",
+      "castform",
+      "absol",
+      "roserade",
+      "weavile",
+      "rotom",
+      "rotom-heat",
+      "rotom-wash",
+      "rotom-frost",
+      "rotom-fan",
+      "rotom-mow",
+      "liepard",
+      "musharna",
+      "audino",
+      "cofagrigus",
+      "slurpuff",
+      "drampa",
+      "annihilape"
+    ],
+    "slack-off": [
+      "emboar"
+    ],
+    "roost": [
+      "beedrill",
+      "hydreigon"
+    ],
+    "tailwind": [
+      "emolga"
+    ],
+    "wonder-room": [
+      "umbreon"
+    ],
+    "play-rough": [
+      "vaporeon",
+      "jolteon",
+      "flareon",
+      "espeon",
+      "umbreon",
+      "leafeon",
+      "glaceon"
+    ]
+  },
+  "moveIds": {
+    "psych-up": 244,
+    "slack-off": 303,
+    "roost": 355,
+    "tailwind": 366,
+    "wonder-room": 472,
+    "play-rough": 583
+  },
+  "texts": {
+    "move:rock-slide": {
+      "original": "The user attacks opposing Pokémon with rocks. Each target has a 20% chance to flinch.",
+      "portuguese": "O usuário lança pedras contra os Pokémon adversários. Cada alvo tem 20% de chance de hesitar."
+    },
+    "ability:stalwart": {
+      "original": "The Pokémon ignores effects that redirect moves and ignores targets’ substitutes when using its moves.",
+      "portuguese": "Os movimentos deste Pokémon ignoram efeitos que desviam golpes e os Substitutes dos alvos."
+    },
+    "ability:flash-fire": {
+      "original": "Fire-type moves do not damage this Pokémon when Flash Fire activates. It gains Fire Boost, which persists through Mega Evolution.",
+      "portuguese": "Quando Flash Fire é ativada, o Pokémon não sofre dano do movimento de Fire e recebe Fire Boost. Esse efeito permanece mesmo após a Mega Evolução."
+    },
+    "ability:special-order": {
+      "original": "Raises Special Attack by one stage on entry.",
+      "portuguese": "Aumenta o Ataque Especial em um estágio ao entrar em campo.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:water-compaction": {
+      "original": "After taking damage from a Water-type move, Defense rises by two stages.",
+      "portuguese": "Após sofrer dano de um movimento do tipo Water, a Defesa aumenta em dois estágios.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:toxic-boost": {
+      "original": "Physical moves deal double damage while poisoned in Champions.",
+      "portuguese": "Em Champions, os movimentos físicos causam o dobro de dano enquanto o Pokémon está envenenado.",
+      "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:color-change": {
+      "original": "Changes the Pokémon's type to the type of a damaging move that hits it.",
+      "portuguese": "Ao sofrer dano de um movimento, o Pokémon assume o tipo desse movimento.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:water-veil": {
+      "original": "Prevents burns.",
+      "portuguese": "Impede queimaduras.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:download": {
+      "original": "Compares opposing Defense and Special Defense to raise the appropriate attacking stat by one stage.",
+      "portuguese": "Compara Defesa e Defesa Especial dos adversários para aumentar o atributo ofensivo correspondente em um estágio.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:slow-start": {
+      "original": "Halves Attack and Speed for the first five turns after entry.",
+      "portuguese": "Reduz Ataque e Velocidade pela metade nas primeiras cinco rodadas após entrar em campo.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:storm-drain": {
+      "original": "Redirects Water moves and raises Special Attack by one stage instead of taking damage.",
+      "portuguese": "Atrai movimentos de Water e aumenta o Ataque Especial em um estágio em vez de sofrer dano.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:battle-bond": {
+      "original": "Once per battle, a knockout raises Attack, Special Attack and Speed by one stage.",
+      "portuguese": "Uma vez por batalha, ao nocautear um alvo, aumenta Ataque, Ataque Especial e Velocidade em um estágio.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:transistor": {
+      "original": "Increases Electric move power by 30%.",
+      "portuguese": "Aumenta a força de movimentos de Electric em 30%.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:dragons-maw": {
+      "original": "Increases Dragon move power by 50%.",
+      "portuguese": "Aumenta a força de movimentos de Dragon em 50%.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:commander": {
+      "original": "Tatsugiri enters an allied Dondozo's mouth and raises all five battle stats by two stages.",
+      "portuguese": "Tatsugiri entra na boca de Dondozo aliado, aumentando em dois estágios os cinco atributos de combate dele.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:costar": {
+      "original": "Copies an ally's stat changes on entry.",
+      "portuguese": "Copia as alterações de atributos de um aliado ao entrar em campo.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:adrenaline-orb": {
+      "original": "Raises Speed by one stage when Intimidate is used against the holder; consumed.",
+      "portuguese": "Aumenta a Velocidade em um estágio quando o portador sofre Intimidate; é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:mirror-herb": {
+      "original": "Copies an opposing Pokémon's stat increases once, then is consumed.",
+      "portuguese": "Copia uma vez os aumentos de atributos de um Pokémon adversário e é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:assault-vest": {
+      "original": "Increases Special Defense by 50% but prevents status moves.",
+      "portuguese": "Aumenta a Defesa Especial em 50%, mas impede movimentos da categoria Status.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:choice-band": {
+      "original": "Raises Attack by 50% and locks the holder into its chosen move.",
+      "portuguese": "Aumenta o Ataque em 50% e restringe o portador ao movimento escolhido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:choice-specs": {
+      "original": "Raises Special Attack by 50% and locks the holder into its chosen move.",
+      "portuguese": "Aumenta o Ataque Especial em 50% e restringe o portador ao movimento escolhido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:flame-orb": {
+      "original": "Burns the holder at the end of a turn if possible.",
+      "portuguese": "Queima o portador no fim da rodada, se possível.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:toxic-orb": {
+      "original": "Badly poisons the holder at the end of a turn if possible.",
+      "portuguese": "Envenena gravemente o portador no fim da rodada, se possível.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:weakness-policy": {
+      "original": "Raises Attack and Special Attack by two stages when hit by a super-effective move; consumed.",
+      "portuguese": "Ao sofrer um golpe superefetivo, aumenta Ataque e Ataque Especial em dois estágios e é consumido.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:heatranite": {
+      "original": "Enables Heatran to Mega Evolve.",
+      "portuguese": "Permite que Heatran Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:latiasite": {
+      "original": "Enables Latias to Mega Evolve.",
+      "portuguese": "Permite que Latias Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:latiosite": {
+      "original": "Enables Latios to Mega Evolve.",
+      "portuguese": "Permite que Latios Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "item:tatsugirinite": {
+      "original": "Enables Tatsugiri to Mega Evolve.",
+      "portuguese": "Permite que Tatsugiri Mega Evolua.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    }
+  },
+  "formAbilities": {
+    "heatran-mega": "water-compaction",
+    "tatsugiri-curly-mega": "special-order",
+    "tatsugiri-droopy-mega": "special-order",
+    "tatsugiri-stretchy-mega": "special-order",
+    "latias-mega": "levitate",
+    "latios-mega": "levitate"
+  },
+  "items": [
+    "adrenaline-orb",
+    "assault-vest",
+    "choice-band",
+    "choice-specs",
+    "flame-orb",
+    "mirror-herb",
+    "toxic-orb",
+    "weakness-policy"
+  ],
+  "megaStones": [
+    "heatranite",
+    "latiasite",
+    "latiosite",
+    "tatsugirinite"
+  ]
+}

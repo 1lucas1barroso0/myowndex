@@ -1,3 +1,4 @@
+import { applyChampionsLearnsetPatch, applyChampionsFormAbility } from './championsPatch.js';
 import { formatEnglishName } from "./names.js";
 import { canWriteRegenerableCache, jsonByteSize } from "./storageBudget.js";
 import {
@@ -188,7 +189,7 @@ export const fetchJsonWithRetry = async (url, timeoutMs = DEFAULT_TIMEOUT) => {
     throw lastError || new Error("API unavailable");
 };
 
-export const fetchCached = async (url, options = {}) => {
+const fetchCachedRaw = async (url, options = {}) => {
     if (!url) return null;
     const {
         maxAgeMs = DEFAULT_CACHE_AGE,
@@ -251,6 +252,8 @@ export const fetchCached = async (url, options = {}) => {
         if (apiRequests.get(key) === request) apiRequests.delete(key);
     }
 };
+
+export const fetchCached = async (url, options = {}) => applyChampionsFormAbility(applyChampionsLearnsetPatch(await fetchCachedRaw(url, options)));
 
 export const clearApiCache = async () => {
     cacheGeneration += 1;

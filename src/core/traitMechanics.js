@@ -244,8 +244,10 @@ export const getHeldItemPatchBlockReason = (previousSnapshot, nextSnapshot) => {
 
 export const setAbilitySuppressed = (token, suppressed, reason = "Efeito da cena") => {
     const state = normalizeTraitState(token?.traitState, token?.item, token?.ability);
+    const clearFireBoost = suppressed && token?.gimmickState?.active !== "mega" && traitSlug(token?.ability) === "flash-fire" && Array.isArray(token?.specialState?.markers);
     return {
         ...token,
+        ...(clearFireBoost ? {specialState:{...token.specialState,markers:token.specialState.markers.filter(marker=>marker!=="flash-fire-boost")}} : {}),
         traitState: {
             ...state,
             ability: {
@@ -285,6 +287,14 @@ const ABILITY_PROFILES = Object.freeze({
     chlorophyll: profile("chlorophyll", "Dobra a Velocidade sob sol forte.", "Iniciativa sob sol", "automatic"),
     "compound-eyes": profile("compound-eyes", "Aumenta a precisão dos movimentos.", "Teste de precisão", "automatic"),
     "dry-skin": profile("dry-skin", "Absorve Water, recupera HP na chuva e sofre com sol e Fire.", "Water, clima ou Fire", "automatic"),
+    "battle-bond": profile("battle-bond", "Uma vez por batalha, um nocaute eleva Ataque, Ataque Especial e Velocidade em um estágio na referência atual.", "Nocaute causado", "automatic"),
+    "color-change": profile("color-change", "Ao sofrer dano, assume o tipo do movimento recebido.", "Dano direto", "automatic"),
+    "costar": profile("costar", "Copia os estágios do aliado ao entrar em campo.", "Entrada em campo", "contextual"),
+    "commander": profile("commander", "Tatsugiri entra na boca de Dondozo aliado, que ganha dois estágios nos cinco atributos de combate. O Narrador controla a dupla e suas ações.", "Entrada da dupla em campo", "guided"),
+    "water-compaction": profile("water-compaction", "Eleva a Defesa em dois estágios após sofrer dano de Water.", "Dano direto de Water", "automatic"),
+    "special-order": profile("special-order", "Eleva o Ataque Especial em um estágio ao entrar em campo.", "Entrada ou Mega Evolução", "automatic"),
+    "toxic-boost": profile("toxic-boost", "Fortalece movimentos físicos quando envenenado.", "Dano físico", "automatic"),
+    "justified": profile("justified", "Eleva o Ataque ao sofrer dano de Dark.", "Dano direto de Dark", "automatic"),
     guts: profile("guts", "Fortalece golpes físicos enquanto há uma condição.", "Condição + golpe físico", "automatic"),
     "huge-power": profile("huge-power", "Dobra a pressão ofensiva de golpes físicos.", "Golpe físico", "automatic"),
     intimidate: profile("intimidate", "Reduz o Ataque dos oponentes ao entrar em cena.", "Entrada em campo", "automatic"),
@@ -329,6 +339,8 @@ const ABILITY_PROFILES = Object.freeze({
 const ITEM_PROFILES = Object.freeze({
     "ability-shield": profile("ability-shield", "Impede que outros efeitos suprimam, troquem, substituam ou ignorem a habilidade do portador.", "Tentativa de alterar ou ignorar a habilidade", "automatic"),
     "air-balloon": profile("air-balloon", "Concede imunidade a golpes de Ground até estourar ao sofrer dano.", "Golpe de Ground ou dano recebido", "automatic"),
+    "adrenaline-orb": profile("adrenaline-orb", "Aumenta a Velocidade em um estágio quando Intimidate é ativada contra o portador.", "Intimidate", "automatic"),
+    "mirror-herb": profile("mirror-herb", "Copia aumentos de atributos de um oponente uma vez.", "Aumento de atributos do oponente", "automatic"),
     "assault-vest": profile("assault-vest", "Reduz dano especial, mas impede movimentos de estado.", "Golpe especial recebido ou movimento de estado", "automatic"),
     "black-sludge": profile("black-sludge", "Recupera Pokémon de Poison e fere os demais no fim da rodada.", "Fim da rodada", "automatic"),
     "choice-band": profile("choice-band", "Fortalece golpes físicos e registra o primeiro movimento para o bloqueio de escolha.", "Primeiro movimento ofensivo", "contextual"),
@@ -451,7 +463,7 @@ const addModifier = (entries, kind, sourceId, multiplier, detail) => {
     entries.push({ kind, sourceId, multiplier, detail });
 };
 
-export const getDamageTraitModifiers = ({ attacker, defender, move, effectiveness = 1, stab = 1, weather = "limpo", terrain = "nenhum", critical = false } = {}) => {
+export const getDamageTraitModifiers = ({ attacker, defender, move, effectiveness = 1, stab = 1, weather = "limpo", terrain = "nenhum", critical = false, round = 0 } = {}) => {
     const entries = [];
     const ability = isAbilityActive(attacker) ? traitSlug(attacker?.ability) : "";
     const defenderAbility = isAbilityActive(defender) ? traitSlug(defender?.ability) : "";
@@ -468,6 +480,8 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
         addModifier(entries, "ability", ability, adjustedStab / stab, "Adaptability elevou o STAB");
     }
     if (["huge-power", "pure-power"].includes(ability) && damageClass === "physical") addModifier(entries, "ability", ability, 2, "Golpe físico fortalecido");
+    if (ability === "toxic-boost" && ["poison","bad-poison"].includes(attacker?.status) && damageClass === "physical") addModifier(entries, "ability", ability, move?.reference_ruleset === "champions" ? 2 : 1.5, "Veneno ativou Toxic Boost");
+    if (ability === "slow-start" && damageClass === "physical" && Number.isFinite(round) && Math.max(0, round - asNumber(attacker?.enteredRound, round)) < 5) addModifier(entries, "ability", ability, 0.5, "Slow Start ainda está ativo");
     if (ability === "guts" && attacker?.status && damageClass === "physical") addModifier(entries, "ability", ability, 1.5, "Condição ativou Guts");
     if (attacker?.status === "burn" && damageClass === "physical" && ability !== "guts" && traitSlug(move?.name) !== "facade") addModifier(entries, "condition", "burn", 0.5, "Queimadura reduziu o dano físico");
     if (ability === "technician" && power > 0 && power <= 60) addModifier(entries, "ability", ability, 1.5, "Poder base até 60");
@@ -481,7 +495,7 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
     const criticalTypeAbility = { blaze: "fire", torrent: "water", overgrow: "grass", swarm: "bug" }[ability];
     if (criticalTypeAbility === moveType && hpRatio <= 1 / 3) addModifier(entries, "ability", ability, 1.5, "HP crítico ativou a habilidade");
     const fixedTypeAbility = { "dragons-maw": "dragon", steelworker: "steel", "rocky-payload": "rock", transistor: "electric" }[ability];
-    if (fixedTypeAbility === moveType) addModifier(entries, "ability", ability, 1.5, "Tipo favorecido pela habilidade");
+    if (fixedTypeAbility === moveType) addModifier(entries, "ability", ability, ability === "transistor" && (move?.reference_ruleset === "champions" || Number(move?.reference_generation) >= 9) ? 1.3 : 1.5, "Tipo favorecido pela habilidade");
     const activeWeather=ordinaryWeather(weather);
     if (ability === "solar-power" && activeWeather === "sol" && damageClass === "special") addModifier(entries, "ability", ability, 1.5, "Sol ativou Solar Power");
 

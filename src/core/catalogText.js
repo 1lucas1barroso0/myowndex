@@ -1,3 +1,4 @@
+import { getChampionsPatchMove, getChampionsPatchText } from './championsPatch.js';
 import { cleanDescription } from './descriptions.js';
 
 // Public reference text is disposable cache data. It never shares storage with
@@ -130,12 +131,17 @@ export const getCatalogMoveMetadata = (id, versionGroup = 'scarlet-violet') => {
     // Official Gen1/2 battles have one opponent, even when a later simulator
     // inherits the modern spread-target identifier for the same move.
     if (generation <= 2 && ['allAdjacent', 'allAdjacentFoes'].includes(result.target)) result.target = 'normal';
-    return { ...result, generation };
+    const patch = versionGroup === 'champions' ? getChampionsPatchMove(typeof id === 'string' && !/^\d+$/.test(id) ? id : entry.name) : null;
+    return { ...result, ...(patch || {}), generation };
 };
 
 export const getCatalogText = (kind, id, detail = {}, { versionGroup, short = false, flavorOnly = false } = {}) => {
     const data = read(keyFor(kind, id));
     const entry = byId(data, id || detail?.name || detail?.id);
+    if (versionGroup === 'champions' && !flavorOnly) {
+        const patchText = getChampionsPatchText(kind, detail?.name || (typeof id === 'string' ? id : ''));
+        if (patchText) return patchText;
+    }
     if (!entry) return emptyPair();
     if (entry.mechanics?.base && !flavorOnly && !legendsGames.has(versionGroup)) {
         let revised = { ...entry.mechanics.base };

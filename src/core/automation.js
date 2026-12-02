@@ -189,6 +189,27 @@ export const applyStageChange = (token, stat, change) => {
     return { ...next, stats: calculateStagedStats(next) };
 };
 
+// Copy an opponent's actual positive stage changes, not its total stages.
+export const applyMirrorHerbs = (before, after, round = 0) => {
+    const previous = new Map(before.map(token => [token.id, token]));
+    const boosts = after.flatMap(token => {
+        const old = previous.get(token.id);
+        if (!old || token.currentHp <= 0 || token.side === "neutral" || !token.side) return [];
+        const initial = normalizeStageMap(old.stages), current = normalizeStageMap(token.stages);
+        const changes = Object.entries(current).filter(([stat, value]) => value > initial[stat]).map(([stat, value]) => [stat, value - initial[stat]]);
+        return changes.length ? [{ token, changes }] : [];
+    });
+    return after.map(token => {
+        if (token.currentHp <= 0 || !token.side || token.side === "neutral" || !isHeldItemActive(token) || traitSlug(token.item) !== "mirror-herb") return token;
+        const current = normalizeStageMap(token.stages);
+        const selected = boosts.find(event => event.token.side !== token.side && event.changes.some(([stat]) => current[stat] < 6));
+        if (!selected) return token;
+        let next = consumeHeldItem(token, { reason: "Mirror Herb copiou aumentos de "+selected.token.name, round }).token;
+        for (const [stat, change] of selected.changes) next = applyStageChange(next, stat, change);
+        return recordTraitEvent(next, {kind:"item",sourceId:"mirror-herb",label:"Aumentos copiados",detail:"Mirror Herb copiou "+selected.token.name,round});
+    });
+};
+
 export const getDefensiveTypes = token => {
     const teraType = normalizeSlug(token?.teraType);
     if (token?.teraActive && teraType && teraType!=="stellar") return [teraType];
@@ -882,7 +903,8 @@ export const applyMoveConsequences = ({
             hitCount: resolution.hitCount,
         })
         : [];
-    const substitute = target
+    const bypassStalwartSubstitute = isAbilityActive(attacker) && (normalizeSlug(attacker.ability) === "infiltrator" || (move?.reference_ruleset === "champions" && normalizeSlug(attacker.ability) === "stalwart"));
+    const substitute = target && !bypassStalwartSubstitute
         ? normalizeVolatileEffects(target.volatileEffects).find(effect => effect.id === "substitute")
         : null;
     let substituteRemaining = integerInRange(substitute?.amount, 0, 99999, 0);
@@ -1591,6 +1613,15 @@ export const applyMoveConsequences = ({
     if (target && damage > 0) {
         const targetItemAtImpact = isHeldItemActive(target) ? traitSlug(target.item) : "";
         const targetAbilityAtImpact = isAbilityActive(target) ? traitSlug(target.ability) : "";
+        if (target.currentHp > 0 && targetAbilityAtImpact === "color-change" && traitSlug(move?.type?.name) && traitSlug(move?.type?.name) !== "stellar" && !target.teraActive) {
+            const type = traitSlug(move.type.name);
+            if (target.types?.length !== 1 || target.types[0] !== type) target = recordTraitEvent({...target,types:[type]}, {kind:"ability",sourceId:"color-change",label:"Tipo alterado",detail:"Color Change: "+formatName(type),round});
+            replaceEntity(target.id,target);
+        }
+        if (target.currentHp > 0 && targetAbilityAtImpact === "justified" && traitSlug(move?.type?.name) === "dark") target = applyTraitStage(target,"attack",1,"ability","justified","Justified reagiu ao dano de Dark");
+        if (target.currentHp > 0 && targetAbilityAtImpact === "water-compaction" && traitSlug(move?.type?.name) === "water") {
+            target = applyTraitStage(target, "defense", 2, "ability", "water-compaction", "Water Compaction reagiu ao dano de Water");
+        }
         if (targetItemAtImpact === "air-balloon") {
             target = consumeTraitItem(target, "O dano estourou Air Balloon");
             specialNarratives.push(`Air Balloon de ${target.name} estourou após o impacto.`);
@@ -1675,7 +1706,12 @@ export const applyMoveConsequences = ({
 
     if (target && target.currentHp <= 0 && damage > 0 && attacker.currentHp > 0 && isAbilityActive(attacker)) {
         const attackerAbility = traitSlug(attacker.ability);
-        if (["moxie", "chilling-neigh"].includes(attackerAbility)) {
+        if (attackerAbility === "battle-bond" && move?.reference_ruleset === "champions" && !normalizeSpecialState(attacker.specialState).markers.includes("battle-bond-used")) {
+            for (const stat of ["attack","special-attack","speed"]) attacker = applyTraitStage(attacker,stat,1,"ability","battle-bond","Battle Bond ativado pelo nocaute");
+            const state=normalizeSpecialState(attacker.specialState);
+            attacker={...attacker,specialState:{...state,markers:[...new Set([...state.markers,"battle-bond-used"])]}};
+            replaceEntity(attacker.id,attacker);
+        } else if (["moxie", "chilling-neigh"].includes(attackerAbility)) {
             attacker = applyTraitStage(attacker, "attack", 1, "ability", attackerAbility, "O nocaute ativou a habilidade");
         } else if (attackerAbility === "grim-neigh") {
             attacker = applyTraitStage(attacker, "special-attack", 1, "ability", attackerAbility, "O nocaute ativou a habilidade");
@@ -1821,6 +1857,7 @@ export const applyMoveConsequences = ({
         });
     }
 
+    nextTokens = applyMirrorHerbs(source,nextTokens,round);
     return {
         tokens: nextTokens,
         hitKillProtectionUsed: nextHitKillProtectionUsed,

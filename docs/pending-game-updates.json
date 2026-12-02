@@ -6,11 +6,11 @@
       "game": "champions",
       "announcedOn": "2026-11-18",
       "scheduledMaintenanceDate": "2026-12-02",
-      "effectiveAt": null,
-      "status": "announced",
+      "effectiveAt": "2026-12-02T07:00:00Z",
+      "status": "effective",
       "activationPolicy": "Confirm official completion of maintenance before activation. A date alone does not confirm deployment. Apply only to Champions and the default current reference, preserving historical games.",
       "source": "https://www.pokemon.com/us/news/pokemon-champions-balance-patch-update-december-2026",
-      "evidence": "Official Pokémon announcement supplied as three screenshots on 2026-11-20; cross-checked against published patch notes. No official maintenance completion yet.",
+      "evidence": "Nintendo Support confirms 1.3.0 and every listed balance change on 2 December; HOME completion notice reproduced by PocketMonsters and Pokémon Zone reports 07:00 UTC.",
       "moves": {
         "screech": {
           "accuracy": {
@@ -109,14 +109,32 @@
         "Ability suppression, Mega Evolution, Substitute and switch-out reset",
         "Paired EN/PT reference text",
         "Version and production verification"
-      ]
+      ],
+      "releaseSources": [
+        "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+        "https://news.pokemon-home.com/en/page/882.html",
+        "https://pocketmonsters.net/news/9774"
+      ],
+      "implementation": {
+        "status": "release-candidate",
+        "scope": [
+          "Move accuracy and Rock Slide secondary",
+          "All official added learnsets",
+          "Stalwart substitute bypass",
+          "Flash Fire Mega persistence and suppression",
+          "PT/EN references"
+        ],
+        "remaining": [
+          "Confirm release validation and production revision"
+        ]
+      }
     },
     {
       "id": "champions-regulation-m-d-2026-12-02",
       "game": "champions",
       "announcedOn": "2026-11-25",
-      "status": "announced",
-      "effectiveAt": null,
+      "status": "effective",
+      "effectiveAt": "2026-12-02T07:00:00Z",
       "source": "https://news.pokemon-home.com/en/page/878.html",
       "sources": [
         {
@@ -181,7 +199,48 @@
           "Recruit Pokémon",
           "Roster Info"
         ],
-        "countingCaution": "Do not infer two unnamed Mega species from the count of four: Tatsugiri has three forms. Verify the official roster and counting convention."
+        "countingCaution": "24 species, 26 selectable base forms including three Tatsugiri; four Mega species, six distinct Mega forms. Battle Bond Greninja is distinct and uses the existing Mega Greninja.",
+        "reportedNewPokemon": [
+          "grumpig",
+          "flygon",
+          "zangoose",
+          "seviper",
+          "kecleon",
+          "regirock",
+          "regice",
+          "registeel",
+          "latias",
+          "latios",
+          "porygon-z",
+          "heatran",
+          "regigigas",
+          "cryogonal",
+          "cobalion",
+          "terrakion",
+          "virizion",
+          "greninja-battle-bond",
+          "regieleki",
+          "regidrago",
+          "grafaiai",
+          "flamigo",
+          "dondozo",
+          "tatsugiri-curly",
+          "tatsugiri-droopy",
+          "tatsugiri-stretchy"
+        ],
+        "reportedNewMegaSpecies": [
+          "heatran-mega",
+          "latias-mega",
+          "latios-mega",
+          "tatsugiri-mega"
+        ],
+        "reportedRosterSource": "https://insider-gaming.com/everything-new-in-pokemon-champions-regulation-m-d/",
+        "rosterSource": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml",
+        "learnsetSource": "https://github.com/smogon/pokemon-showdown/blob/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions/learnsets.ts",
+        "rosterVerifiedBy": [
+          "https://www.nintendolife.com/news/2026/12/pokemon-champions-version-1-3-0-update-now-live-heres-every-pokemon-included",
+          "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+        ]
       },
       "megaAbilities": [
         {
@@ -202,13 +261,16 @@
             "stretchy"
           ],
           "abilityJapanese": "とくじょう",
-          "abilityEnglish": null,
+          "abilityEnglish": "Special Order",
           "effect": {
             "trigger": "Each entry into battle",
             "stat": "special-attack",
             "stages": 1
           },
-          "notes": "No verified official English name in this audit. Do not promote fan translations such as Premium Grade to an official identifier. Verify the Mega Evolution trigger and re-entry interactions before implementation."
+          "notes": "English name corroborated by Serebii, Pokémon Zone and current Showdown data. Entry and acquisition on Mega Evolution coded; interactions need end-to-end verification.",
+          "reportedAbilityEnglish": "Special Order",
+          "reportedAbilitySource": "https://pokechampdex.com/news/reg-m-d-leak-24-pokemon-4-mega-abilities-items-pokemon-champions/en",
+          "abilityId": "special-order"
         }
       ],
       "mechanics": {
@@ -217,12 +279,9 @@
       },
       "activationPolicy": "Keep announced information in this register; do not silently enable unreleased Champions eligibility or battle effects. Announced data can be shown with its pending status. Preserve historical game rules and existing personal data.",
       "openItems": [
-        "Complete 24-Pokémon roster and exact form counting",
-        "Official English name and identifier of Tatsugiri's new Ability",
-        "Exact timing and maintenance completion",
-        "Actual move pools, stats, Mega Stones and game data",
-        "Tatsugiri entry/Mega Evolution/Commander interactions",
-        "Heatran Water Compaction and Flash Fire/Fire Boost persistence interactions"
+        "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
+        "Global source pin regeneration remains subject to upstream callback review",
+        "Confirm production release"
       ],
       "requiredValidation": [
         "Check all three Tatsugiri forms separately",
@@ -230,7 +289,41 @@
         "Check suppression, stat caps, repeated entry and Mega Evolution",
         "Retain original historical references",
         "Confirm deployment before reporting implementation complete"
-      ]
+      ],
+      "releaseSources": [
+        "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+        "https://news.pokemon-home.com/en/page/882.html",
+        "https://pocketmonsters.net/news/9774"
+      ],
+      "implementation": {
+        "status": "release-candidate",
+        "scope": [
+          "26 base form records, six Mega form records, existing Mega Greninja compatibility, 24 pinned training pools",
+          "Eight held items and four Mega Stones in editor and reference data",
+          "All thirteen ability references, new supported damage and stage effects",
+          "Mirror Herb at automated positive stage events, Adrenaline Orb on Intimidate",
+          "Water Compaction, Special Order, Battle Bond, Color Change, Costar with one ally, Slow Start, Transistor, Toxic Boost"
+        ],
+        "remaining": [
+          "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
+          "Global source pin regeneration remains subject to upstream callback review",
+          "Confirm production release"
+        ]
+      }
     }
-  ]
+  ],
+  "validation": {
+    "branch": "champions-1-3-0-verified-patch",
+    "previousFullSuite": {
+      "commit": "aa820fd916fca6c7fbdbe319a52ebccf47560183",
+      "passed": 739,
+      "failed": 0
+    },
+    "latestTargeted": {
+      "commit": "6c064739a5d1581507fb3d88f899482c282ab695",
+      "passed": 11,
+      "failed": 0
+    },
+    "production": "not yet published"
+  }
 }

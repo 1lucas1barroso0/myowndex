@@ -1,3 +1,4 @@
+import { getChampionsMDItems } from '../../core/championsPatch.js';
 import StatHelp from "../Shared/StatHelp.jsx";
 import ConditionHelp from "../Shared/ConditionHelp.jsx";
 import { resolveExperienceProgress } from "../../core/integerRules.js";
@@ -195,6 +196,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
     const validItems = useMemo(() => {
         const names = [
             ...POKEMONDB_ITEMS,
+            ...getChampionsMDItems(),
             ...zaForms.entries.map(form=>form.item),
             ...(Array.isArray(allItems) ? allItems.map(item => typeof item === "string" ? item : item?.name) : []),
         ].filter(Boolean);

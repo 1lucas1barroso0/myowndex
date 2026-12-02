@@ -103,6 +103,56 @@
       "original": "Physical moves deal double damage while poisoned in Champions.",
       "portuguese": "Em Champions, os movimentos físicos causam o dobro de dano enquanto o Pokémon está envenenado.",
       "source": "https://github.com/smogon/pokemon-showdown/tree/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions"
+    },
+    "ability:color-change": {
+      "original": "Changes the Pokémon's type to the type of a damaging move that hits it.",
+      "portuguese": "Ao sofrer dano de um movimento, o Pokémon assume o tipo desse movimento.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:water-veil": {
+      "original": "Prevents burns.",
+      "portuguese": "Impede queimaduras.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:download": {
+      "original": "Compares opposing Defense and Special Defense to raise the appropriate attacking stat by one stage.",
+      "portuguese": "Compara Defesa e Defesa Especial dos adversários para aumentar o atributo ofensivo correspondente em um estágio.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:slow-start": {
+      "original": "Halves Attack and Speed for the first five turns after entry.",
+      "portuguese": "Reduz Ataque e Velocidade pela metade nas primeiras cinco rodadas após entrar em campo.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:storm-drain": {
+      "original": "Redirects Water moves and raises Special Attack by one stage instead of taking damage.",
+      "portuguese": "Atrai movimentos de Water e aumenta o Ataque Especial em um estágio em vez de sofrer dano.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:battle-bond": {
+      "original": "Once per battle, a knockout raises Attack, Special Attack and Speed by one stage.",
+      "portuguese": "Uma vez por batalha, ao nocautear um alvo, aumenta Ataque, Ataque Especial e Velocidade em um estágio.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:transistor": {
+      "original": "Increases Electric move power by 30%.",
+      "portuguese": "Aumenta a força de movimentos de Electric em 30%.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:dragons-maw": {
+      "original": "Increases Dragon move power by 50%.",
+      "portuguese": "Aumenta a força de movimentos de Dragon em 50%.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:commander": {
+      "original": "Tatsugiri enters an allied Dondozo's mouth and raises all five battle stats by two stages.",
+      "portuguese": "Tatsugiri entra na boca de Dondozo aliado, aumentando em dois estágios os cinco atributos de combate dele.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "ability:costar": {
+      "original": "Copies an ally's stat changes on entry.",
+      "portuguese": "Copia as alterações de atributos de um aliado ao entrar em campo.",
+      "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
     }
   },
   "formAbilities": {

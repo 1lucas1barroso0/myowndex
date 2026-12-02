@@ -72,3 +72,14 @@ test('Water Compaction does not absorb Water damage and raises Defense after a h
  const result=applyMoveConsequences({tokens:[attacker,defender],attackerId:'user',defenderId:'target',move:getCurrentMoveReference(move),resolution:{hit:true,damage:10},consumePp:false,random:{nextUint32:()=>2}}).tokens.find(t=>t.id==='target');
  assert.equal(result.currentHp,90);assert.equal(result.stages.defense,2);
 });
+
+import { getChampionsMDRoster, getChampionsMDMegaForms, getChampionsMDItems } from '../src/core/championsPatch.js';
+import { megaFormFor } from '../src/core/battleGimmicks.js';
+test('M-D all roster forms have a pinned, non-level-up training pool',()=>{
+ assert.equal(getChampionsMDRoster().length,26);assert.equal(getChampionsMDMegaForms().length,6);assert.equal(getChampionsMDItems().length,12);
+ for(const name of [...getChampionsMDRoster(),...getChampionsMDMegaForms()]){
+  const p=applyChampionsLearnsetPatch({name,moves:[]});assert.ok(p.moves.length>20,name);assert.ok(p.moves.every(m=>m.version_group_details[0].move_learn_method.name==='train' && !m.move.url.includes('undefined')),name);
+  assert.equal(applyChampionsLearnsetPatch(p),p);
+ }
+});
+test('Battle Bond Greninja can Mega Evolve with its stone',()=>assert.equal(megaFormFor({speciesName:'greninja-battle-bond',speciesId:10116,item:'greninjanite'}),'greninja-mega'));

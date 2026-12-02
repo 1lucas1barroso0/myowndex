@@ -1,4 +1,4 @@
-import { applyChampionsLearnsetPatch } from './championsPatch.js';
+import { applyChampionsLearnsetPatch, applyChampionsFormAbility } from './championsPatch.js';
 import { formatEnglishName } from "./names.js";
 import { canWriteRegenerableCache, jsonByteSize } from "./storageBudget.js";
 import {
@@ -253,7 +253,7 @@ const fetchCachedRaw = async (url, options = {}) => {
     }
 };
 
-export const fetchCached = async (url, options = {}) => applyChampionsLearnsetPatch(await fetchCachedRaw(url, options));
+export const fetchCached = async (url, options = {}) => applyChampionsFormAbility(applyChampionsLearnsetPatch(await fetchCachedRaw(url, options)));
 
 export const clearApiCache = async () => {
     cacheGeneration += 1;

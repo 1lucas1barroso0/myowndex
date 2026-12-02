@@ -10,7 +10,7 @@ export const getChampionsPatchText = (kind, name) => {
 };
 
 export const applyChampionsLearnsetPatch = pokemon => {
-    if (!pokemon || !Array.isArray(pokemon.moves)) return pokemon;
+    if (!pokemon || typeof pokemon.name !== 'string' || !Array.isArray(pokemon.moves)) return pokemon;
     const pool = md.learnsets[md.aliases[pokemon.name] || pokemon.name.replace(/-/g, '')];
     const additions = [...new Set([...(pool || []), ...Object.entries(patch.learnsets).filter(([, names]) => names.includes(pokemon.name)).map(([name]) => name)])];
     if (!additions.length) return pokemon;

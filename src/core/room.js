@@ -652,6 +652,14 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
             terrain = terrainAbilities[ability];
             entered = recordTraitEvent(entered, { kind: "ability", sourceId: ability, label: "Terreno criado", detail: `Terreno alterado para ${terrain}`, round: room.round });
         }
+        if (ability === "costar") {
+            const allies = combined.filter(candidate=>candidate.id!==enteredId && candidate.currentHp>0 && candidate.side===entered.side && !candidate.hidden && !candidate.captured);
+            if(allies.length===1) {
+                entered={...entered,stages:normalizeStageMap(allies[0].stages)};
+                entered={...entered,stats:calculateStagedStats(entered)};
+                entered=recordTraitEvent(entered,{kind:"ability",sourceId:ability,label:"Estágios copiados",detail:"Costar copiou "+allies[0].name,round:room.round});
+            }
+        }
         if (ability === "special-order") {
             entered = applyStageChange(entered, "special-attack", 1);
             entered = recordTraitEvent(entered, { kind: "ability", sourceId: ability, label: "Ataque Especial aumentou", detail: "Entrada em campo", round: room.round });
@@ -684,6 +692,10 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
                 const direction = targetAbility === "contrary" ? 1 : -1;
                 let changed = applyStageChange(candidate, "attack", direction);
                 if (targetAbility === "defiant") changed = applyStageChange(changed, "attack", 2);
+                if(isHeldItemActive(changed) && traitSlug(changed.item)==="adrenaline-orb" && normalizeStageMap(changed.stages).speed<6) {
+                    changed=consumeHeldItem(changed,{reason:"Adrenaline Orb reagiu a Intimidate",round:room.round}).token;
+                    changed=applyStageChange(changed,"speed",1);
+                }
                 if (targetAbility === "competitive") changed = applyStageChange(changed, "special-attack", 2);
                 return recordTraitEvent(changed, {
                     kind: "ability",
@@ -805,6 +817,7 @@ const prepareTokenForSwitch = tokenInput => {
         activeMoveActions: 0,
         volatileEffects: [],
         toxicCounter: token.status === "bad-poison" ? 1 : 0,
+        types: token.teraActive ? token.types : (token.originalTypes?.length ? [...token.originalTypes] : token.types),
         stages,
         traitState: {
             ...traitState,
@@ -1990,6 +2003,7 @@ export const calculateMoveResolution = ({
         weather: effectiveWeather,
         terrain,
         critical: Boolean(attackTest?.critical),
+        round,
     });
     const stab = traitModifiers.stab;
     const flashFireActive = isAbilityActive(attacker) && traitSlug(attacker?.ability) === "flash-fire";

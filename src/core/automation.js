@@ -882,8 +882,7 @@ export const applyMoveConsequences = ({
             hitCount: resolution.hitCount,
         })
         : [];
-    const bypassStalwartSubstitute = move?.reference_ruleset === "champions"
-        && isAbilityActive(attacker) && normalizeSlug(attacker.ability) === "stalwart";
+    const bypassStalwartSubstitute = isAbilityActive(attacker) && (normalizeSlug(attacker.ability) === "infiltrator" || (move?.reference_ruleset === "champions" && normalizeSlug(attacker.ability) === "stalwart"));
     const substitute = target && !bypassStalwartSubstitute
         ? normalizeVolatileEffects(target.volatileEffects).find(effect => effect.id === "substitute")
         : null;
@@ -1593,6 +1592,12 @@ export const applyMoveConsequences = ({
     if (target && damage > 0) {
         const targetItemAtImpact = isHeldItemActive(target) ? traitSlug(target.item) : "";
         const targetAbilityAtImpact = isAbilityActive(target) ? traitSlug(target.ability) : "";
+        if (target.currentHp > 0 && targetAbilityAtImpact === "color-change" && traitSlug(move?.type?.name) && traitSlug(move?.type?.name) !== "stellar" && !target.teraActive) {
+            const type = traitSlug(move.type.name);
+            if (target.types?.length !== 1 || target.types[0] !== type) target = recordTraitEvent({...target,types:[type]}, {kind:"ability",sourceId:"color-change",label:"Tipo alterado",detail:"Color Change: "+formatName(type),round});
+            replaceEntity(target.id,target);
+        }
+        if (target.currentHp > 0 && targetAbilityAtImpact === "justified" && traitSlug(move?.type?.name) === "dark") target = applyTraitStage(target,"attack",1,"ability","justified","Justified reagiu ao dano de Dark");
         if (target.currentHp > 0 && targetAbilityAtImpact === "water-compaction" && traitSlug(move?.type?.name) === "water") {
             target = applyTraitStage(target, "defense", 2, "ability", "water-compaction", "Water Compaction reagiu ao dano de Water");
         }
@@ -1680,7 +1685,12 @@ export const applyMoveConsequences = ({
 
     if (target && target.currentHp <= 0 && damage > 0 && attacker.currentHp > 0 && isAbilityActive(attacker)) {
         const attackerAbility = traitSlug(attacker.ability);
-        if (["moxie", "chilling-neigh"].includes(attackerAbility)) {
+        if (attackerAbility === "battle-bond" && move?.reference_ruleset === "champions" && !normalizeSpecialState(attacker.specialState).markers.includes("battle-bond-used")) {
+            for (const stat of ["attack","special-attack","speed"]) attacker = applyTraitStage(attacker,stat,1,"ability","battle-bond","Battle Bond ativado pelo nocaute");
+            const state=normalizeSpecialState(attacker.specialState);
+            attacker={...attacker,specialState:{...state,markers:[...new Set([...state.markers,"battle-bond-used"])]}};
+            replaceEntity(attacker.id,attacker);
+        } else if (["moxie", "chilling-neigh"].includes(attackerAbility)) {
             attacker = applyTraitStage(attacker, "attack", 1, "ability", attackerAbility, "O nocaute ativou a habilidade");
         } else if (attackerAbility === "grim-neigh") {
             attacker = applyTraitStage(attacker, "special-attack", 1, "ability", attackerAbility, "O nocaute ativou a habilidade");

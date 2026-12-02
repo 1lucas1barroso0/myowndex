@@ -166,6 +166,7 @@ export const megaFormFor = token =>{
  const item=slug(token?.item),species=baseSpecies(token);
  if(species==="rayquaza" && Number(token.speciesId)===384)
    return (token.moves||[]).includes("dragon-ascent") && !item.endsWith("-z")?"rayquaza-mega":"";
+ if(species==="greninja-battle-bond" && Number(token.speciesId)===10116 && item==="greninjanite")return "greninja-mega";
  const fromZA=zaForms.entries.find(form=>form.item===item && Number(token.speciesId)===form.baseId);
  if(fromZA)return fromZA.name;
  if(STONE_TO_SPECIES.get(item)!==species || /-(?:alola|galar|hisui|paldea)(?:-|$)/.test(formIdentity(token)))return "";

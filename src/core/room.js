@@ -1,3 +1,4 @@
+import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollDamageVariation, rollIntegerRatio, getBaseMaxHp, getBaseCurrentHp } from "./integerRules.js";
 import { resolveExceptionalWeather,ordinaryWeather,specialWeatherMoveBlocked } from "./exceptionalWeather.js";
 import {
@@ -302,7 +303,7 @@ export const normalizeRoomSnapshot = value => {
     const neutralizingGasActive = tokens.some(token => token.currentHp > 0
         && traitSlug(token.ability) === "neutralizing-gas"
         && !normalizeTraitState(token.traitState, token.item, token.ability).ability.suppressed);
-    const resolvedTokens = tokens.map(token => {
+    let resolvedTokens = tokens.map(token => {
         const state = normalizeTraitState(token.traitState, token.item, token.ability);
         const gasSuppressed = state.ability.suppressed && state.ability.suppressionReason === "Neutralizing Gas ativo na cena";
         const protectedByShield = isHeldItemActive(token) && traitSlug(token.item) === "ability-shield";
@@ -313,6 +314,7 @@ export const normalizeRoomSnapshot = value => {
         if (!shouldSuppress && gasSuppressed) return setAbilitySuppressed(token, false);
         return token;
     });
+    resolvedTokens=clearBrokenCommanderLinks(resolvedTokens);
     const tokenIds = new Set(resolvedTokens.map(token => token.id));
     const initiative = asArray(source.initiative).filter(id => tokenIds.has(id)).slice(0, 40);
     const battleStarted = Boolean(source.battleStarted || initiative.length || Number(source.round) > 1
@@ -595,6 +597,24 @@ export const createTokenFromPokemon = (input, team, index = 0, side = "ally") =>
     });
 };
 
+export const activateCommanderPairs = (tokens, round=0) => {
+    let result=clearBrokenCommanderLinks(tokens);
+    const available=token=>token.currentHp>0 && !token.hidden && !token.captured && token.side!=="neutral";
+    for(const initial of tokens) {
+        const guest=result.find(token=>token.id===initial.id);
+        if(!available(guest)||!["tatsugiri-curly","tatsugiri-droopy","tatsugiri-stretchy","tatsugiri"].includes(guest.speciesName)||!isAbilityActive(guest)||traitSlug(guest.ability)!=="commander"||commanderEffect(guest,"guest")) continue;
+        if(result.some(candidate=>available(candidate)&&traitSlug(candidate.ability)==="neutralizing-gas"&&isAbilityActive(candidate)) && traitSlug(guest.item)!=="ability-shield")continue;
+        const hosts=result.filter(candidate=>available(candidate)&&candidate.side===guest.side&&candidate.speciesName==="dondozo"&&!commanderEffect(candidate,"host"));
+        if(hosts.length!==1)continue;
+        const host=hosts[0],form=guest.speciesName==="tatsugiri"?"tatsugiri-curly":guest.speciesName;
+        let boosted={...host,volatileEffects:[...normalizeVolatileEffects(host.volatileEffects),{id:"commander-host",sourceTokenId:guest.id,sourceName:guest.name,sourceMove:form,turns:null}]};
+        for(const stat of ["attack","defense","special-attack","special-defense","speed"])boosted=applyStageChange(boosted,stat,2);
+        boosted=recordTraitEvent(boosted,{kind:"ability",sourceId:"commander",label:"Commander ativo",detail:guest.name+" entrou na boca de "+host.name,round});
+        const swallowed=recordTraitEvent({...guest,volatileEffects:[...normalizeVolatileEffects(guest.volatileEffects),{id:"commander-guest",sourceTokenId:host.id,sourceName:host.name,sourceMove:"commander",turns:null}]},{kind:"ability",sourceId:"commander",label:"Protegido por Dondozo",detail:"Não pode agir ou ser alvo enquanto estiver na boca de "+host.name,round});
+        result=result.map(token=>token.id===host.id?boosted:token.id===guest.id?swallowed:token);
+    }
+    return result;
+};
 const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
     const enteredIds = new Set(enteredIdInput);
     let combined = tokenInput;
@@ -723,6 +743,7 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
         const changed = applyStageChange(consumed.token, seed[1], 1);
         return recordTraitEvent(changed, { kind: "item", sourceId: itemId, label: "Semente ativada", detail: `Terreno ${terrain}`, round: room.round });
     });
+    if(room.phase === "batalha" || room.battleStarted)combined=activateCommanderPairs(combined,room.round);
     combined=applyMirrorHerbs(tokenInput,combined,room.round);
     return { tokens: combined, weather:weatherClearedByTeraformZero?"limpo":resolveExceptionalWeather(weather,combined), terrain, weatherClearedByTeraformZero };
 };
@@ -853,6 +874,8 @@ export const swapTeamPokemonInSnapshot = (snapshot, outgoingTokenId, incomingTok
     );
     if (!sameTeam) return { room, swapped: false, reason: "A troca só pode usar o banco da mesma equipe." };
     if (incoming.currentHp <= 0) return { room, swapped: false, reason: `${incoming.name} não pode mais batalhar.` };
+    if(outgoing.currentHp>0 && (commanderEffect(outgoing,"host") || isCommanderGuest(outgoing))) return {room,swapped:false,reason:"Commander impede a troca enquanto Dondozo estiver em campo."};
+    if(outgoing.currentHp>0 && outgoing.volatileEffects.some(effect=>effect.id==="bound" && room.tokens.some(source=>source.id===effect.sourceTokenId&&source.currentHp>0)) && !outgoing.types.includes("ghost") && !(isHeldItemActive(outgoing)&&traitSlug(outgoing.item)==="shed-shell"))return {room,swapped:false,reason:"Bound impede a troca enquanto o Pokémon que o prendeu estiver em campo."};
     if (outgoing.currentHp > 0 && room.initiative.length) {
         const reason = getRoundMoveBlockReason({ snapshot: room, token: outgoing, move: null });
         if (reason) return { room, swapped: false, reason };
@@ -1235,6 +1258,14 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
                 return;
             }
 
+            if(effect.id==="bound") {
+                const source=room.tokens.find(candidate=>candidate.id===effect.sourceTokenId && candidate.currentHp>0 && !candidate.hidden && !candidate.captured);
+                if(!source)return;
+                if(activeAbility!=="magic-guard")damageEvents.push({amount:residualAmount(getBaseMaxHp(token),1,effect.amount===6?6:8),source:"Bound"});
+                const turns=integerInRange(effect.turns,0,99,0)-1;
+                if(turns>0)volatileEffects.push({...effect,turns});
+                return;
+            }
             if (effect.id === "leech-seed") {
                 const amount = Math.min(currentHp, residualAmount(getBaseMaxHp(token), 1, 8));
                 if (amount > 0 && activeAbility !== "magic-guard") {
@@ -1674,7 +1705,7 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
     return {
         room: {
             ...room,
-            tokens:applyMirrorHerbs(room.tokens,tokens,room.round).map(advanceGimmickRound),
+            tokens:clearBrokenCommanderLinks(applyMirrorHerbs(room.tokens,tokens,room.round)).map(advanceGimmickRound),
             gmaxHazards:room.gmaxHazards.map(entry=>({...entry,turns:entry.turns-1})).filter(entry=>entry.turns>0),
             hitKillProtectionUsed,
             hitKillProtectionDisabled,
@@ -1723,7 +1754,7 @@ export const declareRoomMove = (snapshot, tokenId, move = null) => {
     const room = normalizeRoomSnapshot(snapshot);
     if (room.initiative.length) throw new RangeError("A rodada já começou. Escolha o movimento antes da próxima iniciativa.");
     const token = room.tokens.find(candidate => candidate.id === tokenId);
-    if (!token || token.hidden || token.captured || token.currentHp <= 0) throw new RangeError("Escolha um Pokémon disponível no campo.");
+    if (!token || token.hidden || token.captured || token.currentHp <= 0 || isCommanderGuest(token)) throw new RangeError("Escolha um Pokémon disponível no campo.");
     const declaredAction = move?.actionKind || "other";
     if (!["other", "swap", "improvise", "flee"].includes(declaredAction)) throw new RangeError("Escolha uma ação válida para esta rodada.");
     if (move?.actionKind) move = null;
@@ -1804,7 +1835,7 @@ export const getBattleLifecyclePatchBlockReason = (currentSnapshot, nextSnapshot
 /** Shared by local actions and the server; free practice remains free without an order. */
 export const getRoundMoveBlockReason = ({ snapshot, token, move }) => {
     if (snapshot?.battleEnded) return "O confronto terminou. Escolha Nova batalha para voltar ao combate.";
-    if (!token || token.hidden || token.captured || token.currentHp <= 0) return "Este Pokémon não está disponível para agir.";
+    if (!token || token.hidden || token.captured || token.currentHp <= 0 || isCommanderGuest(token)) return "Este Pokémon não está disponível para agir.";
     if (!snapshot.initiative?.length) return snapshot.battleStarted
         ? "Escolha os movimentos e role a iniciativa para começar a rodada." : "";
     if (snapshot.initiative[snapshot.turnIndex] !== token.id) return "Aguarde o turno deste Pokémon.";
@@ -1832,7 +1863,8 @@ export const buildInitiative = (snapshot, random) => {
     const room = { ...prepared, tokens: prepared.tokens.map(token => !token.hidden && !token.captured && token.currentHp > 0
         ? { ...token, battleParticipated: true, battleEntryLevel: token.battleEntryLevel || token.level } : token) };
     if (room.initiative.length) throw new RangeError("A rodada já começou. Encerre os turnos antes de rolar uma nova iniciativa.");
-    const results = room.tokens.filter(token => !token.hidden && !token.captured && token.currentHp > 0).map(token => {
+    room.tokens=applyMirrorHerbs(room.tokens,activateCommanderPairs(room.tokens,room.round),room.round);
+    const results = room.tokens.filter(token => !token.hidden && !token.captured && token.currentHp > 0 && !isCommanderGuest(token)).map(token => {
         const traitState = getInitiativeTraitState(token, { weather: ordinaryWeather(isWeatherSuppressed(room.tokens) ? "limpo" : room.weather), round: room.round });
         const originalSpeed = finiteNumberOrNull(token?.originalStats?.speed);
         const stagedSpeed = originalSpeed != null
@@ -2009,7 +2041,7 @@ export const calculateMoveResolution = ({
     });
     const stab = traitModifiers.stab;
     const flashFireActive = isAbilityActive(attacker) && traitSlug(attacker?.ability) === "flash-fire";
-    const megaFireBoost = move?.reference_ruleset === "champions" && attacker?.gimmickState?.active === "mega";
+    const megaFireBoost = move?.reference_ruleset === "champions";
     const flashFireMultiplier = moveType === "fire" && (flashFireActive || megaFireBoost) && normalizeSpecialState(attacker?.specialState).markers.includes("flash-fire-boost") ? 1.5 : 1;
     const directKnockout = isDirectKnockoutMove(move);
     const listedMinimumHits = integerInRange(move?.meta?.min_hits, 1, 20, 1);

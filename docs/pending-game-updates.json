@@ -116,16 +116,17 @@
         "https://pocketmonsters.net/news/9774"
       ],
       "implementation": {
-        "status": "release-candidate",
+        "status": "published-with-follow-up-review",
+        "publishedRevision": "7592acdf58f97c270f5fc418294900b5e53e20e4",
+        "publishedVersion": "2.3.4",
         "scope": [
-          "Move accuracy and Rock Slide secondary",
-          "All official added learnsets",
-          "Stalwart substitute bypass",
-          "Flash Fire Mega persistence and suppression",
-          "PT/EN references"
+          "Accuracy and Rock Slide secondary",
+          "Official training additions",
+          "Stalwart Substitute bypass",
+          "Fire Boost persistence on Mega Evolution"
         ],
         "remaining": [
-          "Confirm release validation and production revision"
+          "2.3.5 extends Fire Boost persistence to ability loss/suppression, consistent with current Showdown implementation; verify release"
         ]
       }
     },
@@ -279,9 +280,9 @@
       },
       "activationPolicy": "Keep announced information in this register; do not silently enable unreleased Champions eligibility or battle effects. Announced data can be shown with its pending status. Preserve historical game rules and existing personal data.",
       "openItems": [
-        "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
-        "Global source pin regeneration remains subject to upstream callback review",
-        "Confirm production release"
+        "Verify production version/revision and UI manually",
+        "Review upstream callback changes before moving global Showdown pin",
+        "Resolve ambiguous multi-ally scenes and exact per-hit, simultaneous boost and rare ability acquisition interactions; core RPG guidance still applies"
       ],
       "requiredValidation": [
         "Check all three Tatsugiri forms separately",
@@ -302,28 +303,35 @@
           "Eight held items and four Mega Stones in editor and reference data",
           "All thirteen ability references, new supported damage and stage effects",
           "Mirror Herb at automated positive stage events, Adrenaline Orb on Intimidate",
-          "Water Compaction, Special Order, Battle Bond, Color Change, Costar with one ally, Slow Start, Transistor, Toxic Boost"
+          "Water Compaction, Special Order, Battle Bond, Color Change, Costar with one ally, Slow Start, Transistor, Toxic Boost",
+          "Commander linked state, protected guest and switch restrictions, Order Up by form",
+          "All ten newly available move references and Hard Press maximum",
+          "Magma Storm and Thunder Cage Bound damage and duration",
+          "Conversion and Conversion 2 type changes, Doodle ability copies",
+          "Storm Drain and Lightning Rod single-target redirection and Stalwart bypass"
         ],
         "remaining": [
-          "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
-          "Global source pin regeneration remains subject to upstream callback review",
-          "Confirm production release"
+          "Verify production version/revision and UI manually",
+          "Review upstream callback changes before moving global Showdown pin",
+          "Resolve ambiguous multi-ally scenes and exact per-hit, simultaneous boost and rare ability acquisition interactions; core RPG guidance still applies"
         ]
-      }
+      },
+      "movesSource": "https://www.pokemon-zone.com/champions/regulations/m-d/"
     }
   ],
   "validation": {
-    "branch": "champions-1-3-0-verified-patch",
+    "publishedVersion": "2.3.4",
+    "publishedRevision": "7592acdf58f97c270f5fc418294900b5e53e20e4",
     "previousFullSuite": {
-      "commit": "aa820fd916fca6c7fbdbe319a52ebccf47560183",
-      "passed": 739,
+      "commit": "308c51c1e693128692ec98dbd651530f4609b030",
+      "passed": 745,
       "failed": 0
     },
     "latestTargeted": {
-      "commit": "6c064739a5d1581507fb3d88f899482c282ab695",
-      "passed": 11,
+      "commit": "f1e0caac3ead85468b3f13f2af3f24139737d1dd",
+      "passed": 57,
       "failed": 0
     },
-    "production": "not yet published"
+    "production": "2.3.5 candidate, not yet verified"
   }
 }

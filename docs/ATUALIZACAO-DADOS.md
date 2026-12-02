@@ -14,7 +14,7 @@ O atualizador não executa código baixado de fontes externas e não traduz dura
 
 ## Mudanças anunciadas e jogos históricos
 
-`pending-game-updates.json` mantém anúncios com fonte, data prevista, valores anteriores e posteriores e validações necessárias. O patch de Champions de 2 de dezembro de 2026 está **vigente** (versão 1.3.0, Nintendo Support). A camada editorial `src/data/champions-patch-1-3-0.json` mantém os deltas oficiais independentes do catálogo comunitário regenerável. A integração está em revisão; a vigência no jogo original não comprova publicação no MyOwnDex.
+`pending-game-updates.json` mantém anúncios com fonte, data prevista, valores anteriores e posteriores e validações necessárias. O patch de Champions de 2 de dezembro de 2026 está **vigente** (versão 1.3.0, Nintendo Support). A camada editorial `src/data/champions-patch-1-3-0.json` mantém os deltas oficiais independentes do catálogo comunitário regenerável. A versão 2.3.4 foi publicada e conferida no endpoint de versão. A revisão 2.3.5 amplia a cobertura; a vigência no jogo original não comprova publicação no MyOwnDex.
 
 Jogos históricos continuam com seus valores e aprendizados próprios. Novos movimentos de Champions são treinamento, sem inventar níveis. RPG, Jogos e Livre mantêm suas regras de seleção de referência. Atualizar dados não migra automaticamente um indivíduo salvo, apaga sua história ou renova HP/PP gastos.
 
@@ -24,8 +24,12 @@ Uma fonte comunitária pode demorar a incorporar uma notícia oficial; a revisã
 
 A rotina também roda quando seu workflow ou atualizador muda, permitindo conferir a configuração imediatamente. Depois de enviar uma atualização de dados, verifica `/api/version` em produção: a versão e a revisão Git precisam coincidir com a entrega. Uma versão antiga no ar não é tratada como publicação concluída.
 
-Na revisão de 20/11/2026, as fontes foram regeneradas, 375 traduções novas foram preparadas e outras 211 foram reaproveitadas após conferir equivalência de pontuação. Nihil Light passou a integrar o catálogo disponível na PokéAPI. Foram corrigidos PP de Champions com cache frio, Last Resort como único movimento e o recuo de Struggle após acerto sem dano. O patch futuro de dezembro permanece pendente. Next.js e sua configuração de lint foram atualizados para 16.4.6, com auditoria de produção sem vulnerabilidades reportadas. Os testes de regras/dados, lint, tipos, build e comparação das 51 fontes passaram antes da publicação.
+Na revisão de 20/11/2026, as fontes foram regeneradas, 375 traduções novas foram preparadas e outras 211 foram reaproveitadas após conferir equivalência de pontuação. Nihil Light passou a integrar o catálogo disponível na PokéAPI. Foram corrigidos PP de Champions com cache frio, Last Resort como único movimento e o recuo de Struggle após acerto sem dano. O patch de dezembro, então futuro, entrou em vigor em 02/12/2026. Next.js e sua configuração de lint foram atualizados para 16.4.6, com auditoria de produção sem vulnerabilidades reportadas. Os testes de regras/dados, lint, tipos, build e comparação das 51 fontes passaram antes da publicação.
 
 ## Champions 1.3.0 — Regulation M-D
 
 A camada `champions-patch-1-3-0.json` contém os ajustes oficiais e as referências editoriais. `champions-md-learnsets.json` contém o elenco adicional com seus registros de formas e os aprendizados provenientes de uma revisão fixa de Pokémon Showdown, com IDs de movimentos de uma revisão fixa da PokéAPI. Os aprendizados atuais complementam o cache e não substituem registros históricos. Os dados e efeitos disponíveis entram no RPG; sequências ainda dependentes do Narrador são marcadas como guiadas, em vez de executar uma simulação incompleta silenciosamente. O bloqueio global de atualização automática continua preservando a produção quando mudanças de mecânica ainda não foram revisadas.
+
+### Auditoria M-D (2.3.5)
+
+A revisão automatiza o vínculo Commander na dupla inequívoca, Order Up, Bound, mudanças de tipo de Conversion/Conversion 2, cópia de habilidade por Doodle e redirecionamento de alvo individual. Fire Boost permanece um estado até a saída de campo. A referência de tipos e restrições de habilidades fica separada das fichas salvas. A atualização global não pode avançar o pin de Showdown apenas porque os callbacks de Champions foram revisados: alterações de gerações anteriores também exigem revisão. Os registros de fonte distinguem revisões examinadas de revisões efetivamente regeneradas.

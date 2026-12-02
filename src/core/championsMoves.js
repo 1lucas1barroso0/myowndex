@@ -36,7 +36,10 @@ export const getCurrentMoveReference = move => {
     }
     const patch = getChampionsPatchMove(name);
     if (patch) {
-        result.accuracy = patch.accuracy;
+        if (patch.accuracy != null) result.accuracy = patch.accuracy;
+        if (patch.basePower != null) result.power = patch.basePower || null;
+        if (patch.pp != null) result.pp = patch.pp;
+        if (patch.statChance != null) result.meta = {...result.meta,stat_chance:patch.statChance};
         if (patch.flinchChance != null) {
             result.effect_chance = patch.flinchChance;
             result.meta = { ...move.meta, flinch_chance: patch.flinchChance };

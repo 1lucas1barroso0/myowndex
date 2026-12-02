@@ -18,6 +18,58 @@
     },
     "frost-breath": {
       "accuracy": 100
+    },
+    "conversion": {
+      "pp": 20
+    },
+    "conversion-2": {
+      "pp": 20
+    },
+    "crush-grip": {
+      "basePower": 120,
+      "accuracy": 100,
+      "pp": 8
+    },
+    "doodle": {
+      "accuracy": 100,
+      "pp": 12
+    },
+    "dragon-energy": {
+      "basePower": 150,
+      "accuracy": 100,
+      "pp": 8
+    },
+    "luster-purge": {
+      "basePower": 95,
+      "accuracy": 100,
+      "pp": 8,
+      "statChance": 50
+    },
+    "magma-storm": {
+      "basePower": 100,
+      "accuracy": 75,
+      "pp": 8
+    },
+    "mist-ball": {
+      "basePower": 95,
+      "accuracy": 100,
+      "pp": 8,
+      "statChance": 50
+    },
+    "order-up": {
+      "basePower": 80,
+      "accuracy": 100,
+      "pp": 12
+    },
+    "thunder-cage": {
+      "basePower": 80,
+      "accuracy": 90,
+      "pp": 16
+    },
+    "hard-press": {
+      "basePower": 100,
+      "accuracy": 100,
+      "pp": 12
     }
   },
   "learnsets": {
@@ -213,6 +265,51 @@
       "original": "Enables Tatsugiri to Mega Evolve.",
       "portuguese": "Permite que Tatsugiri Mega Evolua.",
       "source": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+    },
+    "move:order-up": {
+      "original": "Raises Attack, Defense or Speed by one stage depending on the Tatsugiri commanding the user.",
+      "portuguese": "Aumenta Ataque, Defesa ou Velocidade em um estágio, conforme a forma de Tatsugiri que está comandando Dondozo.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:magma-storm": {
+      "original": "Damages the target and binds it.",
+      "portuguese": "Causa dano e prende o alvo.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:thunder-cage": {
+      "original": "Damages the target and binds it.",
+      "portuguese": "Causa dano e prende o alvo.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:crush-grip": {
+      "original": "Power increases with the target's remaining HP, up to 120.",
+      "portuguese": "Quanto mais HP resta ao alvo, maior o poder, até 120.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:hard-press": {
+      "original": "Power increases with the target's remaining HP, up to 100.",
+      "portuguese": "Quanto mais HP resta ao alvo, maior o poder, até 100.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:dragon-energy": {
+      "original": "Power increases with the user's remaining HP, up to 150.",
+      "portuguese": "Quanto mais HP resta ao usuário, maior o poder, até 150.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:conversion": {
+      "original": "Changes the user's type to the type of its first move.",
+      "portuguese": "Muda o tipo do usuário para o tipo do primeiro movimento da sua lista.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:conversion-2": {
+      "original": "Changes the user's type to one resistant or immune to the target's last move.",
+      "portuguese": "Muda o tipo do usuário para um que resista ou seja imune ao último movimento do alvo.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:doodle": {
+      "original": "Copies the target's Ability to the user and its allies, except restricted Abilities.",
+      "portuguese": "Copia a habilidade do alvo para o usuário e seus aliados, exceto habilidades que não podem ser copiadas.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
     }
   },
   "formAbilities": {

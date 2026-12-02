@@ -91,7 +91,65 @@ test('Mirror Herb copies actual opposing stage increases once without copying ex
  const after=[holder,{...enemy,stages:{attack:4,speed:1,'special-attack':1}}];const result=applyMirrorHerbs([holder,enemy],after,1);
  assert.equal(result[0].item,'');assert.equal(result[0].stages.attack,3);assert.equal(result[0].stages.speed,0);assert.equal(result[0].stages['special-attack'],1);assert.equal(applyMirrorHerbs([holder,enemy],result,2)[0].stages.attack,3);
 });
-test('suppressed Flash Fire cannot carry an inactive boost into a later Mega Evolution',()=>{
- const normal={ability:'flash-fire',specialState:{markers:['flash-fire-boost']}};assert.deepEqual(setAbilitySuppressed(normal,true).specialState.markers,[]);
+test('Fire Boost remains a distinct status even when the ability is suppressed',()=>{
+ const normal={ability:'flash-fire',specialState:{markers:['flash-fire-boost']}};assert.deepEqual(setAbilitySuppressed(normal,true).specialState.markers,['flash-fire-boost']);
  const mega={...normal,gimmickState:{active:'mega'}};assert.deepEqual(setAbilitySuppressed(mega,true).specialState.markers,['flash-fire-boost']);
+});
+
+import { activateCommanderPairs, normalizeRoomSnapshot, createRoomSnapshot, getRoundMoveBlockReason, applyEndOfRoundEffects } from '../src/core/room.js';
+import { commanderEffect } from '../src/core/commander.js';
+test('Commander links survive normalization, block actions, boost once, and release on Dondozo faint',()=>{
+ const host={id:'dozo',speciesName:'dondozo',side:'ally',name:'Dondozo',currentHp:80,maxHp:80};
+ const guest={id:'tatsu',speciesName:'tatsugiri-droopy',name:'Tatsugiri',side:'ally',ability:'commander',currentHp:30,maxHp:30};
+ const active=activateCommanderPairs([host,guest],1);
+ assert.equal(active[0].stages.defense,2);assert.equal(active[0].stages.speed,2);
+ assert.equal(activateCommanderPairs(active,2)[0].stages.defense,2);
+ const room=normalizeRoomSnapshot({...createRoomSnapshot(),tokens:active});
+ assert.ok(commanderEffect(room.tokens[1],'guest'));
+ assert.ok(getRoundMoveBlockReason({snapshot:room,token:room.tokens[1]}));
+ assert.match(getSpecialMoveBlockReason({move:{name:'tackle'},attacker:room.tokens[0],defender:room.tokens[1]}),/Commander/);
+ const released=normalizeRoomSnapshot({...room,tokens:[{...room.tokens[0],currentHp:0},room.tokens[1]]});
+ assert.equal(commanderEffect(released.tokens[1],'guest'),undefined);
+});
+test('Order Up adds the form-specific boost and only on connection',()=>{
+ const host={id:'d',speciesName:'dondozo',name:'Dondozo',side:'ally',currentHp:80,maxHp:80,moves:['order-up']};
+ const guest={id:'t',speciesName:'tatsugiri-stretchy',name:'Tatsugiri',side:'ally',ability:'commander',currentHp:30,maxHp:30};
+ const enemy={id:'e',name:'Opponent',side:'opponent',currentHp:100,maxHp:100};
+ const tokens=[...activateCommanderPairs([host,guest],1),enemy];
+ const move=getCurrentMoveReference({name:'order-up',type:{name:'dragon'},damage_class:{name:'physical'},meta:{}});
+ const run=hit=>applyMoveConsequences({tokens,attackerId:'d',defenderId:'e',move,resolution:{hit,damage:10},consumePp:false,random:{nextUint32:()=>2}}).tokens[0];
+ assert.equal(run(true).stages.speed,3);assert.equal(run(false).stages.speed,2);
+});
+test('new Champions moves use the current PP and maximum power without mutating source',()=>{
+ const raw={name:'dragon-energy',power:1,accuracy:100,pp:5};
+ assert.equal(getCurrentMoveReference(raw).power,150);assert.equal(getCurrentMoveReference(raw).pp,8);assert.equal(raw.power,1);
+ assert.equal(getCurrentMoveReference({name:'thunder-cage',pp:10}).pp,16);
+ assert.equal(getCurrentMoveReference({name:'conversion',accuracy:null}).accuracy,null);
+});
+test('Magma Storm traps on real damage and deals residual damage until the source leaves',()=>{
+ const a={id:'a',name:'Heatran',side:'ally',currentHp:80,maxHp:80,moves:['magma-storm']};
+ const b={id:'b',name:'Target',side:'opponent',currentHp:80,maxHp:80};
+ const move=getCurrentMoveReference({name:'magma-storm',type:{name:'fire'},damage_class:{name:'special'},meta:{}});
+ const tokens=applyMoveConsequences({tokens:[a,b],attackerId:'a',defenderId:'b',move,resolution:{hit:true,damage:10},consumePp:false,random:{nextUint32:()=>2}}).tokens;
+ assert.ok(tokens[1].volatileEffects.some(e=>e.id==='bound'));
+ const room={...createRoomSnapshot(),tokens};
+ const after=applyEndOfRoundEffects(room,{nextUint32:()=>2}).room;
+ assert.equal(after.tokens[1].currentHp,60);
+ const gone=applyEndOfRoundEffects({...room,tokens:[tokens[1]]},{nextUint32:()=>2}).room;
+ assert.equal(gone.tokens[0].currentHp,70);
+});
+
+import { getAffectedMoveTargets, getMoveStab } from '../src/core/automation.js';
+test('Storm Drain redirects a single Water target but Stalwart and spread moves bypass redirection',()=>{
+ const a={id:'a',side:'ally',currentHp:10};const b={id:'b',side:'opponent',currentHp:10};const c={id:'c',side:'opponent',currentHp:10,ability:'storm-drain'};
+ const move={name:'water-gun',type:{name:'water'},target:{name:'selected-pokemon'}};
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],a,b,move),[c]);
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],{...a,ability:'stalwart'},b,move),[b]);
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],a,b,{...move,target:{name:'all-opponents'}}),[b,c]);
+});
+test('Conversion changes current type and STAB, preserving the original types',()=>{
+ const a={id:'p',name:'Porygon-Z',types:['normal'],originalTypes:['normal'],currentHp:20,maxHp:20,moves:['thunderbolt','conversion']};
+ const move=getCurrentMoveReference({name:'conversion',damage_class:{name:'status'},target:{name:'user'},meta:{}});
+ const result=applyMoveConsequences({tokens:[a],attackerId:'p',move,resolution:{hit:true,damage:0},consumePp:false,random:{nextUint32:()=>2}}).tokens[0];
+ assert.deepEqual(result.types,['electric']);assert.deepEqual(result.originalTypes,['normal']);assert.equal(getMoveStab(result,'electric'),1.5);assert.equal(getMoveStab(result,'normal'),1);
 });

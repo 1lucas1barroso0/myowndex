@@ -91,8 +91,8 @@ test('Mirror Herb copies actual opposing stage increases once without copying ex
  const after=[holder,{...enemy,stages:{attack:4,speed:1,'special-attack':1}}];const result=applyMirrorHerbs([holder,enemy],after,1);
  assert.equal(result[0].item,'');assert.equal(result[0].stages.attack,3);assert.equal(result[0].stages.speed,0);assert.equal(result[0].stages['special-attack'],1);assert.equal(applyMirrorHerbs([holder,enemy],result,2)[0].stages.attack,3);
 });
-test('suppressed Flash Fire cannot carry an inactive boost into a later Mega Evolution',()=>{
- const normal={ability:'flash-fire',specialState:{markers:['flash-fire-boost']}};assert.deepEqual(setAbilitySuppressed(normal,true).specialState.markers,[]);
+test('Fire Boost remains a distinct status even when the ability is suppressed',()=>{
+ const normal={ability:'flash-fire',specialState:{markers:['flash-fire-boost']}};assert.deepEqual(setAbilitySuppressed(normal,true).specialState.markers,['flash-fire-boost']);
  const mega={...normal,gimmickState:{active:'mega'}};assert.deepEqual(setAbilitySuppressed(mega,true).specialState.markers,['flash-fire-boost']);
 });
 
@@ -137,4 +137,19 @@ test('Magma Storm traps on real damage and deals residual damage until the sourc
  assert.equal(after.tokens[1].currentHp,60);
  const gone=applyEndOfRoundEffects({...room,tokens:[tokens[1]]},{nextUint32:()=>2}).room;
  assert.equal(gone.tokens[0].currentHp,70);
+});
+
+import { getAffectedMoveTargets, getMoveStab } from '../src/core/automation.js';
+test('Storm Drain redirects a single Water target but Stalwart and spread moves bypass redirection',()=>{
+ const a={id:'a',side:'ally',currentHp:10};const b={id:'b',side:'opponent',currentHp:10};const c={id:'c',side:'opponent',currentHp:10,ability:'storm-drain'};
+ const move={name:'water-gun',type:{name:'water'},target:{name:'selected-pokemon'}};
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],a,b,move),[c]);
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],{...a,ability:'stalwart'},b,move),[b]);
+ assert.deepEqual(getAffectedMoveTargets([a,b,c],a,b,{...move,target:{name:'all-opponents'}}),[b,c]);
+});
+test('Conversion changes current type and STAB, preserving the original types',()=>{
+ const a={id:'p',name:'Porygon-Z',types:['normal'],originalTypes:['normal'],currentHp:20,maxHp:20,moves:['thunderbolt','conversion']};
+ const move=getCurrentMoveReference({name:'conversion',damage_class:{name:'status'},target:{name:'user'},meta:{}});
+ const result=applyMoveConsequences({tokens:[a],attackerId:'p',move,resolution:{hit:true,damage:0},consumePp:false,random:{nextUint32:()=>2}}).tokens[0];
+ assert.deepEqual(result.types,['electric']);assert.deepEqual(result.originalTypes,['normal']);assert.equal(getMoveStab(result,'electric'),1.5);assert.equal(getMoveStab(result,'normal'),1);
 });

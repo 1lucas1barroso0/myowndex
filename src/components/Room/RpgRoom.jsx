@@ -107,6 +107,9 @@ const volatileEffectLabel = effect => {
     if (CONDITION_HELP[effect.id]) return `${CONDITION_HELP[effect.id].label}${effect.sourceMove && effect.sourceMove !== effect.id ? ` por ${formatName(effect.sourceMove)}` : ""}`;
     const turns = effect.turns != null ? ` • ${formatCount(effect.turns, "rodada")}` : "";
     const amount = effect.amount != null ? ` • ${formatNumberPtBr(effect.amount)} HP` : "";
+    if (effect.id === "commander-guest") return `Commander: protegido dentro de ${effect.sourceName}`;
+    if (effect.id === "commander-host") return `Commander: ${effect.sourceName} está na boca`;
+    if (effect.id === "bound") return `Preso por ${formatName(effect.sourceMove)}${turns}`;
     if (effect.id === "yawn") return `Sonolento por Yawn${turns}`;
     if (effect.id === "wish") return `Wish preparado${turns}${amount}`;
     if (["future-sight", "doom-desire"].includes(effect.id)) return `${formatName(effect.id)} preparado${turns}${amount}`;

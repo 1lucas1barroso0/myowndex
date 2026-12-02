@@ -124,6 +124,7 @@ const normalizeHistoryEntry = value => {
         connected: Boolean(value.connected),
         damage: integerInRange(value.damage, 0, 99999, 0),
         damageClass: slug(value.damageClass),
+        ...(value.moveType?{moveType:slug(value.moveType)}:{}),
     };
 };
 
@@ -483,8 +484,12 @@ const MOVE_FAMILIES = [
         profile: moveProfile("recharge", "Recarga obrigatória", "Depois do impacto, marque a próxima ação como recarga antes de voltar a escolher movimentos.", "guided"),
     },
     {
-        names: ["trick", "switcheroo", "skill-swap", "role-play", "entrainment", "simple-beam", "worry-seed", "gastro-acid", "soak", "magic-powder", "trick-or-treat", "forests-curse", "conversion", "conversion-2", "reflect-type"],
+        names: ["trick", "switcheroo", "skill-swap", "role-play", "entrainment", "simple-beam", "worry-seed", "gastro-acid", "soak", "magic-powder", "trick-or-treat", "forests-curse", "reflect-type"],
         profile: moveProfile("identity-state", "Mudança de item, habilidade ou tipo", "Altera uma parte específica da identidade de batalha sem reescrever a ficha inteira.", "guided"),
+    },
+    {
+        names: ["conversion", "conversion-2", "doodle", "order-up"],
+        profile: moveProfile("battle-identity", "Tipo, habilidade ou vínculo", "Aplica a mudança de tipo, cópia de habilidade ou aumento conforme o vínculo em campo.", "automatic"),
     },
     {
         names: ["haze", "clear-smog", "psych-up", "heart-swap", "power-swap", "guard-swap", "speed-swap", "power-trick", "topsy-turvy"],
@@ -665,6 +670,8 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
     const name = slug(move?.name);
     if (isCommanderGuest(attacker)) return "Tatsugiri não pode agir enquanto estiver na boca de Dondozo";
     if (defender?.id!==attacker?.id && isCommanderGuest(defender)) return "Tatsugiri está protegido por Commander";
+    if (name==="conversion-2" && !getLastBattleMove(defender))return "O alvo ainda não usou um movimento";
+    if (["conversion","conversion-2"].includes(name)&&attacker?.teraActive)return "A Terastalização impede a mudança de tipo";
     if (["dyna", "gmax"].includes(defender?.gimmickState?.active) && ["fissure", "guillotine", "horn-drill", "sheer-cold", "low-kick", "grass-knot", "heavy-slam", "heat-crash", "roar", "whirlwind"].includes(name)) return "Dynamax bloqueou este movimento";
     const protectedTarget = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection");
     const targetName = slug(move?.target?.name);

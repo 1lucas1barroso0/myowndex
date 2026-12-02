@@ -2041,7 +2041,7 @@ export const calculateMoveResolution = ({
     });
     const stab = traitModifiers.stab;
     const flashFireActive = isAbilityActive(attacker) && traitSlug(attacker?.ability) === "flash-fire";
-    const megaFireBoost = move?.reference_ruleset === "champions" && attacker?.gimmickState?.active === "mega";
+    const megaFireBoost = move?.reference_ruleset === "champions";
     const flashFireMultiplier = moveType === "fire" && (flashFireActive || megaFireBoost) && normalizeSpecialState(attacker?.specialState).markers.includes("flash-fire-boost") ? 1.5 : 1;
     const directKnockout = isDirectKnockoutMove(move);
     const listedMinimumHits = integerInRange(move?.meta?.min_hits, 1, 20, 1);

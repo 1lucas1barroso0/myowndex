@@ -244,10 +244,10 @@ export const getHeldItemPatchBlockReason = (previousSnapshot, nextSnapshot) => {
 
 export const setAbilitySuppressed = (token, suppressed, reason = "Efeito da cena") => {
     const state = normalizeTraitState(token?.traitState, token?.item, token?.ability);
-    const clearFireBoost = suppressed && token?.gimmickState?.active !== "mega" && traitSlug(token?.ability) === "flash-fire" && Array.isArray(token?.specialState?.markers);
+    // Fire Boost is a battle status in Champions and survives ability loss or suppression.
     return {
         ...token,
-        ...(clearFireBoost ? {specialState:{...token.specialState,markers:token.specialState.markers.filter(marker=>marker!=="flash-fire-boost")}} : {}),
+
         traitState: {
             ...state,
             ability: {

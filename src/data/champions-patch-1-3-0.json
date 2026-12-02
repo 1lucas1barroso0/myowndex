@@ -295,6 +295,21 @@
       "original": "Power increases with the user's remaining HP, up to 150.",
       "portuguese": "Quanto mais HP resta ao usuário, maior o poder, até 150.",
       "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:conversion": {
+      "original": "Changes the user's type to the type of its first move.",
+      "portuguese": "Muda o tipo do usuário para o tipo do primeiro movimento da sua lista.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:conversion-2": {
+      "original": "Changes the user's type to one resistant or immune to the target's last move.",
+      "portuguese": "Muda o tipo do usuário para um que resista ou seja imune ao último movimento do alvo.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:doodle": {
+      "original": "Copies the target's Ability to the user and its allies, except restricted Abilities.",
+      "portuguese": "Copia a habilidade do alvo para o usuário e seus aliados, exceto habilidades que não podem ser copiadas.",
+      "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
     }
   },
   "formAbilities": {

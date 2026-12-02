@@ -1,6 +1,7 @@
+import identityReference from "../data/battle-identity-reference.json" with { type: "json" };
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollIntegerHpEffect, getBaseMaxHp } from "./integerRules.js";
-import { convertToTTRPG, formatName, RPG_SCALE_DIVISOR } from "./mechanics.js";
+import { convertToTTRPG, formatName, RPG_SCALE_DIVISOR, TYPES, calculateDefenses } from "./mechanics.js";
 import {
     applyDirectionalIntegerModifier,
     clampFinite as clamp,
@@ -19,6 +20,7 @@ import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleCon
 import {
     copyObservedMove,
     getMoveSpecialProfile,
+    getLastBattleMove,
     normalizeSpecialState,
     recordBattleMove,
     revealBattleIllusion,
@@ -221,9 +223,9 @@ export const getDefensiveTypes = token => {
 export const getMoveStab = (token, moveType) => {
     const type = normalizeSlug(moveType);
     if (!type) return 1;
-    const originalTypes = asArray(token?.originalTypes).length
+    const originalTypes = token?.teraActive && asArray(token?.originalTypes).length
         ? asArray(token.originalTypes).map(normalizeSlug)
-        : asArray(token?.types).map(normalizeSlug);
+        : asArray(token?.types).length ? asArray(token.types).map(normalizeSlug) : asArray(token?.originalTypes).map(normalizeSlug);
     const teraType = normalizeSlug(token?.teraType);
     const originalMatch = originalTypes.includes(type);
     const teraMatch = Boolean(token?.teraActive && teraType === type);
@@ -288,7 +290,7 @@ const opposingSide = (first, second) => Boolean(
 );
 
 export const getSelectableMoveTargets = (tokens, attacker, move) => {
-    const source = asArray(tokens).filter(token => token?.currentHp > 0);
+    const source = asArray(tokens).filter(token => token?.currentHp > 0 && !isCommanderGuest(token));
     const profile = getMoveTargetProfile(move);
     if (!attacker || !profile.requiresSelection) return [];
     if (profile.scope === "ally") return source.filter(token => token.id !== attacker.id && sameSide(token, attacker));
@@ -298,12 +300,26 @@ export const getSelectableMoveTargets = (tokens, attacker, move) => {
 };
 
 export const getAffectedMoveTargets = (tokens, attacker, selectedTarget, move) => {
-    const source = asArray(tokens).filter(token => token?.currentHp > 0);
+    const source = asArray(tokens).filter(token => token?.currentHp > 0 && !isCommanderGuest(token));
     const profile = getMoveTargetProfile(move);
     if (!attacker) return [];
     if (profile.scope === "self") return [attacker];
     if (profile.scope === "ally" || profile.scope === "ally-or-self" || profile.scope === "opponent") {
-        return selectedTarget ? [selectedTarget] : [];
+        if (!selectedTarget) return [];
+        // Only single-target opponent-directed moves can be redirected.
+        if(profile.scope==="opponent" && !isCommanderGuest(selectedTarget)) {
+            const attackerAbility=isAbilityActive(attacker)?traitSlug(attacker.ability):"";
+            if(!["stalwart","propeller-tail"].includes(attackerAbility)) {
+                const redirectAbility=({water:"storm-drain",electric:"lightning-rod"})[move?.type?.name];
+                if(redirectAbility) {
+                    const redirectors=source.filter(token=>token.id!==attacker.id && !token.hidden && !token.captured && token.side!=="neutral" && isAbilityActive(token) && traitSlug(token.ability)===redirectAbility);
+                    if(redirectors.some(token=>token.id===selectedTarget.id))return [selectedTarget];
+                    if(redirectors.length===1)return redirectors;
+                    if(redirectors.length>1) return [redirectors.reduce((fastest,token)=>(token.stats?.speed||0)>(fastest.stats?.speed||0)?token:fastest)];
+                }
+            }
+        }
+        return [selectedTarget];
     }
     if (profile.scope === "allies") return source.filter(token => sameSide(token, attacker));
     if (profile.scope === "opponents") {
@@ -1451,6 +1467,18 @@ export const applyMoveConsequences = ({
         specialChange = { kind: "swap-abilities", targetId: target.id };
     }
 
+    if (moveConnected && !attacker.teraActive && ["conversion","conversion-2"].includes(moveName)) {
+        const previous=target&&getLastBattleMove(target);
+        const attackType=previous?.moveType||identityReference.moveTypes[previous?.moveName];
+        const possible=moveName==="conversion"?[identityReference.moveTypes[attacker.moves?.[0]]]:TYPES.filter(type=>type!=="stellar" && attackType && calculateDefenses([{type:{name:type}}])[attackType]<1);
+        const choices=possible.filter(type=>type&&!attacker.types?.includes(type));
+        if(choices.length) {
+            const type=choices.length===1?choices[0]:choices[randomInt(0,choices.length-1,random)];
+            replaceEntity(attacker.id,{...attacker,types:[type]});
+            specialNarratives.push(`${formatName(moveName)} alterou o tipo de ${attacker.name} para ${formatName(type)}.`);
+            specialChange={kind:"type-change",targetId:attacker.id,types:[type]};
+        } else specialNarratives.push(`${formatName(moveName)} não encontrou um novo tipo válido.`);
+    }
     if (moveConnected && target && ["soak", "magic-powder", "trick-or-treat", "forests-curse"].includes(moveName)) {
         const nextTypes = moveName === "soak"
             ? ["water"]
@@ -1629,7 +1657,7 @@ export const applyMoveConsequences = ({
         const targetAbilityAtImpact = isAbilityActive(target) ? traitSlug(target.ability) : "";
         if (target.currentHp > 0 && targetAbilityAtImpact === "color-change" && traitSlug(move?.type?.name) && traitSlug(move?.type?.name) !== "stellar" && !target.teraActive) {
             const type = traitSlug(move.type.name);
-            if (target.types?.length !== 1 || target.types[0] !== type) target = recordTraitEvent({...target,types:[type]}, {kind:"ability",sourceId:"color-change",label:"Tipo alterado",detail:"Color Change: "+formatName(type),round});
+            if (!target.types?.includes(type)) target = recordTraitEvent({...target,types:[type]}, {kind:"ability",sourceId:"color-change",label:"Tipo alterado",detail:"Color Change: "+formatName(type),round});
             replaceEntity(target.id,target);
         }
         if (target.currentHp > 0 && targetAbilityAtImpact === "justified" && traitSlug(move?.type?.name) === "dark") target = applyTraitStage(target,"attack",1,"ability","justified","Justified reagiu ao dano de Dark");
@@ -1841,6 +1869,7 @@ export const applyMoveConsequences = ({
             connected: moveConnected,
             damage,
             damageClass: move?.damage_class?.name,
+            moveType: move?.type?.name,
         });
         attacker = { ...attacker, declaredMove: "", declaredAction: "other", priority: 0 };
     }
@@ -1849,6 +1878,13 @@ export const applyMoveConsequences = ({
         if (target && token.id === target.id) return target;
         return token;
     });
+    if (moveConnected && moveName==="doodle" && target && target.ability && !identityReference.flags.failroleplay.includes(traitSlug(target.ability))) {
+        nextTokens=nextTokens.map(token=>{
+            if(token.currentHp<=0||token.hidden||token.captured||isCommanderGuest(token)||!(token.id===attacker.id||token.side===attacker.side&&token.side!=="neutral")||token.ability===target.ability||identityReference.flags.cantsuppress.includes(traitSlug(token.ability))||(isHeldItemActive(token)&&traitSlug(token.item)==="ability-shield"))return token;
+            const changed={...token,ability:target.ability,traitState:normalizeTraitState({item:token.traitState?.item,history:token.traitState?.history},token.item,target.ability)};
+            return recordTraitEvent(changed,{kind:"ability",sourceId:target.ability,label:"Habilidade copiada",detail:"Doodle copiou "+formatName(target.ability),round});
+        });
+    }
     if (resetAllStages) {
         nextTokens = nextTokens.map(token => {
             const stages = normalizeStageMap({});

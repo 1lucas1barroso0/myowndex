@@ -116,17 +116,16 @@
         "https://pocketmonsters.net/news/9774"
       ],
       "implementation": {
-        "status": "partial-review-branch",
+        "status": "release-candidate",
         "scope": [
-          "accuracy and Rock Slide flinch in current move resolution",
-          "learnset additions via cache-independent training overlay",
-          "Stalwart substitute bypass in status and damage resolution",
-          "paired reference text",
-          "Flash Fire current Mega persistence and ordinary active ability condition"
+          "Move accuracy and Rock Slide secondary",
+          "All official added learnsets",
+          "Stalwart substitute bypass",
+          "Flash Fire Mega persistence and suppression",
+          "PT/EN references"
         ],
         "remaining": [
-          "Verify Flash Fire and Stalwart interactions end-to-end; verify explicit historical references",
-          "Complete dependent catalog regeneration, full tests, typecheck, lint and production verification"
+          "Confirm release validation and production revision"
         ]
       }
     },
@@ -237,7 +236,11 @@
         ],
         "reportedRosterSource": "https://insider-gaming.com/everything-new-in-pokemon-champions-regulation-m-d/",
         "rosterSource": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml",
-        "learnsetSource": "https://github.com/smogon/pokemon-showdown/blob/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions/learnsets.ts"
+        "learnsetSource": "https://github.com/smogon/pokemon-showdown/blob/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions/learnsets.ts",
+        "rosterVerifiedBy": [
+          "https://www.nintendolife.com/news/2026/12/pokemon-champions-version-1-3-0-update-now-live-heres-every-pokemon-included",
+          "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml"
+        ]
       },
       "megaAbilities": [
         {
@@ -276,10 +279,9 @@
       },
       "activationPolicy": "Keep announced information in this register; do not silently enable unreleased Champions eligibility or battle effects. Announced data can be shown with its pending status. Preserve historical game rules and existing personal data.",
       "openItems": [
-        "Verify complete official roster and form counting",
-        "Actual move pools, stats, item availability and game data integration",
-        "Commander interactions and shared room verification",
-        "Verify complete ability behavior and production"
+        "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
+        "Global source pin regeneration remains subject to upstream callback review",
+        "Confirm production release"
       ],
       "requiredValidation": [
         "Check all three Tatsugiri forms separately",
@@ -294,35 +296,34 @@
         "https://pocketmonsters.net/news/9774"
       ],
       "implementation": {
-        "status": "partial-review-branch",
+        "status": "release-candidate",
         "scope": [
-          "Water Compaction post-hit Defense +2",
-          "Special Order entry and Mega Evolution",
-          "All three Tatsugiri form ability overlays",
-          "Toxic Boost current and historical multipliers",
-          "Eight item identifiers and four Mega Stone identifiers in patch data",
-          "EN/PT editorial ability text"
+          "26 base form records, six Mega form records, existing Mega Greninja compatibility, 24 pinned training pools",
+          "Eight held items and four Mega Stones in editor and reference data",
+          "All thirteen ability references, new supported damage and stage effects",
+          "Mirror Herb at automated positive stage events, Adrenaline Orb on Intimidate",
+          "Water Compaction, Special Order, Battle Bond, Color Change, Costar with one ally, Slow Start, Transistor, Toxic Boost"
         ],
         "remaining": [
-          "Full roster and learnsets, item selection and effects, Pokédex/form lookup and shared room end-to-end verification",
-          "Regenerate source dependencies without bypassing mechanical review",
-          "Complete validation and publish"
+          "Commander pair management remains guided at the table; Costar with several allies requires choosing a target; per-hit effects, simultaneous stage changes and redirection still require narrator adjudication where not represented by the RPG",
+          "Global source pin regeneration remains subject to upstream callback review",
+          "Confirm production release"
         ]
       }
     }
   ],
   "validation": {
     "branch": "champions-1-3-0-verified-patch",
-    "testedCommit": "60627fd4fd6a7a13111643ced15cedd8d8b6817e",
-    "targeted": {
-      "passed": 35,
+    "previousFullSuite": {
+      "commit": "aa820fd916fca6c7fbdbe319a52ebccf47560183",
+      "passed": 739,
       "failed": 0
     },
-    "directFullSuiteWithoutDependencies": {
-      "passed": 577,
-      "failed": 18,
-      "notes": "Incomplete environment: missing dependencies and pretest-generated assets; not a release-quality run."
+    "latestTargeted": {
+      "commit": "6c064739a5d1581507fb3d88f899482c282ab695",
+      "passed": 11,
+      "failed": 0
     },
-    "production": "not published"
+    "production": "not yet published"
   }
 }

@@ -200,32 +200,34 @@
           "Recruit Pokémon",
           "Roster Info"
         ],
-        "countingCaution": "Reported four Mega species include Latias, Latios, Heatran and Tatsugiri; the latter has three distinct Mega forms. Verify in-game roster before marking complete.",
+        "countingCaution": "24 species, 26 selectable base forms including three Tatsugiri; four Mega species, six distinct Mega forms. Battle Bond Greninja is distinct and uses the existing Mega Greninja.",
         "reportedNewPokemon": [
-          "cobalion",
-          "cryogonal",
-          "dondozo",
-          "flamigo",
-          "flygon",
-          "grafaiai",
-          "greninja-battle-bond",
           "grumpig",
-          "heatran",
+          "flygon",
+          "zangoose",
+          "seviper",
           "kecleon",
+          "regirock",
+          "regice",
+          "registeel",
           "latias",
           "latios",
           "porygon-z",
-          "regice",
-          "regidrago",
-          "regieleki",
+          "heatran",
           "regigigas",
-          "regirock",
-          "registeel",
-          "seviper",
-          "tatsugiri",
+          "cryogonal",
+          "cobalion",
           "terrakion",
           "virizion",
-          "zangoose"
+          "greninja-battle-bond",
+          "regieleki",
+          "regidrago",
+          "grafaiai",
+          "flamigo",
+          "dondozo",
+          "tatsugiri-curly",
+          "tatsugiri-droopy",
+          "tatsugiri-stretchy"
         ],
         "reportedNewMegaSpecies": [
           "heatran-mega",
@@ -233,7 +235,9 @@
           "latios-mega",
           "tatsugiri-mega"
         ],
-        "reportedRosterSource": "https://insider-gaming.com/everything-new-in-pokemon-champions-regulation-m-d/"
+        "reportedRosterSource": "https://insider-gaming.com/everything-new-in-pokemon-champions-regulation-m-d/",
+        "rosterSource": "https://www.serebii.net/pokemonchampions/rankedbattle/regulationm-d.shtml",
+        "learnsetSource": "https://github.com/smogon/pokemon-showdown/blob/fa76963dc18f29769c412915476caec2864aff5a/data/mods/champions/learnsets.ts"
       },
       "megaAbilities": [
         {

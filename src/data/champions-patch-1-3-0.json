@@ -109,7 +109,9 @@
     "heatran-mega": "water-compaction",
     "tatsugiri-curly-mega": "special-order",
     "tatsugiri-droopy-mega": "special-order",
-    "tatsugiri-stretchy-mega": "special-order"
+    "tatsugiri-stretchy-mega": "special-order",
+    "latias-mega": "levitate",
+    "latios-mega": "levitate"
   },
   "items": [
     "adrenaline-orb",

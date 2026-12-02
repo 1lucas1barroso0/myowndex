@@ -925,16 +925,16 @@
   },
   "flags": {
     "failroleplay": [
-      "as-one-glastrier-",
-      "as-one-spectrier-",
+      "as-one-glastrier",
+      "as-one-spectrier",
       "battle-bond",
       "comatose",
       "commander",
       "disguise",
-      "embody-aspect-cornerstone-",
-      "embody-aspect-hearthflame-",
-      "embody-aspect-teal-",
-      "embody-aspect-wellspring-",
+      "embody-aspect-cornerstone",
+      "embody-aspect-hearthflame",
+      "embody-aspect-teal",
+      "embody-aspect-wellspring",
       "flower-gift",
       "forecast",
       "hunger-switch",
@@ -962,8 +962,8 @@
       "zero-to-hero"
     ],
     "cantsuppress": [
-      "as-one-glastrier-",
-      "as-one-spectrier-",
+      "as-one-glastrier",
+      "as-one-spectrier",
       "battle-bond",
       "comatose",
       "disguise",

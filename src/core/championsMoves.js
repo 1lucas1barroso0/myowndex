@@ -1,5 +1,7 @@
 import champions from '../data/champions-move-overrides.json' with { type: 'json' };
 
+import { getChampionsPatchMove } from './championsPatch.js';
+
 const targetNames = {
     normal: 'selected-pokemon', adjacentFoe: 'selected-pokemon', any: 'selected-pokemon',
     self: 'user', all: 'entire-field', allySide: 'users-field', foeSide: 'opponents-field',
@@ -31,6 +33,15 @@ export const getCurrentMoveReference = move => {
         if (delta.type) result.type = { ...move.type, name: delta.type.toLowerCase() };
         if (delta.category) result.damage_class = { ...move.damage_class, name: delta.category.toLowerCase() };
         if (targetNames[delta.target]) result.target = { ...move.target, name: targetNames[delta.target] };
+    }
+    const patch = getChampionsPatchMove(name);
+    if (patch) {
+        result.accuracy = patch.accuracy;
+        if (patch.flinchChance != null) {
+            result.effect_chance = patch.flinchChance;
+            result.meta = { ...move.meta, flinch_chance: patch.flinchChance };
+        }
+        result.reference_metadata_verified = true;
     }
     // Literal self.boosts.spa = -2 in the same pinned Champions source.
     // Existing automation already applies user changes once for spread moves.

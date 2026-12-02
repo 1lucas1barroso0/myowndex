@@ -6,11 +6,11 @@
       "game": "champions",
       "announcedOn": "2026-11-18",
       "scheduledMaintenanceDate": "2026-12-02",
-      "effectiveAt": null,
-      "status": "announced",
+      "effectiveAt": "2026-12-02T07:00:00Z",
+      "status": "effective",
       "activationPolicy": "Confirm official completion of maintenance before activation. A date alone does not confirm deployment. Apply only to Champions and the default current reference, preserving historical games.",
       "source": "https://www.pokemon.com/us/news/pokemon-champions-balance-patch-update-december-2026",
-      "evidence": "Official Pokémon announcement supplied as three screenshots on 2026-11-20; cross-checked against published patch notes. No official maintenance completion yet.",
+      "evidence": "Nintendo Support confirms 1.3.0 and every listed balance change on 2 December; HOME completion notice reproduced by PocketMonsters and Pokémon Zone reports 07:00 UTC.",
       "moves": {
         "screech": {
           "accuracy": {
@@ -109,14 +109,33 @@
         "Ability suppression, Mega Evolution, Substitute and switch-out reset",
         "Paired EN/PT reference text",
         "Version and production verification"
-      ]
+      ],
+      "releaseSources": [
+        "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+        "https://news.pokemon-home.com/en/page/882.html",
+        "https://pocketmonsters.net/news/9774"
+      ],
+      "implementation": {
+        "status": "partial-review-branch",
+        "scope": [
+          "accuracy and Rock Slide flinch in current move resolution",
+          "learnset additions via cache-independent training overlay",
+          "Stalwart substitute bypass in status and damage resolution",
+          "paired reference text"
+        ],
+        "remaining": [
+          "Verify Flash Fire Mega Evolution, suppression and switch-out",
+          "Run complete test suite and verify production",
+          "Audit other consumers and source regeneration"
+        ]
+      }
     },
     {
       "id": "champions-regulation-m-d-2026-12-02",
       "game": "champions",
       "announcedOn": "2026-11-25",
-      "status": "announced",
-      "effectiveAt": null,
+      "status": "effective",
+      "effectiveAt": "2026-12-02T07:00:00Z",
       "source": "https://news.pokemon-home.com/en/page/878.html",
       "sources": [
         {
@@ -181,7 +200,40 @@
           "Recruit Pokémon",
           "Roster Info"
         ],
-        "countingCaution": "Do not infer two unnamed Mega species from the count of four: Tatsugiri has three forms. Verify the official roster and counting convention."
+        "countingCaution": "Do not infer two unnamed Mega species from the count of four: Tatsugiri has three forms. Verify the official roster and counting convention.",
+        "reportedNewPokemon": [
+          "cobalion",
+          "cryogonal",
+          "dondozo",
+          "flamigo",
+          "flygon",
+          "grafaiai",
+          "greninja",
+          "grumpig",
+          "heatran",
+          "kecleon",
+          "latias",
+          "latios",
+          "porygon-z",
+          "regice",
+          "regidrago",
+          "regieleki",
+          "regigigas",
+          "regirock",
+          "registeel",
+          "seviper",
+          "tatsugiri",
+          "terrakion",
+          "virizion",
+          "zangoose"
+        ],
+        "reportedNewMegaSpecies": [
+          "heatran-mega",
+          "latias-mega",
+          "latios-mega",
+          "tatsugiri-mega"
+        ],
+        "reportedRosterSource": "https://insider-gaming.com/everything-new-in-pokemon-champions-regulation-m-d/"
       },
       "megaAbilities": [
         {
@@ -208,7 +260,9 @@
             "stat": "special-attack",
             "stages": 1
           },
-          "notes": "No verified official English name in this audit. Do not promote fan translations such as Premium Grade to an official identifier. Verify the Mega Evolution trigger and re-entry interactions before implementation."
+          "notes": "No verified official English name in this audit. Do not promote fan translations such as Premium Grade to an official identifier. Verify the Mega Evolution trigger and re-entry interactions before implementation.",
+          "reportedAbilityEnglish": "Special Order",
+          "reportedAbilitySource": "https://pokechampdex.com/news/reg-m-d-leak-24-pokemon-4-mega-abilities-items-pokemon-champions/en"
         }
       ],
       "mechanics": {
@@ -230,7 +284,16 @@
         "Check suppression, stat caps, repeated entry and Mega Evolution",
         "Retain original historical references",
         "Confirm deployment before reporting implementation complete"
-      ]
+      ],
+      "releaseSources": [
+        "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+        "https://news.pokemon-home.com/en/page/882.html",
+        "https://pocketmonsters.net/news/9774"
+      ],
+      "implementation": {
+        "status": "pending",
+        "notes": "Nintendo confirms M-D Pokémon and held items were added; full roster, abilities and exact game data still require validation and integration."
+      }
     }
   ]
 }

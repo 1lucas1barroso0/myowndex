@@ -882,7 +882,9 @@ export const applyMoveConsequences = ({
             hitCount: resolution.hitCount,
         })
         : [];
-    const substitute = target
+    const bypassStalwartSubstitute = move?.reference_ruleset === "champions"
+        && isAbilityActive(attacker) && normalizeSlug(attacker.ability) === "stalwart";
+    const substitute = target && !bypassStalwartSubstitute
         ? normalizeVolatileEffects(target.volatileEffects).find(effect => effect.id === "substitute")
         : null;
     let substituteRemaining = integerInRange(substitute?.amount, 0, 99999, 0);

@@ -1,0 +1,93 @@
+{
+  "source": "https://www.nintendo.com/en-gb/Support/Purchases-Subscriptions/Games/How-to-Update-Pokemon-Champions-3079895.html",
+  "version": "1.3.0",
+  "effectiveAt": "2026-12-02T07:00:00Z",
+  "moves": {
+    "screech": {
+      "accuracy": 100
+    },
+    "rock-slide": {
+      "accuracy": 95,
+      "flinchChance": 20
+    },
+    "steel-wing": {
+      "accuracy": 100
+    },
+    "metal-sound": {
+      "accuracy": 100
+    },
+    "frost-breath": {
+      "accuracy": 100
+    }
+  },
+  "learnsets": {
+    "psych-up": [
+      "alakazam",
+      "starmie",
+      "mr-mime",
+      "mawile",
+      "altaria",
+      "castform",
+      "absol",
+      "roserade",
+      "weavile",
+      "rotom",
+      "rotom-heat",
+      "rotom-wash",
+      "rotom-frost",
+      "rotom-fan",
+      "rotom-mow",
+      "liepard",
+      "musharna",
+      "audino",
+      "cofagrigus",
+      "slurpuff",
+      "drampa",
+      "annihilape"
+    ],
+    "slack-off": [
+      "emboar"
+    ],
+    "roost": [
+      "beedrill",
+      "hydreigon"
+    ],
+    "tailwind": [
+      "emolga"
+    ],
+    "wonder-room": [
+      "umbreon"
+    ],
+    "play-rough": [
+      "vaporeon",
+      "jolteon",
+      "flareon",
+      "espeon",
+      "umbreon",
+      "leafeon",
+      "glaceon"
+    ]
+  },
+  "moveIds": {
+    "psych-up": 244,
+    "slack-off": 303,
+    "roost": 355,
+    "tailwind": 366,
+    "wonder-room": 472,
+    "play-rough": 583
+  },
+  "texts": {
+    "move:rock-slide": {
+      "original": "The user attacks opposing Pokémon with rocks. Each target has a 20% chance to flinch.",
+      "portuguese": "O usuário lança pedras contra os Pokémon adversários. Cada alvo tem 20% de chance de hesitar."
+    },
+    "ability:stalwart": {
+      "original": "The Pokémon ignores effects that redirect moves and ignores targets’ substitutes when using its moves.",
+      "portuguese": "Os movimentos deste Pokémon ignoram efeitos que desviam golpes e os Substitutes dos alvos."
+    },
+    "ability:flash-fire": {
+      "original": "Fire-type moves do not damage this Pokémon when Flash Fire activates. It gains Fire Boost, which persists through Mega Evolution.",
+      "portuguese": "Quando Flash Fire é ativada, o Pokémon não sofre dano do movimento de Fire e recebe Fire Boost. Esse efeito permanece mesmo após a Mega Evolução."
+    }
+  }
+}

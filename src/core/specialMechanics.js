@@ -673,7 +673,8 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
         substituteActive
         && opponentDirected
         && damageClass === "status"
-        && !(isAbilityActive(attacker) && slug(attacker?.ability) === "infiltrator")
+        && !(isAbilityActive(attacker) && (slug(attacker?.ability) === "infiltrator"
+            || (slug(attacker?.ability) === "stalwart" && move?.reference_ruleset === "champions")))
         && !SUBSTITUTE_BYPASS_MOVES.has(name)
     ) return "Substitute protegeu o alvo desse efeito";
     if (["dream-eater", "nightmare"].includes(name) && !["sleep"].includes(defender?.status) && !(isAbilityActive(defender) && slug(defender?.ability) === "comatose")) {

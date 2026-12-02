@@ -14,7 +14,7 @@ O atualizador não executa código baixado de fontes externas e não traduz dura
 
 ## Mudanças anunciadas e jogos históricos
 
-`pending-game-updates.json` mantém anúncios com fonte, data prevista, valores anteriores e posteriores e validações necessárias. O patch de Champions de 2 de dezembro de 2026 está **anunciado**, sem confirmação de entrada em vigor. Não deve alterar os valores atuais em 20 de novembro. A revisão agendada confirma a manutenção antes de implementar/ativar os efeitos, os aprendizados e os textos.
+`pending-game-updates.json` mantém anúncios com fonte, data prevista, valores anteriores e posteriores e validações necessárias. O patch de Champions de 2 de dezembro de 2026 está **vigente** (versão 1.3.0, Nintendo Support). A camada editorial `src/data/champions-patch-1-3-0.json` mantém os deltas oficiais independentes do catálogo comunitário regenerável. A integração está em revisão; a vigência no jogo original não comprova publicação no MyOwnDex.
 
 Jogos históricos continuam com seus valores e aprendizados próprios. Novos movimentos de Champions são treinamento, sem inventar níveis. RPG, Jogos e Livre mantêm suas regras de seleção de referência. Atualizar dados não migra automaticamente um indivíduo salvo, apaga sua história ou renova HP/PP gastos.
 

@@ -288,15 +288,15 @@ html .app-root.game-edition.handheld-edition .friendship-help > summary { min-he
   html :is(.generator-dialog,.account-dialog) :focus-visible { outline-color:Highlight !important; }
 }
 
-/* Catalog choices belong to the editor, including touch and keyboard states. */
-html .pokemon-editor .catalog-input { min-width:0; width:100%; }
-html .pokemon-editor .catalog-input > input { width:100%; }
-html .pokemon-editor .catalog-input-options { display:grid; gap:.35rem; margin-top:.4rem; }
-html .pokemon-editor .catalog-input-options > button {
+/* Catalog choices share the same touch and keyboard states in both team editors. */
+html :is(.pokemon-editor,.sl-item-input) .catalog-input { min-width:0; width:100%; }
+html :is(.pokemon-editor,.sl-item-input) .catalog-input > input { width:100%; }
+html :is(.pokemon-editor,.sl-item-input) .catalog-input-options { display:grid; gap:.35rem; margin-top:.4rem; }
+html :is(.pokemon-editor,.sl-item-input) .catalog-input-options > button {
   min-width:0; min-height:44px; padding:.55rem .7rem; text-align:left; overflow-wrap:anywhere;
   border:1px solid var(--ui-line); border-radius:.65rem; background:var(--ui-panel); color:var(--ui-blue); font-weight:700;
 }
-html .pokemon-editor .catalog-input-options > button:is(:hover,[aria-selected="true"]) { background:var(--ui-selected); border-color:var(--ui-blue); }
+html :is(.pokemon-editor,.sl-item-input) .catalog-input-options > button:is(:hover,[aria-selected="true"]) { background:var(--ui-selected); border-color:var(--ui-blue); }
 
 /* Installation help uses the same compact, bounded dialog in both launchers. */
 html dialog.app-help-dialog {
@@ -462,10 +462,3 @@ html .tool-opening {
 }
 html .tool-opening .view-opening { min-height:0; margin:0; padding:0; }
 html .dex-title p { max-width:65ch; margin:.45rem 0 0; font-size:.95rem; line-height:1.5; font-weight:500; }
-html .dex-discovery { margin:.6rem 0 1rem; }
-html .dex-discovery > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:700; }
-html .dex-discovery > summary::before { content:"+"; margin-right:.6rem; }
-html .dex-discovery[open] > summary::before { content:"−"; }
-html .dex-discovery p { margin:.3rem 0 .7rem; line-height:1.5; }
-html .dex-discovery > div { display:flex; flex-wrap:wrap; gap:.5rem; }
-html .dex-discovery button { white-space:normal; text-align:start; }

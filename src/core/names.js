@@ -10,6 +10,7 @@ const ENGLISH_NAMES = Object.freeze({
     "never-melt-ice": "Never-Melt Ice", "black-glasses": "Black Glasses",
     "u-turn": "U-turn", "v-create": "V-create", "x-scissor": "X-Scissor",
     "double-edge": "Double-Edge", "will-o-wisp": "Will-O-Wisp",
+    "vice-grip": "Vise Grip",
     "freeze-dry": "Freeze-Dry", "lock-on": "Lock-On", "mud-slap": "Mud-Slap",
     "soft-boiled": "Soft-Boiled", "power-up-punch": "Power-Up Punch",
     "wake-up-slap": "Wake-Up Slap", "baby-doll-eyes": "Baby-Doll Eyes",

@@ -714,14 +714,6 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                                     <PokemonCompanion place="pokedex" className="dex-companion" eager />
                                     <span className="dex-count" role="status">{formatDexResultCount(filteredEntryCount, filteredVariantCount, dexVariantMode)}</span>
                                 </header>
-                                <details className="dex-discovery">
-                                    <summary>Ideias para explorar</summary>
-                                    <p>Abra uma ficha e escolha o que quer descobrir. Seus filtros continuam guardados.</p>
-                                    <div>{[["pikachu", "Conhecer Pikachu"], ["eevee", "Explorar as evoluções de Eevee"], ["bulbasaur", "Conhecer Bulbasaur"]].map(([name, label]) => {
-                                        const entry = species.find(candidate => candidate.name === name);
-                                        return entry && <button key={name} type="button" className="room-secondary-button" onClick={() => setSelectedEntry(entry)}>{label}</button>;
-                                    })}</div>
-                                </details>
                                 <div className="dex-toolbar">
                                     <DexSearch id="pokemon-search" value={searchInput} onChange={handleSearchInputChange} />
                                     <button type="button" className={`dex-filter ${onlyFavorites ? "is-active" : ""}`} aria-pressed={onlyFavorites} onClick={() => { setOnlyFavorites(value => !value); setLimit(12); }}><GameIcon name="star" />Favoritos <span>{favorites.length}</span></button>

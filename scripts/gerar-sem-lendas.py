@@ -108,4 +108,36 @@ data = {
 }
 with (ROOT / "src/data/sem-lendas.json").open("w", encoding="utf-8") as out:
     json.dump(data, out, ensure_ascii=False, separators=(",", ":"))
+
+audit_profiles = {p["id"]: p for p in audit["profiles"]}
+by_name = {p["name"]: p for p in profiles}
+physical_forms = {row["identifier"]: row for row in physical.values()}
+record_forms = {}
+for names, _ in (cell for _, columns in records for cell in columns):
+    for name in names:
+        if not name.startswith("Mega ") or name in record_forms:
+            continue
+        owner = by_name[name.removeprefix("Mega ")]
+        _, types, stats, ability, _, version, moves = next(
+            route for route in audit_profiles[owner["id"]]["routes"] if route[0] == "Mega"
+        )
+        form = physical_forms[f'{owner["species"]}-mega']
+        record_forms[name] = {
+            "owner": owner["id"], "pokemonId": int(form["id"]), "name": name, "sprite": form["id"],
+            "types": [t.lower() for t in types], "stats": stats, "version": version, "moves": move_indices(moves),
+            "abilities": [ability_keys[key(ability)]], "weight": int(form["weight"] or 0),
+        }
+
+move_classes = {}
+for card, (category, move_type, *_) in audit["cards"].items():
+    version, move = card.split(":")
+    slug = move_keys.get(move)
+    if not slug:
+        continue
+    pair = [move_type.lower(), category.lower()]
+    if pair != data["moveTypes"].get(slug):
+        move_classes.setdefault(version, {})[slug] = pair
+
+with (ROOT / "src/data/sem-lendas-references.json").open("w", encoding="utf-8") as out:
+    json.dump({"recordForms": record_forms, "moveClasses": move_classes}, out, ensure_ascii=False, separators=(",", ":"))
     out.write("\n")

@@ -189,13 +189,28 @@ html .app-root .sl-dialog .sl-profile-sprite { min-height: 0; }
 .sl-dialog .record-details > .sl-nav { padding: .65rem .8rem; border-bottom: 1px solid var(--ui-line); }
 html .app-root .sl-dialog .sl-profile-body { display: grid; gap: .85rem; padding: clamp(.75rem, 3vw, 1.3rem); }
 .sl-profile-body .record-stats { gap: .62rem; }
+.sl-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sl-profile-stats > div { min-width: 0; padding: .55rem .65rem; border: 1px solid var(--ui-line); border-radius: .45rem; }
+.sl-profile-stats .record-stat-heading { min-height: 2.6em; gap: .4rem; }
+.sl-profile-stats .sl-stat-highlight { border-color: var(--ui-blue); background: var(--ui-raised); }
+.sl-profile-stats .sl-stat-total { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: .65rem; background: var(--ui-raised); }
+.sl-stat-total strong, .sl-record-detail strong { color: var(--ui-blue); font-variant-numeric: tabular-nums; }
 .sl-profile-body .sl-record-detail { --record-type: var(--journey-teal); padding: .7rem .8rem; }
 .sl-profile-body .sl-record-detail h3 { font-size: 1rem; }
 .sl-profile-body .sl-record-detail p { margin-top: .2rem; }
 .sl-type-match { display: flex; flex-wrap: wrap; gap: .35rem .55rem; }
 .sl-type-match > span { white-space: nowrap; }
-.sl-move-list { columns: 2 8rem; padding-inline-start: 1.15rem; }
-.sl-profile-body .sl-move-list li { break-inside: avoid; font-size: .9rem; line-height: 1.55; }
+.sl-move-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .75rem; }
+.sl-move-header span { color: var(--ui-muted); font-size: .86rem; }
+.sl-move-catalog { display: grid; gap: .4rem; }
+html .app-root .sl-move-catalog .record-move-toggle { padding: .55rem .65rem; min-height: 52px; }
+html .app-root .sl-move-catalog .sl-move-preview { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+html .app-root .sl-move-preview .sl-type { min-height: 0; padding: .15rem .4rem; font-size: .75rem; }
+@media (max-width: 650px) {
+  html .app-root .sl-move-catalog .record-move-toggle { grid-template-columns: minmax(0, 1fr) 24px; }
+  html .app-root .sl-move-catalog .sl-move-preview { grid-row: 2; grid-column: 1; }
+  html .app-root .sl-move-catalog .record-move-chevron { grid-column: 2; grid-row: 1 / 3; }
+}
 
 .sl-data-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: .8rem; align-items: start; }
 .sl-bars { display: grid; gap: .2rem .8rem; list-style: none; padding: 0; }
@@ -255,7 +270,16 @@ html .app-root .sl-bars button.room-secondary-button {
 .sl-roster-card[open] { grid-column: 1 / -1; }
 .sl-roster-card summary { min-height: 50px; overflow-wrap: anywhere; }
 .sl-roster-card .sl-sprite { width: 36px; height: 36px; flex: none; }
+.sl-roster-types { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline-start: auto; }
+html .app-root .sl-roster-types .sl-type { min-height: 0; padding: .15rem .35rem; font-size: .72rem; }
 .sl-roster-fields { padding-block: .55rem; border-top: 1px solid var(--ui-line); }
+.sl-static-field { display: grid; gap: .28rem; font-size: .875rem; color: var(--ui-muted); }
+.sl-static-field strong { color: var(--ui-ink); }
+.sl-item-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .35rem; }
+html .app-root .sl-item-input > button { width: 44px; min-width: 44px; padding-inline: 0; font-size: 1.1rem; }
+@media (max-width: 500px) {
+  .sl-roster-fields { grid-template-columns: minmax(0, 1fr); }
+}
 .sl-issues { padding-inline-start: 1.15rem; color: var(--ui-muted); }
 .sl-team-footer {
   display: grid;
@@ -411,5 +435,5 @@ html .app-root .sl-team-heading > button { width: auto; }
 .sl-gimmick-fields legend { padding-inline: .3rem; font-weight: 750; }
 .sl-remove-member { grid-column: 1 / -1; justify-self: start; min-height: 44px; color: var(--ui-muted); text-decoration: underline; }
 .sl-card-gimmicks { display: block; margin-top: .4rem; color: var(--ui-muted); font-size: .78rem; line-height: 1.35; }
-.sl-mode-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .45rem; }
-html .app-root .sl-mode-resources button { display: flex; align-items: center; justify-content: space-between; gap: .4rem; text-align: left; }
+.sl-special-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .45rem; }
+html .app-root .sl-special-forms button { display: flex; align-items: center; justify-content: space-between; gap: .4rem; text-align: left; }

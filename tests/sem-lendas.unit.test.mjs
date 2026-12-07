@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyGimmick, canUseZMove, getGimmickChoices } from "../src/core/battleGimmicks.js";
 import { addTeamToSnapshot, createRoomSnapshot, normalizeRoomSnapshot, startNewRoomBattle, updateSemLendasRoomSnapshot } from "../src/core/room.js";
-import { findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasMatchup, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasItems, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, validateSemLendasTeam } from "../src/core/semLendas.js";
 import { semLendasFormat } from "../src/core/semLendasFormat.js";
 import { resolveCombatAction } from "../server/authoritativeActions.js";
 
@@ -162,4 +162,36 @@ test("a gimmick configuration must have a legal route for the chosen moves", () 
     assert.ok(errors.some(error => /Terastalização/.test(error)));
     unown.pokemon[1].item = "";
     assert.deepEqual(validateSemLendasTeam(unown, "without"), []);
+});
+
+test("competitive profiles include every audited repertoire and open actual record forms", () => {
+    for (const entry of semLendasData.profiles) {
+        const pools = semLendasMovePools(entry, "with");
+        assert.ok([...pools.values()].every(pool => pool.moves.every(move => semLendasMoveClass(move, pool.version))), entry.name);
+        for (const [, version, moves] of entry.routes) {
+            assert.ok(moves.every(index => pools.get(version).moves.includes(semLendasData.moves[index])), entry.name);
+        }
+    }
+    for (const [, variants] of semLendasData.records) {
+        for (const [names] of variants) {
+            assert.ok(names.every(name => semLendasRecordEntry(name)?.entry), names.join(", "));
+        }
+    }
+    const { entry, shown } = semLendasRecordEntry("Mega Starmie");
+    assert.equal(entry.name, "Starmie");
+    assert.equal(shown.stats.reduce((sum, value) => sum + value, 0), 620);
+    assert.deepEqual(shown.abilities, ["huge-power"]);
+    assert.notEqual(entry.pokemonId, shown.pokemonId);
+});
+
+test("team inscription uses verified held items beyond the former shortlist", () => {
+    const bulbasaur = semLendasEntry("bulbasaur");
+    assert.ok(semLendasItems(bulbasaur, "without").includes("black-belt"));
+    assert.ok(semLendasItems(bulbasaur, "without").includes("sitrus-berry"));
+    assert.ok(!semLendasItems(bulbasaur, "without").includes("black-sludge"));
+    assert.deepEqual(semLendasItems(semLendasEntry("unown"), "without"), []);
+    const member = pokemon("bulbasaur", "vine-whip", { item: "sitrus-berry" });
+    assert.deepEqual(validateSemLendasTeam({ pokemon: [member] }, "without"), []);
+    member.item = "black-sludge";
+    assert.match(validateSemLendasTeam({ pokemon: [member] }, "without")[0], /troque o item/);
 });

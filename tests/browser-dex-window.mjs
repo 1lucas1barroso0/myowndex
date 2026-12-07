@@ -57,8 +57,7 @@ for (const [name, engine] of [['Chromium', chromium], ['Firefox', firefox]]) {
         }
         assert.equal(await page.locator('.dex-entry').count(), 19);
         assert.equal(await page.getByRole('button', { name: 'Mostrar mais Pokémon', exact: true }).count(), 0);
-        await page.locator('.dex-discovery > summary').click();
-        await page.getByRole('button', { name: 'Conhecer Bulbasaur', exact: true }).click();
+        await page.getByRole('button', { name: 'Consultar Bulbasaur na Pokédex', exact: true }).click();
         await page.locator('.species-description > p[lang="pt-BR"]').waitFor();
         assert.equal(await page.locator('.species-description > p').getAttribute('lang'), 'pt-BR');
         await page.getByRole('button', { name: 'Ver registro original em inglês', exact: true }).click();

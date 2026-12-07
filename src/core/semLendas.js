@@ -1,5 +1,7 @@
 import data from "../data/sem-lendas.json" with { type: "json" };
 import forms from "../data/forms.json" with { type: "json" };
+import references from "../data/sem-lendas-references.json" with { type: "json" };
+import heldItems from "../data/sem-lendas-held-items.json" with { type: "json" };
 import { megaFormFor, megaStoneIds, canUseZMove, zCrystalIds } from "./battleGimmicks.js";
 import { createId, normalizePokemon, normalizeTeam, STAT_KEYS } from "./team.js";
 import { selectDexSpecies } from "./dexCollection.js";
@@ -13,6 +15,7 @@ export const SEM_LENDAS_TEAM_LIMIT = 6;
 const searchableRoster = data.profiles.map(entry => ({ ...entry, speciesId: entry.dex, speciesName: entry.species, formKey: entry.form }));
 const byEntry = new Map(data.profiles.map(entry => [entry.id, entry]));
 const byResource = new Map(data.profiles.map(entry => [entry.pokemonId, entry]));
+const byName = new Map(data.profiles.map(entry => [entry.name, entry]));
 const byFormId = new Map([...forms.defaults, ...forms.entries].map(form => [form.formId, form]));
 const catalogue = new Map([...forms.defaults, ...forms.entries].map(form => [form.name, form]));
 const moveId = value => String(value || "").toLowerCase().replaceAll("-", "");
@@ -25,6 +28,32 @@ export const searchSemLendas = (query, generation) => selectDexSpecies(searchabl
 });
 
 export const semLendasMoves = entry => entry.moves.map(id => data.moves[id]);
+
+export function semLendasMovePools(entry, mode) {
+    const pools = new Map([[entry.version, { version: entry.version, moves: semLendasMoves(entry), kinds: [] }]]);
+    if (mode === "with") {
+        for (const [kind, version, indices] of entry.routes || []) {
+            const pool = pools.get(version) || { version, moves: [], kinds: [] };
+            pool.moves = [...new Set([...pool.moves, ...indices.map(index => data.moves[index])])];
+            pool.kinds.push(kind);
+            pools.set(version, pool);
+        }
+    }
+    return pools;
+}
+
+export const semLendasMoveClass = (move, version) => references.moveClasses[version]?.[move] || data.moveTypes[move]
+    || (move === "vice-grip" ? ["normal", "physical"] : undefined);
+
+export function semLendasRecordEntry(name) {
+    const form = references.recordForms[name];
+    if (form) {
+        const entry = byEntry.get(form.owner);
+        return { entry, shown: { ...form, dex: entry.dex } };
+    }
+    const entry = byName.get(name);
+    return entry ? { entry } : null;
+}
 
 export function findSemLendasEntry(pokemon) {
     const resource = Number(pokemon.species?.id);
@@ -46,26 +75,13 @@ export function findSemLendasEntry(pokemon) {
     return { entry };
 }
 
-const COMMON_ITEMS = [
-    "leftovers", "life-orb", "choice-band", "choice-specs", "choice-scarf", "assault-vest", "eviolite",
-    "focus-sash", "air-balloon", "heavy-duty-boots", "light-ball", "thick-club", "sitrus-berry",
-    "flame-orb", "toxic-orb", "expert-belt", "rocky-helmet", "light-clay",
-];
-const LEGENDS_ITEMS = new Set(["leftovers", "life-orb", "sitrus-berry", "focus-sash", "rocky-helmet", "expert-belt"]);
-const unavailable = new Set(data.championsUnavailableItems);
 const itemToken = (entry, pokemon) => ({
     speciesName: entry.species, speciesId: entry.pokemonId, formName: entry.form,
     currentHp: 1, moves: clean(pokemon?.moves).map(name => name === "vise-grip" ? "vice-grip" : name),
 });
 const supports = (entry, kinds) => entry.routes.some(([kind]) => kinds.includes(kind));
 export function semLendasItems(entry, mode) {
-    const regular = [19, 24].includes(entry.version) ? [] : COMMON_ITEMS.filter(item =>
-        (entry.version !== 30 || LEGENDS_ITEMS.has(item))
-        && (entry.version !== 32 || !unavailable.has(moveId(item)))
-        && (item !== "eviolite" || entry.evolves)
-        && (item !== "light-ball" || entry.dex === 25)
-        && (item !== "thick-club" || [104, 105].includes(entry.dex)));
-    if (entry.dex === 366 && ![19, 24, 30, 32].includes(entry.version)) regular.push("deep-sea-tooth", "deep-sea-scale");
+    const regular = heldItems.versions[entry.version] || [];
     if (mode !== "with") return regular;
     const token = itemToken(entry);
     const mega = supports(entry, ["mega", "mega-z"]) ? megaStoneIds.filter(item => megaFormFor({ ...token, item })) : [];
@@ -75,7 +91,7 @@ export function semLendasItems(entry, mode) {
     return [...new Set([...regular, ...mega, ...z])];
 }
 function crystalWorks(token, name) {
-    const [type, category] = data.moveTypes[name] || [];
+    const [type, category] = semLendasMoveClass(name, 18) || [];
     return Boolean(type && canUseZMove(token, { name, type: { name: type }, damage_class: { name: category } }));
 }
 
@@ -113,27 +129,32 @@ export function validateSemLendasTeam(input, mode) {
         if (pokemon.id && ids.has(pokemon.id)) issues.push("a mesma ficha ocupa duas vagas");
         ids.add(pokemon.id);
         if (pokemon.customStats || clean(pokemon.customTypes).length) issues.push("use os atributos e tipos oficiais");
-        if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability)) issues.push("escolha uma habilidade própria da forma");
+        if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability)) issues.push("escolha uma das habilidades da forma");
         const learnset = new Set(semLendasMoves(entry).map(moveId));
         const moves = clean(pokemon.moves);
-        if (moves.length < 1 || moves.length > 4 || new Set(moves.map(moveId)).size !== moves.length || moves.some(move => !learnset.has(moveId(move)))) issues.push("revise os golpes do repertório regular");
         const item = pokemon.item || "";
-        if (item && !semLendasItems(entry, mode).includes(item)) issues.push("item fora das opções verificadas nesta modalidade");
+        const routes = mode === "with" ? semLendasRoutes(entry, pokemon) : {};
+        const mega = mode === "with" && megaStoneIds.includes(item) && megaFormFor({ ...itemToken(entry, pokemon), item });
+        const hasMega = mega && routes[mega.endsWith("-mega-z") ? "mega-z" : "mega"];
+        const hasTera = pokemon.teraType && (Object.hasOwn(data.chart, pokemon.teraType) || pokemon.teraType === "stellar")
+            && routes[pokemon.teraType === "stellar" ? "stellar" : "tera"];
+        const hasMax = pokemon.canGMax ? routes.gmax : pokemon.canDynamax && routes.dyna;
+        if (moves.length < 1 || moves.length > 4 || new Set(moves.map(moveId)).size !== moves.length) {
+            issues.push("escolha de 1 a 4 golpes diferentes");
+        } else if (!moves.every(move => learnset.has(moveId(move)))) {
+            issues.push("escolha golpes do repertório regular desta forma");
+        }
+        if (item && !semLendasItems(entry, mode).includes(item)) issues.push("troque o item para inscrever nesta modalidade");
         if (mode === "with") {
-            const routes = semLendasRoutes(entry, pokemon);
-            if (megaStoneIds.includes(item)) {
-                const form = megaFormFor({ ...itemToken(entry, pokemon), item });
-                if (!form || !routes[form.endsWith("-mega-z") ? "mega-z" : "mega"]) {
-                    issues.push("os golpes escolhidos não são compatíveis com a Mega equipada");
-                }
-            }
+            if (megaStoneIds.includes(item) && !hasMega) issues.push("os golpes escolhidos não são compatíveis com a Mega equipada");
             if (zCrystalIds.includes(item) && !routes.z) issues.push("o cristal exige um golpe compatível");
             if (pokemon.teraType) {
                 if (!Object.hasOwn(data.chart, pokemon.teraType) && pokemon.teraType !== "stellar") issues.push("tipo Tera inválido");
-                else if (!routes[pokemon.teraType === "stellar" ? "stellar" : "tera"]) issues.push("os golpes escolhidos não são compatíveis com a Terastalização");
+                else if (!hasTera) issues.push("os golpes escolhidos não são compatíveis com a Terastalização");
             }
-            if (pokemon.canGMax && !routes.gmax) issues.push("os golpes escolhidos não são compatíveis com Gigantamax");
-            else if (pokemon.canDynamax && !routes.dyna) issues.push("os golpes escolhidos não são compatíveis com Dynamax");
+            if ((pokemon.canGMax || pokemon.canDynamax) && !hasMax) {
+                issues.push(`os golpes escolhidos não são compatíveis com ${pokemon.canGMax ? "Gigantamax" : "Dynamax"}`);
+            }
         }
         return issues.map(issue => `${name} · ${issue}.`);
     });

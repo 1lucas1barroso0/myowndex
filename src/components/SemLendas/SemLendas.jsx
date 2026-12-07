@@ -411,10 +411,10 @@ export default function SemLendas({ draft, setDraft, onCreateBox, onLaunch }) {
             <div className="sl-filter-panel">
                 <DexSearch value={filters.search} onChange={search => setFilter({ search })} />
                 <DexGenerations value={filters.generation} onChange={generation => setFilter({ generation })} />
-                {mode === "with" && <div className="sl-form-filters" role="group" aria-label="Formas de batalha">
+                {mode === "with" && <div className="dex-segmented sl-mode-switch" role="group" aria-label="Formas de batalha">
                     {Object.entries(SPECIAL_FORMS).map(([kind, label]) => {
                         const active = activeForms.includes(kind);
-                        return <button type="button" className="room-secondary-button" key={kind} aria-pressed={active}
+                        return <button type="button" key={kind} aria-pressed={active}
                             onClick={() => setFilter({ gimmick: (active ? activeForms.filter(value => value !== kind) : [...activeForms, kind]).join("+") })}>{label}</button>;
                     })}
                 </div>}

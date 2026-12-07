@@ -251,7 +251,7 @@ html .app-root .sl-bars button.room-secondary-button {
 .sl-combo-grid, .sl-team-roster { display: flex; flex-wrap: wrap; gap: .55rem; }
 .sl-combo-grid .sl-combo { flex: 1 1 10rem; min-width: 0; }
 
-.sl-room-modes, .sl-picking-banner, .sl-form-filters {
+.sl-room-modes, .sl-picking-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -264,8 +264,7 @@ html .app-root .sl-bars button.room-secondary-button {
   border-radius: .5rem;
   background: var(--ui-raised);
 }
-html .app-root :is(.sl-room-modes, .sl-picking-banner, .sl-form-filters) > button { width: auto; }
-html .app-root .sl-form-filters > button[aria-pressed="true"] { border-color: var(--ui-blue); background: var(--ui-selected); }
+html .app-root :is(.sl-room-modes, .sl-picking-banner) > button { width: auto; }
 .sl-signature { padding: .6rem .7rem; border: 1px solid var(--ui-line); border-radius: .45rem; background: var(--ui-raised); }
 .sl-team-roster { list-style: none; padding: 0; }
 .sl-team-partner {

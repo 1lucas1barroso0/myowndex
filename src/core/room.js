@@ -1,3 +1,6 @@
+import { applySemLendasRoomPatch, copySemLendasTeam, findSemLendasEntry, semLendasRoutes, validateSemLendasTeam } from "./semLendas.js";
+import { recordSemLendasGimmick, semLendasFormat, SEM_LENDAS_EDITION } from "./semLendasFormat.js";
+import { getGimmickChoices } from "./battleGimmicks.js";
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollDamageVariation, rollIntegerRatio, getBaseMaxHp, getBaseCurrentHp } from "./integerRules.js";
 import { resolveExceptionalWeather,ordinaryWeather,specialWeatherMoveBlocked } from "./exceptionalWeather.js";
@@ -268,6 +271,13 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
         dynamaxLevel: integerInRange(source.dynamaxLevel, 0, 10, 0),
         canGMax: Boolean(source.canGMax),
         formName: asText(source.formName).toLowerCase().slice(0,90),
+        ...(source.semLendasEntry ? {
+            semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
+            semLendasTrainer: asText(source.semLendasTrainer).slice(0, 110),
+            semLendasRoutes: Object.fromEntries(["mega", "mega-z", "tera", "stellar", "dyna", "gmax", "z"]
+                .filter(kind => kind === "z" ? Array.isArray(source.semLendasRoutes?.z) : source.semLendasRoutes?.[kind] === true)
+                .map(kind => [kind, kind === "z" ? source.semLendasRoutes.z.slice(0, 4).map(normalizeSlug) : true])),
+        } : {}),
         gimmickState: normalizeGimmickState(source.gimmickState,source),
         ability: normalizeSlug(source.ability),
         item: normalizeSlug(source.item),
@@ -293,6 +303,11 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
 export const normalizeRoomSnapshot = value => {
     const source = value && typeof value === "object" ? { ...value } : {};
     delete source.audio;
+    if (source.semLendas != null) {
+        if (source.semLendas.id !== "sem-lendas" || source.semLendas.edition !== SEM_LENDAS_EDITION) throw new RangeError("Edição Sem Lendas indisponível.");
+        source.semLendas = semLendasFormat(source.semLendas.mode);
+        source.semLendasUsed = [...new Set(asArray(source.semLendasUsed).map(value => asText(value).slice(0, 110)).filter(Boolean))].slice(0, 100);
+    }
     const fallback = createRoomSnapshot(source.title);
     const legacyScale = Number.isFinite(Number(source.schema))
         && Number(source.schema) > 0
@@ -403,6 +418,7 @@ export const startNewRoomBattle = snapshot => {
         tokens: room.tokens.map(token => resetToken(token, true)),
         benchTokens: room.benchTokens.map(token => resetToken(token, false)),
         trainerInterventions: [],
+        ...(room.semLendas ? { semLendasUsed: [] } : {}),
         gmaxHazards: [],
         hitKillProtectionUsed: [],
         hitKillProtectionDisabled: [],
@@ -750,7 +766,26 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
 
 export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlayerId = "", options = {}) => {
     const room = normalizeRoomSnapshot(snapshot);
-    const team = normalizeTeam(teamInput);
+    let team = normalizeTeam(teamInput);
+    if (room.semLendas) {
+        const errors = validateSemLendasTeam(teamInput, room.semLendas.mode);
+        if (errors.length) return { room, tokens: [], benchTokens: [], reason: errors[0] };
+        // Keep the roster's identity for field selection without retaining a PC link.
+        const registered = copySemLendasTeam(team);
+        team = { ...team, pokemon: registered.pokemon.map((pokemon, index) => ({ ...pokemon, id: team.pokemon[index].id })) };
+    }
+    const trainer = ownerPlayerId ? `player:${ownerPlayerId}` : `team:${team.shareId}`;
+    const currentRoster = [...room.tokens, ...room.benchTokens].filter(token => token.semLendasTrainer === trainer);
+    if (room.semLendas && currentRoster.length && currentRoster.some(token => token.teamShareId !== team.shareId)) {
+        return { room, tokens: [], benchTokens: [], reason: "Este treinador já tem uma equipe inscrita." };
+    }
+    const makeToken = (pokemon, index) => {
+        const token = createTokenFromPokemon(pokemon, team, index, side);
+        if (!room.semLendas) return token;
+        const { entry } = findSemLendasEntry(pokemon);
+        return { ...token, semLendasEntry: entry.id, semLendasTrainer: trainer,
+            semLendasRoutes: semLendasRoutes(entry, pokemon) };
+    };
     const belongsToTeam = token => token.teamId === team.id
         || Boolean(token.teamShareId && token.teamShareId === team.shareId);
     const relatedTokens = room.tokens.filter(belongsToTeam);
@@ -783,7 +818,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         ? available.filter(pokemon => requestedActiveIds.has(pokemon.id))
         : available;
     const createdTokens = activeCandidates.slice(0, Math.max(0, activeCapacity - promotedTokens.length)).map((pokemon, index) => ({
-        ...createTokenFromPokemon(pokemon, team, room.tokens.length + promotedTokens.length + index, side),
+        ...makeToken(pokemon, room.tokens.length + promotedTokens.length + index),
         ownerPlayerId: asText(ownerPlayerId),
         enteredRound: room.round,
     }));
@@ -794,10 +829,13 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
     const remainingBenchTokens = room.benchTokens.filter(token => !promotedIds.has(token.id));
     const benchCapacity = Math.max(0, 40 - remainingBenchTokens.length);
     const benchTokens = benchCandidates.slice(0, benchCapacity).map((pokemon, index) => ({
-        ...createTokenFromPokemon(pokemon, team, remainingBenchTokens.length + index, side),
+        ...makeToken(pokemon, remainingBenchTokens.length + index),
         ownerPlayerId: asText(ownerPlayerId),
         enteredRound: room.round,
     }));
+    if (room.semLendas && createdTokens.length + benchTokens.length !== available.length) {
+        return { room, tokens: [], benchTokens: [], reason: "A Sala precisa de espaço para os seis Pokémon da equipe." };
+    }
     const tokens = [...promotedTokens, ...createdTokens].map(token => (room.phase === "batalha" || room.initiative.length > 0) && token.currentHp > 0 && !token.hidden && !token.captured
         ? { ...token, battleParticipated: true, battleEntryLevel: token.battleEntryLevel || token.level } : token);
     let combined = [...room.tokens, ...tokens];
@@ -1781,6 +1819,10 @@ export const getRoundDeclarationPatchBlockReason = (current, next) => {
 };
 
 /** PATCH preserves the lifecycle and the action already spent this round. */
+export const updateSemLendasRoomSnapshot = (current, next) => applySemLendasRoomPatch(
+    current, next, getGimmickChoices, recordSemLendasGimmick,
+);
+
 export const getBattleLifecyclePatchBlockReason = (currentSnapshot, nextSnapshot) => {
     const current = normalizeRoomSnapshot(currentSnapshot);
     const next = normalizeRoomSnapshot(nextSnapshot);

@@ -1,6 +1,6 @@
 # Estado atual — MyOwnDex 2.3.0
 
-**Versão atual: 2.3.5.**
+**Versão atual: 2.3.6.**
 
 Branch em revisão; produção aguarda aprovação. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
 
@@ -237,3 +237,17 @@ A abertura inicial continua centralizada. Carregamentos transitórios de módulo
 A ficha das Boxes apresenta um resumo com retrato animado, tipos e HP/condição atuais. Atributos e treinamento ficam juntos antes dos movimentos. Características reúne amizade, Shiny e tipos personalizados; Formas e transformações reúne a forma do mesmo Pokémon, tipo Tera, nível Dynamax e Gigantamax. As regras de identidade e mudanças de forma são preservadas.
 
 EVs e chance percentual usam apenas entrada numérica, sem sliders que confundem a rolagem no celular. IVs e EVs mantêm limites, salvamento e cálculo dos atributos; a roda do mouse não altera os valores durante a rolagem. Barras informativas de HP e progresso continuam sendo apenas indicadores. Estilos de sliders retirados desses componentes; sem novas dependências ou alterações de regras, contas, artes e pacotes. Testes anteriores foram adequados aos novos grupos e à edição direta; o teste de interface cobre a separação, alterações de Tera/IV/EV, rolagem sem alteração de valor e as ações da Box em 320/390/768/1280 px.
+
+## Edição do Sem Lendas
+
+O códice de referência é de 6 de dezembro de 2026. Para reproduzir a edição,
+extraia `audit_inputs.json` do pacote de auditoria e execute
+`python3 scripts/gerar-sem-lendas.py caminho/audit_inputs.json caminho/Meta_Pokemon_Tiers.md`.
+As notas e tiers finais vêm da tabela aprovada. A auditoria fornece repertórios,
+rotas por jogo e exclusões. O gerador verifica correspondência, tamanho e
+identidade das formas. A Pokédex fornece a referência física fixada no arquivo
+gerado.
+
+A atualização diária do MyOwnDex pode detectar mudanças de catálogo. O elenco
+competitivo continua vinculado à edição até que as tabelas e a auditoria sejam
+revisadas juntas. Partidas gravam a edição e a modalidade da inscrição.

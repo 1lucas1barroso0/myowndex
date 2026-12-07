@@ -15,7 +15,7 @@ import {
 } from "../../../../server/rooms";
 import { finiteNumberOrNull } from "../../../../src/core/math.js";
 
-import { getBattleLifecyclePatchBlockReason, getRoundDeclarationPatchBlockReason, normalizeRoomSnapshot } from "../../../../src/core/room.js";
+import { getBattleLifecyclePatchBlockReason, getRoundDeclarationPatchBlockReason, normalizeRoomSnapshot, updateSemLendasRoomSnapshot } from "../../../../src/core/room.js";
 import { getHeldItemPatchBlockReason } from "../../../../src/core/traitMechanics.js";
 
 export const dynamic = "force-dynamic";
@@ -87,6 +87,16 @@ export async function PATCH(request: Request, context: RouteContext) {
         room: await getRoomBundle(code, "narrator"),
       }, { status: 403 });
     }
+    let competitionFields = {};
+    if (currentSnapshot.semLendas || incomingSnapshot.semLendas) {
+      try {
+        const current = normalizeRoomSnapshot(currentSnapshot);
+        const next = updateSemLendasRoomSnapshot(current, normalizeRoomSnapshot(incomingSnapshot));
+        competitionFields = { semLendas: next.semLendas, semLendasUsed: next.semLendasUsed };
+      } catch (error) {
+        return noStoreJson({ error: error instanceof Error ? error.message : "Alteração inválida no Sem Lendas.", room: await getRoomBundle(code, "narrator") }, { status: 409 });
+      }
+    }
     const lifecycleBlock = getBattleLifecyclePatchBlockReason(currentSnapshot, incomingSnapshot);
     if (lifecycleBlock) return noStoreJson({ error: lifecycleBlock, serverAuthoritative: true, room: await getRoomBundle(code, "narrator") }, { status: 409 });
     const declarationBlock = getRoundDeclarationPatchBlockReason(currentSnapshot, incomingSnapshot);
@@ -109,6 +119,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const currentNormalized = normalizeRoomSnapshot(currentSnapshot);
     const persistedSnapshot = {
       ...incomingSnapshot,
+      ...competitionFields,
       title,
       battleStarted: currentNormalized.battleStarted || normalizeRoomSnapshot(incomingSnapshot).battleStarted,
       ...Object.fromEntries(["hitKillProtectionUsed", "hitKillProtectionDisabled", "hitKillSurvivalGrace", "trainerInterventions"]

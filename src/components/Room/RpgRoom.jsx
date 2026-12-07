@@ -1,3 +1,5 @@
+import { copySemLendasTeam, validateSemLendasTeam } from "../../core/semLendas.js";
+import { semLendasFormat, SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import { CONDITION_HELP } from '../../core/conditionHelp.js';
 import ConditionHelp from "../Shared/ConditionHelp.jsx";
 import { formatGameFactor } from "../../core/integerRules.js";
@@ -52,6 +54,7 @@ import {
     syncTeamsWithRoomProgress,
     hasNewerBoxEdit,
     refreshRoomPokemonFromBox,
+    updateSemLendasRoomSnapshot,
 } from "../../core/room.js";
 import { formatName, formatNumberPtBr, formatType } from "../../core/mechanics.js";
 import { formatCount } from "../../core/copy.js";
@@ -148,7 +151,13 @@ const isPlayerPresent = player => {
 
 const errorMessage = error => error instanceof Error ? error.message : "Algo impediu esta ação. Tente novamente.";
 
-function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, onCreate, onJoin, onLocal, onResume, onUnlink }) {
+const SEM_LENDAS_LOCAL_STORAGE_KEY = "myowndex_sem_lendas_local_v1";
+const localAdventureKey = session => session?.code === "SEM-LENDAS" ? SEM_LENDAS_LOCAL_STORAGE_KEY : LOCAL_ROOM_STORAGE_KEY;
+const writeLocalAdventure = (session, room, scope) => session.code === "SEM-LENDAS"
+    ? writeStorage(SEM_LENDAS_LOCAL_STORAGE_KEY, room, { scope })
+    : writeStorage(LOCAL_ROOM_STORAGE_KEY, room, { scope });
+
+function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, onCreate, onJoin, onLocal, onResume, onUnlink, competition, onCancelCompetition }) {
     const [entry, setEntry] = useState(defaultInvite ? "player" : null);
     const entryId = useId();
     const [title, setTitle] = useState("");
@@ -162,14 +171,15 @@ function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, on
         <div className="room-lobby animate-fade-in">
             <section className="room-lobby-hero adventure-intro">
                 <div>
-                    <h2>Aventuras</h2>
-                    <p>Conte suas ideias, explore com seus Pokémon e decida o próximo passo.</p>
+                    <h2>{competition ? "Sala · Sem Lendas" : "Aventuras"}</h2>
+                    {competition ? <p>{SEM_LENDAS_MODES[competition.mode]} · {competition.team.name}. Escolha como abrir a partida.</p> : <p>Conte suas ideias, explore com seus Pokémon e decida o próximo passo.</p>}
+                    {competition && <button type="button" className="room-secondary-button" onClick={onCancelCompetition}>Voltar ao Sem Lendas</button>}
                 </div>
                 <PokemonCompanion place="adventure" eager />
             </section>
 
             {error && <div className="room-error" role="alert">{error}</div>}
-            {accountRooms.length > 0 && <section className="room-account-adventures" aria-label="Aventuras da conta">
+            {!competition && accountRooms.length > 0 && <section className="room-account-adventures" aria-label="Aventuras da conta">
                 <h3>Suas aventuras</h3>
                 <div className="room-account-adventure-list">
                     {accountRooms.map(adventure => <article key={adventure.code}>
@@ -181,7 +191,7 @@ function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, on
                     </article>)}
                 </div>
             </section>}
-            {savedSession && (!defaultInvite || canResumeInvite) && (
+            {!competition && savedSession && (!defaultInvite || canResumeInvite) && (
                 <button type="button" className="room-resume" disabled={busy} onClick={() => onResume(savedSession)}>
                     <span>
                         <small>Última aventura</small>
@@ -205,7 +215,7 @@ function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, on
                 <h3>Com seu grupo</h3><p>O Narrador descreve o mundo. Cada Jogador decide o que seu Treinador e seus Pokémon fazem.</p>
                 <div className="room-entry-choices" role="group" aria-label="Escolha seu papel na aventura">
                     <button type="button" aria-label="Criar uma aventura em grupo" aria-pressed={entry === "narrator"} aria-expanded={entry === "narrator"} aria-controls={`${entryId}-narrator`} disabled={busy} onClick={() => setEntry(entry === "narrator" ? null : "narrator")}><GameIcon name="adventure" /><span><strong>Narrador</strong><small>Criar aventura</small></span></button>
-                    <button type="button" aria-label="Entrar via convite" aria-pressed={entry === "player"} aria-expanded={entry === "player"} aria-controls={`${entryId}-player`} disabled={busy} onClick={() => setEntry(entry === "player" ? null : "player")}><GameIcon name="dex" /><span><strong>Jogador</strong><small>Entrar via convite</small></span></button>
+                    <button hidden={Boolean(competition)} type="button" aria-label="Entrar via convite" aria-pressed={entry === "player"} aria-expanded={entry === "player"} aria-controls={`${entryId}-player`} disabled={busy} onClick={() => setEntry(entry === "player" ? null : "player")}><GameIcon name="dex" /><span><strong>Jogador</strong><small>Entrar via convite</small></span></button>
                 </div>
             </section>
             <div className="room-lobby-grid" hidden={!entry}>
@@ -321,7 +331,7 @@ function NoteField({ label, value, privateNote, disabled, onCommit }) {
     );
 }
 
-export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNotice, account, onDiceContext }) {
+export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNotice, account, onDiceContext, competition, onCancelCompetition, onCompetitionCreated }) {
     const storageScope = useMemo(() => getStorageScope(), []);
     const initialInvite = useMemo(() => parseRoomInvite(), []);
     const [session, setSession] = useState(null);
@@ -418,7 +428,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     }, [snapshot]);
 
     useEffect(() => {
-        if (!session?.local) return undefined;
+        if (!session?.local || session.code === "SEM-LENDAS") return undefined;
         const receive = event => {
             const incoming = event.detail?.document?.localAdventure;
             if (event.detail?.scope !== storageScope || !incoming?.snapshot) return;
@@ -428,10 +438,10 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         };
         window.addEventListener("myowndex:account-document", receive);
         return () => window.removeEventListener("myowndex:account-document", receive);
-    }, [session?.local, storageScope]);
+    }, [session?.local, session?.code, storageScope]);
 
     useEffect(() => {
-        if (!room || !role) return;
+        if (!room || !role || snapshot.semLendas) return;
         const playerId = role === "player" ? session?.playerId : null;
         setTeams(current => syncTeamsWithRoomProgress(current, snapshot, playerId));
     }, [role, room, session?.playerId, setTeams, snapshot]);
@@ -491,7 +501,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         setError("");
         try {
             if (targetSession.local) {
-                const localRoom = await readDurableStorage(LOCAL_ROOM_STORAGE_KEY, null, { scope: storageScope });
+                const localRoom = await readDurableStorage(localAdventureKey(targetSession), null, { scope: storageScope });
                 if (!mountedRef.current) return;
                 if (!localRoom?.snapshot) throw new Error("Não encontramos a aventura salva neste dispositivo.");
                 setSession(targetSession);
@@ -514,13 +524,13 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     }, [applyBundle, linkRoomToAccount, showError, storageScope]);
 
     useEffect(() => {
-        if (initialInvite) return undefined;
+        if (initialInvite || competition || session) return undefined;
         let active = true;
         void loadRoomSessionDurable({ scope: storageScope }).then(saved => {
             if (active && saved) void resume(saved);
         });
         return () => { active = false; };
-    }, [initialInvite, resume, storageScope]);
+    }, [competition, initialInvite, resume, session, storageScope]);
 
     useEffect(() => {
         if (!session || session.local) return undefined;
@@ -555,11 +565,24 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         };
     }, [refresh, session]);
 
+    const buildInitialSnapshot = title => {
+        const initial = createRoomSnapshot(title);
+        if (!competition) return initial;
+        const roster = competition.team;
+        const setup = { ...initial, phase: "intervalo", scenario: "arena", semLendas: semLendasFormat(competition.mode), semLendasUsed: [] };
+        const result = addTeamToSnapshot(setup, roster, "ally", "", {
+            activePokemonIds: competition.activeIds,
+            benchRemaining: true,
+        });
+        if (result.reason) throw new RangeError(result.reason);
+        return result.room;
+    };
+
     const create = async input => {
         setBusy(true);
         setError("");
         try {
-            const initial = createRoomSnapshot(input.title);
+            const initial = buildInitialSnapshot(input.title);
             const result = await createRemoteRoom({ ...input, snapshot: initial });
             const nextSession = {
                 code: result.code,
@@ -575,6 +598,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
             const bundle = await fetchRemoteRoom(nextSession);
             if (!mountedRef.current) return;
             applyBundle(bundle);
+            if (competition) onCompetitionCreated?.();
             await linkRoomToAccount(nextSession);
             setNotice?.({ tone: "blue", text: `A aventura ${result.code} está pronta — e o convite para jogadores também.` });
         } catch (value) {
@@ -585,10 +609,13 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     };
 
     const createLocal = input => {
-        const localTitle = String(input.title || "").trim() || "Aventura local";
+        const localTitle = String(input.title || "").trim() || (competition ? "Sem Lendas" : "Aventura local");
         const localName = String(input.narratorName || "").trim() || "Narrador";
+        let initial;
+        try { initial = buildInitialSnapshot(localTitle); } catch (failure) { showError(failure); return; }
+        const code = competition ? "SEM-LENDAS" : "LOCAL";
         const nextSession = {
-            code: "LOCAL",
+            code,
             key: "local",
             role: "narrator",
             playerId: null,
@@ -597,11 +624,11 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
             local: true,
         };
         const localRoom = {
-            code: "LOCAL",
+            code,
             title: localTitle,
             revision: 0,
             updatedAt: new Date().toISOString(),
-            snapshot: createRoomSnapshot(localTitle),
+            snapshot: initial,
             players: [],
             events: [{
                 id: Date.now(),
@@ -616,7 +643,8 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         setRoom(localRoom);
         setConnection("local");
         saveRoomSession(nextSession, { scope: storageScope });
-        writeStorage(LOCAL_ROOM_STORAGE_KEY, localRoom, { scope: storageScope });
+        writeLocalAdventure(nextSession, localRoom, storageScope);
+        if (competition) onCompetitionCreated?.();
     };
 
     const join = async input => {
@@ -660,7 +688,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                     updatedAt: new Date().toISOString(),
                     snapshot: normalized,
                 };
-                writeStorage(LOCAL_ROOM_STORAGE_KEY, next, { scope: storageScope });
+                writeLocalAdventure(session, next, storageScope);
                 return next;
             });
             setConnection("local");
@@ -737,7 +765,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                         createdAt: new Date().toISOString(),
                     }].slice(-180),
                 };
-                writeStorage(LOCAL_ROOM_STORAGE_KEY, next, { scope: storageScope });
+                writeLocalAdventure(session, next, storageScope);
                 return next;
             });
             return;
@@ -845,7 +873,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         if (!session) return;
         setBusy(true);
         try {
-            if (session.local) removeStorage(LOCAL_ROOM_STORAGE_KEY, { scope: storageScope });
+            if (session.local) removeStorage(localAdventureKey(session), { scope: storageScope });
             else await deleteRemoteRoom(session);
             await leave();
             setNotice?.({ tone: "blue", text: "A aventura foi encerrada. Suas Boxes continuam no PC." });
@@ -867,7 +895,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                     if (!current) return current;
                     const next = { ...current, events: (current.events || []).filter(event =>
                         selection.all ? event.id > selection.through.events : event.id !== selection.id) };
-                    writeStorage(LOCAL_ROOM_STORAGE_KEY, next, { scope: storageScope });
+                    writeLocalAdventure(session, next, storageScope);
                     return next;
                 });
             } else {
@@ -899,12 +927,13 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
             benchRemaining: true,
         });
         if (!result.tokens.length) {
-            setNotice?.({ tone: "amber", text: latest.tokens.length >= 40
+            setNotice?.({ tone: "amber", text: result.reason || (latest.tokens.length >= 40
                 ? "O campo já chegou ao limite seguro de 40 Pokémon."
-                : "Não foi possível colocar os Pokémon escolhidos em campo." });
+                : "Não foi possível colocar os Pokémon escolhidos em campo.") });
             return;
         }
-        commitSnapshot(result.room);
+        const saved = await commitSnapshot(result.room);
+        if (saved === false) return;
         if(result.tokens.length===1) setSelectedTokenId(result.tokens[0].id);
         const enteredIds = new Set(result.tokens.map(token => token.pokemonId));
         setSelectedTeamPokemonIds(current => current.filter(id => !enteredIds.has(id)));
@@ -1025,6 +1054,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
 
     const removeToken = () => {
         if (!selectedToken || role !== "narrator") return;
+        if (snapshot.semLendas) { setNotice?.({ tone: "amber", text: "Use a troca para mover o Pokémon ao banco e manter os seis inscritos." }); return; }
         const removed = selectedToken;
         const tokenIndex = snapshot.tokens.findIndex(token => token.id === removed.id);
         const initiativeIndex = snapshot.initiative.indexOf(removed.id);
@@ -1245,6 +1275,10 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
 
     const offerTeam = async () => {
         if (!selectedTeam) return;
+        if (snapshot.semLendas) {
+            const issues = validateSemLendasTeam(selectedTeam, snapshot.semLendas.mode);
+            if (issues.length) { showError(new Error(issues[0])); return; }
+        }
         await sendEvent("team-offer", { team: compactTeamOffer(selectedTeam) });
         setNotice?.({ tone: "blue", text: `${selectedTeam.name} chegou ao Narrador.` });
     };
@@ -1252,14 +1286,21 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     const acceptTeamOffer = async event => {
         if (role !== "narrator" || !event.payload?.team) return;
         const incoming = normalizeTeam(event.payload.team);
-        const merged = mergeImportedTeam(teams, incoming);
-        setTeams(merged.teams);
+        const latest = snapshotRef.current;
+        if (latest.semLendas) {
+            const issues = validateSemLendasTeam(event.payload.team, latest.semLendas.mode);
+            if (issues.length) { showError(new Error(issues[0])); return; }
+        }
+        const merged = latest.semLendas ? { team: copySemLendasTeam(incoming) } : mergeImportedTeam(teams, incoming);
         const lead = merged.team.pokemon.find(pokemon => (pokemon.rpg?.currentHp ?? 1) > 0) || merged.team.pokemon[0];
-        const result = addTeamToSnapshot(snapshot, merged.team, "ally", event.playerId || "", {
+        const result = addTeamToSnapshot(latest, merged.team, "ally", event.playerId || "", {
             activePokemonIds: lead ? [lead.id] : [],
             benchRemaining: true,
         });
-        commitSnapshot(result.room);
+        if (result.reason) { showError(new Error(result.reason)); return; }
+        const saved = await commitSnapshot(result.room);
+        if (saved === false) return;
+        if (!latest.semLendas) setTeams(merged.teams);
         await sendEvent("team-accepted", {
             offerId: event.id,
             text: `${event.author}: equipe pronta para entrar em campo.`,
@@ -1340,6 +1381,8 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                 onLocal={createLocal}
                 onResume={resume}
                 onUnlink={setUnlinking}
+                competition={competition}
+                onCancelCompetition={onCancelCompetition}
             />
             <ConfirmDialog busy={busy}
                 open={Boolean(unlinking)}
@@ -1361,6 +1404,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                     <div>
                         <small>{session.local ? "Aventura neste dispositivo" : `${connectionLabels[connection]} • Código ${session.code}`}</small>
                         <h2>{snapshot.title}</h2>
+                        {snapshot.semLendas && <small>Sem Lendas · {SEM_LENDAS_MODES[snapshot.semLendas.mode]}</small>}
                     </div>
                 </div>
                 <div className="room-header-actions">
@@ -1375,7 +1419,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                 </div>
             </header>
 
-            {newerBoxEdits.length > 0 && <div className="status-notice is-info">
+            {!snapshot.semLendas && newerBoxEdits.length > 0 && <div className="status-notice is-info">
                 <span role="status" className="status-notice-message">A ficha de {newerBoxEdits.map(token => token.name).join(", ")} mudou no PC. A edição está preservada. Atualize a cena no intervalo, com a rodada e as transformações concluídas.</span>
                 {role === "narrator" && <span className="status-notice-actions"><button type="button" className="status-notice-action"
                     disabled={busy || snapshot.phase === "batalha" || Boolean(snapshot.initiative.length) || newerBoxEdits.some(token => token.gimmickState?.active || normalizeSpecialState(token.specialState).transform)}
@@ -1581,9 +1625,11 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                             const tokens=latest.tokens.map(token=>token.id===nextToken.id?nextToken:token);
                             const becameStellar=Number(nextToken.speciesId)===10277 &&
                                 !latest.tokens.some(token=>token.id===nextToken.id&&Number(token.speciesId)===10277);
-                            commitSnapshot(becameStellar?
-                                {...latest,tokens,weather:"limpo",terrain:"nenhum",weatherClearedByTeraformZero:true}:
-                                {...latest,tokens});
+                            const next = becameStellar
+                                ? { ...latest, tokens, weather: "limpo", terrain: "nenhum", weatherClearedByTeraformZero: true }
+                                : { ...latest, tokens };
+                            try { commitSnapshot(updateSemLendasRoomSnapshot(latest, next)); }
+                            catch (failure) { showError(failure); }
                         }}
                         onOpenZ={() => {
                             setMobilePane("tools");
@@ -1865,7 +1911,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                         onError={showError}
                     />}
                     {snapshot.phase === "batalha" && <TrainerItemIntervention role={role} snapshot={snapshot} remote={!session.local} onAuthoritativeAction={requestAuthoritativeAction} onSnapshotChange={commitSnapshot} onEvent={sendEvent} onError={showError} />}
-                    {["batalha", "exploracao"].includes(snapshot.phase) && <CaptureAssistant role={role} snapshot={snapshot} remote={!session.local} onAuthoritativeAction={requestAuthoritativeAction} onSnapshotChange={commitSnapshot} onEvent={sendEvent} onError={showError} />}
+                    {!snapshot.semLendas && ["batalha", "exploracao"].includes(snapshot.phase) && <CaptureAssistant role={role} snapshot={snapshot} remote={!session.local} onAuthoritativeAction={requestAuthoritativeAction} onSnapshotChange={commitSnapshot} onEvent={sendEvent} onError={showError} />}
                     <details className="room-tool">
                         <summary>
                             <span>

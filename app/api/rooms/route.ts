@@ -1,3 +1,4 @@
+import { normalizeRoomSnapshot, updateSemLendasRoomSnapshot } from "../../../src/core/room.js";
 import {
   appendRoomEvent,
   assertStateSize,
@@ -31,9 +32,20 @@ export async function POST(request: Request) {
     const inviteCode = createSecret("join");
     const narratorHash = await hashSecret(narratorKey);
     const inviteHash = await hashSecret(inviteCode);
-    const snapshot = payload.snapshot && typeof payload.snapshot === "object"
+    let snapshot = payload.snapshot && typeof payload.snapshot === "object"
       ? { ...createInitialRoomState(title), ...payload.snapshot, title }
       : createInitialRoomState(title);
+    if ("semLendas" in snapshot && snapshot.semLendas != null) {
+      try {
+        const normalized = normalizeRoomSnapshot(snapshot);
+        if (normalized.phase !== "intervalo" || normalized.battleStarted || normalized.semLendasUsed.length) {
+          throw new RangeError("Prepare a partida antes de começar a batalha.");
+        }
+        snapshot = updateSemLendasRoomSnapshot({ ...normalized, tokens: [], benchTokens: [] }, normalized);
+      } catch (error) {
+        return noStoreJson({ error: error instanceof Error ? error.message : "Inscrição Sem Lendas inválida." }, { status: 400 });
+      }
+    }
     assertStateSize(snapshot);
 
     const { db } = getBindings();

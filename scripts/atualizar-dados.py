@@ -74,6 +74,15 @@ def main():
         path.write_text(source)
     for script in GENERATORS:
         subprocess.run(['python3', str(ROOT / 'scripts' / script)], cwd=ROOT, check=True)
+    # Competitive editions only change when the audit and published tiers agree.
+    sem_lendas = json.loads((ROOT / 'src/data/sem-lendas.json').read_text())
+    if sem_lendas['formsSource'] != pins['pokeapi'] or prior != pins['showdown']:
+        notice = (f"Sem Lendas {sem_lendas['edition']}: fontes do catálogo avançaram. "
+                  "Revise elenco, legalidade e tiers antes de publicar uma nova edição.")
+        print(notice)
+        if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(summary, 'a', encoding='utf-8') as output:
+                output.write('\n' + notice + '\n')
     # Record source revisions, not wall-clock timestamps: an unchanged run has no diff.
     (ROOT / 'docs/data-refresh-sources.json').write_text(json.dumps({
         'schemaVersion': 1, 'sources': {key: {'repository': repos[key], 'commit': pin} for key, pin in pins.items()},

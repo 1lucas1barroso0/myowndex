@@ -1,3 +1,4 @@
+import { recordSemLendasGimmick } from "../src/core/semLendasFormat.js";
 import { formatGameFactor } from "../src/core/integerRules.js";
 import {
     applyMoveConsequences,
@@ -569,7 +570,7 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
         const detail = `${attacker.name}: ${conditionNotes.join(" ")}`;
         return {
             result: { targetResults: [], conditionNotes, blockedByCondition: true, resolutionLabel: "Ação impedida", damage: 0, damageHit: false, moveConnected: false, consequences: role === "narrator" ? emptyConsequences() : null },
-            nextSnapshot: role === "narrator" ? room : null,
+            nextSnapshot: role === "narrator" ? (zMove ? recordSemLendasGimmick(room, attacker) : room) : null,
             audit: { type: "combat", mode: request.mode, rawDice: conditionCheck.rolls, conditionCheck: { canAct: conditionCheck.canAct, notes: conditionNotes, rolls: conditionCheck.rolls, selfDamage: conditionCheck.selfDamage, appliedSelfDamage: conditionSelfDamage?.appliedDamage ?? 0 }, success: false, critical: false, fumble: false, result: detail },
             eventType: role === "narrator" ? "system" : "roll",
             eventPayload: role === "narrator" ? { text: detail } : { label: "simulação de condição", result: detail },
@@ -743,7 +744,7 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
 
     return {
         result,
-        nextSnapshot,
+        nextSnapshot: nextSnapshot && zMove ? recordSemLendasGimmick(nextSnapshot, attacker) : nextSnapshot,
         audit: {
             type: "combat",
             conditionCheck: { canAct: conditionCheck.canAct, notes: conditionCheck.notes, rolls: conditionCheck.rolls, selfDamage: conditionCheck.selfDamage },

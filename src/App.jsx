@@ -45,6 +45,7 @@ const DestinationOpening = ({ label, error, retry }) => error
     : <p className="view-opening" role="status">{label}</p>;
 const ToolOpening = props => <div className="tool-opening"><DestinationOpening {...props} /></div>;
 const TrainerGuide = dynamic(() => import("./components/Guide/TrainerGuide.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo o Guia do Treinador…" /> });
+const SemLendas = dynamic(() => import("./components/SemLendas/SemLendas.jsx"), { loading: props => <ToolOpening {...props} label="Abrindo Sem Lendas…" /> });
 const PokemonModal = dynamic(() => import("./components/Pokedex/PokemonModal.jsx"), { loading: props => <ToolOpening {...props} label="Abrindo a ficha do Pokémon…" /> });
 const Teambuilder = dynamic(() => import("./components/Teambuilder/Teambuilder.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo o PC do Bill…" /> });
 const RpgRoom = dynamic(() => import("./components/Room/RpgRoom.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo sua aventura…" /> });
@@ -233,6 +234,9 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
     }, []);
     const [online, setOnline] = useState(true);
     const [notice, setNotice] = useState(null);
+    const [showSemLendas, setShowSemLendas] = useState(false);
+    const [semLendasDraft, setSemLendasDraft] = useState(null);
+    const [competition, setCompetition] = useState(null);
     const deferredSearchTerm = useDeferredValue(searchTerm);
 
     const [teams, setTeams] = useState([]);
@@ -700,6 +704,9 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                             setNotice={setNotice}
                             account={client.account}
                             onDiceContext={receiveDiceContext}
+                            competition={competition}
+                            onCancelCompetition={() => { setCompetition(null); setShowSemLendas(true); setView("guide"); }}
+                            onCompetitionCreated={() => setCompetition(null)}
                         />
                     ) : view === "pokedex" ? (
                             <>
@@ -772,7 +779,13 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                                     </button>
                                 )}
                             </>
-                    ) : view === "teambuilder" ? <Teambuilder envProps={teamBuilderProps} /> : <TrainerGuide experienceMode={experienceMode} />}
+                    ) : view === "teambuilder" ? <Teambuilder envProps={teamBuilderProps} /> : <><div hidden={showSemLendas}><TrainerGuide experienceMode={experienceMode} onOpenSemLendas={() => setShowSemLendas(true)} /></div>
+                        {showSemLendas && <SemLendas teams={teams} draft={semLendasDraft} setDraft={setSemLendasDraft}
+                            onBack={() => {
+                                setShowSemLendas(false);
+                                requestAnimationFrame(() => document.getElementById("sem-lendas-paper")?.focus());
+                            }}
+                            onLaunch={setup => { setCompetition(setup); setView("room"); }} />}</>}
                 </div>
             </main>
             <footer className="device-footer"><span className="game-release">MyOwnDex <b>{APP_VERSION}</b></span><details className="game-credits" onKeyDown={event => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus({ preventScroll: true }); } }}><summary>Créditos</summary><div className="game-credits-content"><p>Projeto de fãs · <a href="https://pokeapi.co/about" target="_blank" rel="noreferrer">PokéAPI</a> · <a href="/sprites/native/credits.txt" target="_blank" rel="noreferrer">Arte dos Pokémon</a></p><p>Marca: <a href="https://commons.wikimedia.org/wiki/File:Toicon-icon-fandom-identify.svg" target="_blank" rel="noreferrer">Carol Liao / toicon</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Cores, contornos, enquadramento e luzes adaptados.</p></div></details></footer>

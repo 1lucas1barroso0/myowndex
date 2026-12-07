@@ -1,3 +1,4 @@
+import { validateSemLendasTeam } from "../../../../../src/core/semLendas.js";
 import {
   appendRoomEvent,
   assertStateSize,
@@ -48,6 +49,14 @@ export async function POST(request: Request, context: RouteContext) {
       ? payload.payload
       : {};
 
+    if (type === "team-offer") {
+      const room = await getRoom(code);
+      const snapshot = parseJson<{ semLendas?: { mode: string } }>(room?.state_json, {});
+      if (snapshot.semLendas) {
+        const issues = validateSemLendasTeam(eventPayload.team, snapshot.semLendas.mode);
+        if (issues.length) return noStoreJson({ error: issues[0] }, { status: 400 });
+      }
+    }
     if (type === "ready" && auth.playerId) {
       const { db } = getBindings();
       await db.prepare(

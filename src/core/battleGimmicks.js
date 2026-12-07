@@ -1,3 +1,4 @@
+import { semLendasGimmickAvailable } from "./semLendasFormat.js";
 import { isCommanderGuest } from "./commander.js";
 import zaForms from "../data/mega-za-forms.json" with { type: "json" };
 import { calculateStat, convertToTTRPG, NATURES } from "./mechanics.js";
@@ -27,6 +28,7 @@ const stones = [
 ];
 const STONE_TO_SPECIES = new Map(stones.map(([species,item])=>[item,species]));
 const ZA_MEGA_FORMS = new Map(zaForms.entries.map(entry => [entry.name,entry]));
+export const megaStoneIds = [...new Set([...STONE_TO_SPECIES.keys(), ...zaForms.entries.map(form => form.item)])];
 export const getZAMegaForms = () => zaForms.entries;
 const ZA_MEGA_FORM_DATA = new Map(zaForms.entries.map(entry=>[entry.name,{
  id:entry.id,name:entry.name,height:entry.height,
@@ -210,13 +212,15 @@ export const getGimmickChoices = (token, {phase="batalha",snapshot=null}={})=>{
    options.push({id:"dyna",label:"Dynamax",hint:`Nível Dynamax ${level} • 3 rodadas`});
    if(Boolean(token.canGMax) && gmaxEligible(token))options.push({id:"gmax",label:"Gigantamax",form:gmaxFormFor(token),hint:"Fator Gigantamax na ficha • 3 rodadas"});
  }
- return options;
+ return options.filter(option => semLendasGimmickAvailable(token,snapshot,option.id));
 };
+export const zCrystalIds = [...NORMAL_CRYSTALS.keys(), ...Object.keys(SPECIFIC_Z)];
 export const canUseZMove = (token,move,snapshot=null) => {
  if(!token || !move || !Array.isArray(token.moves) || !token.moves.includes(slug(move.name)) || token.currentHp<=0)return false;
  const state=normalizeGimmickState(token.gimmickState,token);
  const crystal=slug(token.item);
  const moveId=slug(move.name);
+ if(!semLendasGimmickAvailable(token,snapshot,"z",moveId))return false;
  if(state.active==="ultra" && state.form==="necrozma-ultra"
     && state.rounds===0 && crystal==="ultranecrozium-z"
     && moveId==="photon-geyser" && !state.used.includes("z")

@@ -89,7 +89,8 @@ const GuideRule = React.memo(function GuideRule({ rule, query, protectionRef }) 
     );
 });
 
-export default function TrainerGuide({ experienceMode }) {
+export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
+    const [paper, setPaper] = useState("");
     const [query, setQuery] = useState("");
     const [chapter, setChapter] = useState("");
     const [scaleValue, setScaleValue] = useState("");
@@ -127,6 +128,18 @@ export default function TrainerGuide({ experienceMode }) {
                 <PokemonCompanion place="guide" eager />
             </header>
 
+            {onOpenSemLendas && <div className="sl-discovery">
+                <div className="sl-arena">
+                    <div className="sl-bench" aria-hidden="true" />
+                    <button id="sem-lendas-paper" className="sl-paper-button" type="button" aria-label="Examinar o papel sob o banco"
+                        aria-expanded={Boolean(paper)} onClick={() => setPaper(current => current ? "" : "front")}><span aria-hidden="true" /></button>
+                </div>
+                {paper && <section className="sl-paper" aria-label="Súmula da arena">
+                    {paper === "front" ? <><h3>Súmula da arena</h3><ul><li>Palafin</li><li>Gengar</li><li><s>Dragonite</s></li></ul>
+                        <button className="room-secondary-button" type="button" onClick={() => setPaper("back")}>Virar a folha</button></>
+                        : <><h3>Sem Lendas</h3><button className="room-primary-button" type="button" onClick={onOpenSemLendas}>Conhecer o formato</button></>}
+                </section>}
+            </div>}
             <div className="guide-layout">
                 <article className="game-panel guide-reference" aria-labelledby="guide-reference-title">
                     <header className="guide-panel-heading">

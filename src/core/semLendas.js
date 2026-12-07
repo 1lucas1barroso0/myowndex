@@ -114,7 +114,12 @@ export function validateSemLendasTeam(input, mode) {
         if (item && !semLendasItems(entry, mode).includes(item)) issues.push("item fora das opções verificadas nesta modalidade");
         if (mode === "with") {
             const routes = semLendasRoutes(entry, pokemon);
-            if (megaStoneIds.includes(item) && !(routes.mega || routes["mega-z"])) issues.push("os golpes escolhidos não são compatíveis com a Mega");
+            if (megaStoneIds.includes(item)) {
+                const form = megaFormFor({ ...itemToken(entry, pokemon), item });
+                if (!form || !routes[form.endsWith("-mega-z") ? "mega-z" : "mega"]) {
+                    issues.push("os golpes escolhidos não são compatíveis com a Mega equipada");
+                }
+            }
             if (zCrystalIds.includes(item) && !routes.z) issues.push("o cristal exige um golpe compatível");
             if (pokemon.teraType && !Object.hasOwn(data.chart, pokemon.teraType) && pokemon.teraType !== "stellar") issues.push("tipo Tera inválido");
         }

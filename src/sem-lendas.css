@@ -41,7 +41,16 @@
 }
 .sl-banner h2 { font-size: clamp(1.7rem, 5vw, 2.75rem); }
 .sl-banner p, .sl-detail-head p { margin: .28rem 0 0; }
-.sl-banner .room-secondary-button { background: #29202d; color: #fff6ed; border-color: #ffffff6b; }
+.sl-area .sl-banner > .room-secondary-button {
+  width: auto; flex: 0 0 auto; background: #29202d; color: #fff6ed; border-color: #ffffff6b;
+}
+.sl-area .sl-controls > .room-secondary-button, .sl-area .sl-detail-head > .room-secondary-button,
+.sl-area .sl-records dd > .room-secondary-button, .sl-paper > .room-secondary-button {
+  width: auto; flex: 0 1 auto;
+}
+.sl-area > .sl-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sl-area > .sl-controls > .room-secondary-button { width: 100%; white-space: normal; text-align: center; }
+.sl-area .sl-bars .room-secondary-button { width: 100%; }
 .sl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .55rem 0; }
 .sl-area button, .sl-paper button { min-height: 44px; }
 .sl-area button:focus-visible, .sl-paper-button:focus-visible, .sl-area select:focus-visible, .sl-area input:focus-visible { outline: 3px solid #e47763; outline-offset: 2px; }
@@ -111,7 +120,7 @@
 .sl-team-grid { align-items: start; }
 .sl-issues { padding-inline-start: 1.15rem; }
 @media (max-width: 650px) {
-  .sl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sl-area > .sl-controls, .sl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sl-filters > :first-child { grid-column: 1 / -1; }
   .sl-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.2rem), 1fr)); }
 }

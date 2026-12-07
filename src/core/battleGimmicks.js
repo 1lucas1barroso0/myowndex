@@ -212,7 +212,8 @@ export const getGimmickChoices = (token, {phase="batalha",snapshot=null}={})=>{
    options.push({id:"dyna",label:"Dynamax",hint:`Nível Dynamax ${level} • 3 rodadas`});
    if(Boolean(token.canGMax) && gmaxEligible(token))options.push({id:"gmax",label:"Gigantamax",form:gmaxFormFor(token),hint:"Fator Gigantamax na ficha • 3 rodadas"});
  }
- return options.filter(option => semLendasGimmickAvailable(token,snapshot,option.id));
+ return options.filter(option => semLendasGimmickAvailable(token, snapshot,
+    option.id === "mega" && option.form?.endsWith("-mega-z") ? "mega-z" : option.id));
 };
 export const zCrystalIds = [...NORMAL_CRYSTALS.keys(), ...Object.keys(SPECIFIC_Z)];
 export const canUseZMove = (token,move,snapshot=null) => {

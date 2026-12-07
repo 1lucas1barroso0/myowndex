@@ -110,3 +110,11 @@ test("the no-gimmick mode blocks the action paths while ordinary rooms still all
     })), /indisponível/);
     assert.equal(current.benchTokens.find(token => token.semLendasEntry === "palafin").ability, "zero-to-hero");
 });
+
+test("the regular Mega and the Mega Z stone each use their own repertoire", () => {
+    const roster = team("Mega de Absol");
+    roster.pokemon[0] = pokemon("absol", "assurance", { item: "absolite-z" });
+    assert.match(validateSemLendasTeam(roster, "with")[0], /Mega equipada/);
+    roster.pokemon[0].item = "absolite";
+    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+});

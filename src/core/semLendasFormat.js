@@ -13,7 +13,6 @@ export function semLendasGimmickAvailable(token, snapshot, kind, move = "") {
     if (!snapshot?.semLendas) return true;
     if (snapshot.semLendas.mode !== "with" || snapshot.semLendasUsed?.includes(semLendasTrainer(token))) return false;
     const routes = token.semLendasRoutes || {};
-    if (kind === "mega") return Boolean(routes.mega || routes["mega-z"]);
     if (kind === "tera" && token.teraType === "stellar") return Boolean(routes.stellar);
     if (kind === "z") return Array.isArray(routes.z) && routes.z.includes(move);
     return Boolean(routes[kind]);

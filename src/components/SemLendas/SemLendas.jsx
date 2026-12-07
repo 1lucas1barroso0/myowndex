@@ -34,6 +34,10 @@ const TABS = { rules: "Regras", pokemon: "Pokémon", data: "Dados", team: "Equip
 const TAB_ICONS = { rules: "guide", pokemon: "dex", data: "types", team: "pc" };
 const EMPTY_FILTERS = { search: "", generation: "all", type: "", combo: "", tier: "", gimmick: "" };
 const displayNumber = number => number.toLocaleString("pt-BR");
+const pokemonCount = count => `${displayNumber(count)} ${count === 1 ? "Pokémon" : "Pokémon e suas formas"}`;
+const galleryCount = (count, battleForms) => battleForms
+    ? `${displayNumber(count)} ${count === 1 ? "forma de batalha" : "formas de batalha"}`
+    : pokemonCount(count);
 const comboKey = types => [...types].sort().join("/");
 const typeStyle = type => ({ "--sl-type": TYPE_COLORS[type] });
 const ranked = [...profiles].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)
@@ -81,23 +85,18 @@ function SectionNav({ options, icons, label, value, onChange }) {
 }
 
 const RULES = [
-    ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. Combinem quantos vão começar em campo."],
-    ["Elegibilidade", "Lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo ficam fora, incluindo suas linhas evolutivas."],
-    ["Modalidades", "Com gimmicks, cada treinador pode ativar uma por batalha. Sem treinadores, o limite é de uma por combatente. As transformações naturais continuam valendo nas duas modalidades."],
-    ["Gimmicks", "Mega Evolução e Gigantamax dependem da forma. Terastalização, Dynamax e movimentos Z seguem os requisitos de seus jogos de origem. Quando as mecânicas de jogos diferentes se encontram, a mesa decide como interagem."],
+    ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. Antes da luta, a mesa combina quantos começam em campo."],
+    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo, além de suas linhas evolutivas."],
+    ["Com ou sem gimmicks", "Transformações como a forma Hero de Palafin valem nos dois modos. No modo com gimmicks, cada treinador pode ativar uma por luta. Em lutas sem treinadores, o limite é de uma por Pokémon."],
+    ["Regras das gimmicks", "Mega Evolução e Gigantamax exigem uma forma compatível. Cada gimmick segue as regras do seu jogo. Se gimmicks de jogos diferentes interagirem, a mesa decide como resolver."],
 ];
 
-function Rules({ onLaunch }) {
+function Rules() {
     return <section className="game-panel sl-panel sl-rules" aria-label="Regras do campeonato">
         <ol>{RULES.map(([heading, body]) => <li key={heading}><h3>{heading}</h3><p>{body}</p></li>)}</ol>
-        <details className="sl-disclosure"><summary>Quais formas têm ficha própria?</summary>
-            <p>As modalidades aceitam os mesmos {profiles.length} Pokémon e formas. Variantes regionais e formas independentes com diferenças de batalha têm entrada própria. Cores, habilidades alternativas e transformações em combate compartilham a entrada regular.</p>
-        </details>
-        <details className="sl-disclosure"><summary>Jogar na Sala</summary>
-            <div className="sl-room-modes">
-                {Object.entries(SEM_LENDAS_MODES).map(([id, label]) =>
-                    <button type="button" className="room-secondary-button" key={id} onClick={() => onLaunch(id)}>{label}</button>)}
-            </div>
+        <details className="sl-disclosure"><summary>Como contamos as formas</summary>
+            <p>O elenco reúne {pokemonCount(profiles.length)} nos dois modos. Formas regionais e outras variantes que já entram em campo com tipos, atributos, golpes ou peso diferentes contam à parte.</p>
+            <p>Cores, habilidades alternativas e formas que surgem durante a luta contam junto com a forma de origem.</p>
         </details>
     </section>;
 }
@@ -238,7 +237,7 @@ function MetaData({ mode, onFilter, onRecord }) {
                 <BarList label="Quantidade por tipo" rows={Object.entries(typeCounts).sort((a, b) => b[1] - a[1])} typed onPick={type => onFilter({ type })} />
             </section>
             <section className="game-panel sl-panel"><h3>Por tier</h3>
-                <p className="sl-muted">{profiles.length} elegíveis · {excluded.excluded_dex.length + 66} banidos</p>
+                <p className="sl-muted">{pokemonCount(profiles.length)} · {excluded.excluded_dex.length + 66} fora do formato</p>
                 <BarList label="Quantidade por tier" rows={Object.entries(tierCounts)} onPick={tier => onFilter({ tier })} />
             </section>
         </div>
@@ -306,7 +305,7 @@ function TeamPreview({ name, onName, members, onPick, onRemove, onSave, saving, 
     </section>;
 }
 
-export default function SemLendas({ draft, setDraft, onCreateBox, onLaunch }) {
+export default function SemLendas({ draft, setDraft, onCreateBox }) {
     const [tab, setTab] = useState(draft?.tab || "rules");
     const [mode, setMode] = useState(draft?.mode || "without");
     const [name, setName] = useState(draft?.name ?? "Minha equipe");
@@ -402,7 +401,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox, onLaunch }) {
             </div>}
         </div>
         <p aria-live="polite" className="sr-only">{added}</p>
-        {tab === "rules" && <Rules onLaunch={onLaunch} />}
+        {tab === "rules" && <Rules />}
         {tab === "pokemon" && <section aria-label="Pokémon elegíveis" className="sl-dex">
             {picking && <div className="sl-picking-banner">
                 <span role="status"><strong>Escolha seus Pokémon</strong> · {roster.length}/{SEM_LENDAS_TEAM_LIMIT}</span>
@@ -419,9 +418,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox, onLaunch }) {
                     })}
                 </div>}
                 <details className="dex-more-filters sl-filter-more">
-                    <summary>Mais filtros <small role="status">{gallery.length} {activeForms.length
-                        ? (gallery.length === 1 ? "forma de batalha" : "formas de batalha")
-                        : (gallery.length === 1 ? "representante" : "representantes")}</small></summary>
+                    <summary>Mais filtros <small role="status">{galleryCount(gallery.length, activeForms.length)}</small></summary>
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
@@ -430,14 +427,14 @@ export default function SemLendas({ draft, setDraft, onCreateBox, onLaunch }) {
                     </div>
                 </details>
             </div>
-            {gallery.length === 0 && <p className="sl-muted">Nenhum Pokémon encontrado. Ajuste a busca ou os filtros.</p>}
+            {gallery.length === 0 && <p className="sl-muted">Nenhum resultado para estes filtros.</p>}
             {TIERS.map(tier => {
                 const entries = gallery.filter(({ entry }) => entry.tier === tier);
                 if (!entries.length) return null;
                 const visible = visibleByTier[tier] || TIER_PAGE;
                 return <section className="sl-tier" key={tier} aria-labelledby={`sl-tier-${tier}`} style={{ "--sl-tier-accent": TIER_COLORS[tier] }}>
                     <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>Tier {tier}</h3>
-                        <span>{entries.length} {entries.length === 1 ? "Pokémon" : "Pokémon e formas"}</span></header>
+                        <span>{galleryCount(entries.length, activeForms.length)}</span></header>
                     <div className="dex-grid sl-gallery">{entries.slice(0, visible).map(({ entry, shown }) => <DexEntryCard key={shown.id || shown.form} className="sl-card"
                         number={shown.dex} name={shown.name} pokemonId={shown.pokemonId} spriteKey={shown.sprite}
                         label={picking && !teamFull && shown === entry ? `Adicionar ${entry.name}` : `Consultar ${shown.name}`}

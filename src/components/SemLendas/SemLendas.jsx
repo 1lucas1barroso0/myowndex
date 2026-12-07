@@ -12,7 +12,7 @@ import { normalizeTeam } from "../../core/team.js";
 import { revealInScrollArea } from "../../core/scroll.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
-    copySemLendasTeam, drawSemLendasTeam, searchSemLendas, findSemLendasEntry, makeSemLendasPokemon, semLendasData,
+    copySemLendasTeam, searchSemLendas, findSemLendasEntry, makeSemLendasPokemon, semLendasData,
     semLendasItems, semLendasMatchup, semLendasMoves, semLendasRoutes, validateSemLendasTeam, SEM_LENDAS_TEAM_LIMIT,
 } from "../../core/semLendas.js";
 
@@ -25,6 +25,7 @@ const TYPE_NAMES = { normal: "Normal", fire: "Fogo", water: "Água", electric: "
     rock: "Pedra", ghost: "Fantasma", dragon: "Dragão", dark: "Sombrio", steel: "Aço", fairy: "Fada", stellar: "Stellar" };
 const ATTRIBUTE_NAMES = ["HP", "Ataque", "Defesa", "Ataque Especial", "Defesa Especial", "Velocidade inicial"];
 const ROUTES = { mega: "Mega Evolução", "mega-z": "Mega Z", dyna: "Dynamax", gmax: "Gigantamax", tera: "Terastalização", stellar: "Tera Stellar", z: "Movimento Z" };
+const SHORT_ROUTES = { tera: "Tera", stellar: "Tera", dyna: "Dynamax", gmax: "G-Max", mega: "Mega", "mega-z": "Mega Z", z: "Z" };
 const TABS = { rules: "Regras", pokemon: "Pokémon", data: "Dados", team: "Equipe" };
 const TAB_ICONS = { rules: "guide", pokemon: "dex", data: "types", team: "pc" };
 const EMPTY_FILTERS = { search: "", generation: "all", type: "", combo: "", tier: "", gimmick: "" };
@@ -34,6 +35,7 @@ const typeStyle = type => ({ "--sl-type": TYPE_COLORS[type] });
 const ranked = [...profiles].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)
     || b.score - a.score || a.dex - b.dex || a.name.localeCompare(b.name, "pt-BR"));
 const comboCounts = new Map();
+const routeCounts = Object.fromEntries(Object.keys(ROUTES).map(key => [key, 0]));
 const typeCounts = Object.fromEntries(Object.keys(chart).map(type => [type, 0]));
 const tierCounts = Object.fromEntries(TIERS.map(tier => [tier, 0]));
 const singleType = profiles.filter(entry => entry.types.length === 1).length;
@@ -41,6 +43,7 @@ for (const entry of profiles) {
     const combo = comboKey(entry.types);
     comboCounts.set(combo, (comboCounts.get(combo) || 0) + 1);
     tierCounts[entry.tier]++;
+    for (const kind of new Set(entry.routes.map(([route]) => route))) routeCounts[kind]++;
     entry.types.forEach(type => typeCounts[type]++);
 
 }
@@ -221,6 +224,12 @@ function MetaData({ mode, onFilter, onRecord }) {
                 </div>;
             })}</dl>
         </section>
+        {mode === "with" && <section className="game-panel sl-panel"><h3>Compatibilidade por gimmick</h3>
+            <div className="sl-mode-resources">{Object.entries(ROUTES).map(([kind, label]) =>
+                <button key={kind} className="room-secondary-button" type="button" onClick={() => onFilter({ gimmick: kind })}>
+                    {label} <strong>{routeCounts[kind]}</strong>
+                </button>)}</div>
+        </section>}
         <TypeCombinations onFilter={onFilter} />
     </div>;
 }
@@ -241,63 +250,59 @@ function TypeCombinations({ onFilter }) {
     </section>;
 }
 
-function TeamRecruitment({ capacity, mode, team, onMembers, onError }) {
-    const [method, setMethod] = useState("");
+function TeamRecruitment({ onMember }) {
     const [query, setQuery] = useState("");
-    const [quantity, setQuantity] = useState(1);
-    const [type, setType] = useState("");
     const [limit, setLimit] = useState(8);
     const entries = useMemo(() => searchSemLendas(query), [query]);
-    const changeMethod = target => setMethod(current => current === target ? "" : target);
-    if (!capacity) return null;
-    return <div className="sl-recruitment">
-        <div className="sl-controls">
-            <button className="room-secondary-button" type="button" aria-label="Adicionar Pokémon" aria-expanded={method === "pick"} onClick={() => changeMethod("pick")}>
-                <GameIcon name="dex" /> Adicionar</button>
-            <button className="room-secondary-button" type="button" aria-label="Sortear Pokémon" aria-expanded={method === "draw"} onClick={() => changeMethod("draw")}>
-                <GameIcon name="generator" /> Sortear</button>
-        </div>
-        {method === "pick" && <div className="sl-recruit-panel">
-            <DexSearch value={query} onChange={value => { setQuery(value); setLimit(8); }} />
-            <div className="sl-pick-list">{entries.slice(0, limit).map(entry => <button type="button" className="sl-pick" key={entry.id}
-                aria-label={`Adicionar ${entry.name}`} onClick={() => { onMembers([makeSemLendasPokemon(entry)]); setMethod(""); }}>
-                <Sprite entry={entry} /><span><strong>{entry.name}</strong><small>No. {String(entry.dex).padStart(4, "0")}</small></span><b aria-hidden="true">+</b>
-            </button>)}</div>
-            {!entries.length && <p className="sl-muted" role="status">Nenhum Pokémon elegível corresponde à busca.</p>}
-            {entries.length > limit && <button className="room-secondary-button" type="button" onClick={() => setLimit(current => current + 8)}>Mostrar mais Pokémon</button>}
-        </div>}
-        {method === "draw" && <div className="sl-recruit-panel sl-draw">
-            <Choice label="Quantidade" value={Math.min(quantity, capacity)} options={Array.from({ length: capacity }, (_, i) => [i + 1, i + 1])} onChange={value => setQuantity(Number(value))} />
-            <Choice label="Tipo" value={type} empty="Qualquer" options={sortedTypes.map(key => [key, TYPE_NAMES[key]])} onChange={setType} />
-            <button type="button" className="room-primary-button" onClick={() => {
-                try {
-                    onMembers(drawSemLendasTeam({ count: Math.min(quantity, capacity), mode, type, existing: team.pokemon }));
-                    setMethod("");
-                } catch (error) { onError(error.message); }
-            }}>Sortear</button>
-        </div>}
+    return <div className="sl-recruit-panel">
+        <DexSearch value={query} onChange={value => { setQuery(value); setLimit(8); }} />
+        <div className="sl-pick-list">{entries.slice(0, limit).map(entry => <button type="button" className="sl-pick" key={entry.id}
+            aria-label={`Adicionar ${entry.name}`} onClick={() => onMember(makeSemLendasPokemon(entry))}>
+            <Sprite entry={entry} /><span><strong>{entry.name}</strong><small>No. {String(entry.dex).padStart(4, "0")}</small></span><b aria-hidden="true">+</b>
+        </button>)}</div>
+        {!entries.length && <p className="sl-muted" role="status">Nenhum Pokémon elegível corresponde à busca.</p>}
+        {entries.length > limit && <button className="room-secondary-button" type="button" onClick={() => setLimit(current => current + 8)}>Mostrar mais Pokémon</button>}
     </div>;
+}
+
+function GimmickSettings({ entry, pokemon, onChange }) {
+    const routes = semLendasRoutes(entry, pokemon);
+    const teraTypes = [...(routes.tera ? sortedTypes : []), ...(routes.stellar ? ["stellar"] : [])];
+    const dynamax = pokemon.canGMax ? "gmax" : pokemon.canDynamax ? "dyna" : "";
+    if (!teraTypes.length && !pokemon.teraType && !routes.dyna && !routes.gmax && !dynamax) return null;
+    if (pokemon.teraType && !teraTypes.includes(pokemon.teraType)) teraTypes.unshift(pokemon.teraType);
+    const maxOptions = [
+        ...(routes.dyna || dynamax === "dyna" ? [["dyna", "Dynamax"]] : []),
+        ...(routes.gmax || dynamax === "gmax" ? [["gmax", "Gigantamax"]] : []),
+    ];
+    return <fieldset className="sl-gimmick-fields"><legend>Gimmicks</legend>
+        {teraTypes.length > 0 && <Choice label="Tipo Tera" value={pokemon.teraType} empty="Sem Terastalização"
+            options={teraTypes.map(type => [type, TYPE_NAMES[type] || type])} onChange={teraType => onChange({ teraType })} />}
+        {maxOptions.length > 0 && <Choice label="Dynamax" value={dynamax} empty="Nenhum" options={maxOptions}
+            onChange={value => onChange({ canDynamax: Boolean(value), canGMax: value === "gmax" })} />}
+    </fieldset>;
 }
 
 function TeamEditor({ mode, teams, team, setTeam, active, setActive, onLaunch }) {
     const [importCode, setImportCode] = useState("");
+    const [picking, setPicking] = useState(false);
     const [notice, setNotice] = useState("");
     const issues = validateSemLendasTeam(team, mode);
     const size = team.pokemon.length;
     const activeCount = Math.min(active, size);
-    const addMembers = members => {
-        setTeam(current => ({ ...current, pokemon: [...current.pokemon, ...members].slice(0, SEM_LENDAS_TEAM_LIMIT) }));
+    const addMember = member => {
+        setTeam(current => current.pokemon.length < SEM_LENDAS_TEAM_LIMIT
+            ? { ...current, pokemon: [...current.pokemon, member] } : current);
+        setPicking(false);
         setNotice("");
-        if (members.length === 1) {
-            requestAnimationFrame(() => {
-                const slot = document.getElementById(members[0].id);
-                if (slot) {
-                    slot.open = true;
-                    slot.querySelector("summary").focus({ preventScroll: true });
-                    revealInScrollArea(slot.querySelector("summary"));
-                }
-            });
-        }
+        requestAnimationFrame(() => {
+            const slot = document.getElementById(member.id);
+            if (!slot) return;
+            slot.open = true;
+            const summary = slot.querySelector("summary");
+            summary.focus({ preventScroll: true });
+            revealInScrollArea(summary);
+        });
     };
     const update = (id, patch) => setTeam(previous => ({ ...previous,
         pokemon: previous.pokemon.map(pokemon => pokemon.id === id ? { ...pokemon, ...patch } : pokemon) }));
@@ -313,21 +318,31 @@ function TeamEditor({ mode, teams, team, setTeam, active, setActive, onLaunch })
         catch { setNotice("Não foi possível gerar o código da equipe."); }
     };
     return <section className="game-panel sl-panel sl-team" aria-label="Preparação da equipe">
-        <div className="sl-section-head"><h3>Equipe <span className="sl-tally">{team.pokemon.length}/6</span></h3></div>
-        <div className="sl-team-controls">
-            <label className="sl-field"><span>Nome da equipe</span><input value={team.name} maxLength={80} onChange={event => setTeam({ ...team, name: event.target.value })} /></label>
-            {teams.length > 0 && <Choice label="Copiar uma equipe do PC" value="" empty="Escolher Box" options={teams.map(box => [box.id, box.name])} onChange={id => {
-                const source = teams.find(box => box.id === id);
-                if (source) setTeam(copySemLendasTeam(source));
-            }} />}
+        <div className="sl-section-head sl-team-heading">
+            <h3>Equipe <span className="sl-tally">{size}/6</span></h3>
+            {size < SEM_LENDAS_TEAM_LIMIT && <button className={picking || !issues.length ? "room-secondary-button" : "room-primary-button"}
+                type="button" aria-expanded={picking} onClick={() => setPicking(current => !current)}>
+                {picking ? "Fechar seleção" : "Adicionar Pokémon"}
+            </button>}
         </div>
-        <TeamRecruitment capacity={SEM_LENDAS_TEAM_LIMIT - size} mode={mode} team={team} onMembers={addMembers} onError={setNotice} />
-        <details className="sl-disclosure"><summary>Código de equipe</summary>
-            <label className="sl-field"><span>Código do MyOwnDex</span><textarea value={importCode} onChange={event => setImportCode(event.target.value)} /></label>
-            <div className="sl-controls">
-                <button type="button" className="room-secondary-button" onClick={importTeam} disabled={!importCode.trim()}>Abrir cópia</button>
-                <button type="button" className="room-secondary-button" onClick={exportTeam} disabled={Boolean(issues.length)}>Gerar código</button>
+        {picking && size < SEM_LENDAS_TEAM_LIMIT && <TeamRecruitment onMember={addMember} />}
+        <details className="sl-disclosure sl-team-options"><summary>Opções da equipe</summary>
+            <div className="sl-team-controls">
+                <label className="sl-field"><span>Nome da equipe</span><input value={team.name} maxLength={80}
+                    onChange={event => setTeam({ ...team, name: event.target.value })} /></label>
+                {teams.length > 0 && <Choice label="Copiar do PC" value="" empty="Escolher Box" options={teams.map(box => [box.id, box.name])}
+                    onChange={id => {
+                        const source = teams.find(box => box.id === id);
+                        if (source) setTeam(copySemLendasTeam(source));
+                    }} />}
             </div>
+            <details className="sl-disclosure"><summary>Código de equipe</summary>
+                <label className="sl-field"><span>Código do MyOwnDex</span><textarea value={importCode} onChange={event => setImportCode(event.target.value)} /></label>
+                <div className="sl-controls">
+                    <button type="button" className="room-secondary-button" onClick={importTeam} disabled={!importCode.trim()}>Importar</button>
+                    <button type="button" className="room-secondary-button" onClick={exportTeam} disabled={Boolean(issues.length)}>Gerar código</button>
+                </div>
+            </details>
         </details>
         {notice && <p role="status">{notice}</p>}
         <div className="sl-team-grid">{team.pokemon.map(pokemon => {
@@ -341,17 +356,13 @@ function TeamEditor({ mode, teams, team, setTeam, active, setActive, onLaunch })
                 <div className="sl-roster-fields">{entry ? <>
                     <Choice label="Habilidade" value={pokemon.ability} empty="Escolher" options={entry.abilities.map(name => [name, formatEnglishName(name)])} onChange={ability => update(pokemon.id, { ability })} />
                     <Choice label="Item segurado" value={pokemon.item} empty="Sem item" options={items} onChange={item => update(pokemon.id, { item })} />
-                    {mode === "with" && <Choice label="Tipo Tera" value={pokemon.teraType} empty="Sem ativação Tera" options={[...sortedTypes, "stellar"].map(type => [type, TYPE_NAMES[type]])} onChange={teraType => update(pokemon.id, { teraType })} />}
                     {Array.from({ length: 4 }, (_, index) => <Choice key={index} label={`Golpe ${index + 1}`} value={pokemon.moves[index] || ""} empty="Vaga livre"
                         options={moves.filter(move => !pokemon.moves.some((current, slot) => current === move && slot !== index)).map(move => [move, formatEnglishName(move)])}
                         onChange={move => { const selected = [...pokemon.moves]; selected[index] = move; update(pokemon.id, { moves: selected }); }} />)}
-                    {mode === "with" && <div className="sl-controls">
-                        {semLendasRoutes(entry, pokemon).dyna && <label><input type="checkbox" checked={pokemon.canDynamax} onChange={event => update(pokemon.id, { canDynamax: event.target.checked, canGMax: false })} /> Dynamax</label>}
-                        {pokemon.canDynamax && semLendasRoutes(entry, pokemon).gmax && <label><input type="checkbox" checked={pokemon.canGMax} onChange={event => update(pokemon.id, { canGMax: event.target.checked })} /> Gigantamax</label>}
-                    </div>}
+                    {mode === "with" && <GimmickSettings entry={entry} pokemon={pokemon} onChange={patch => update(pokemon.id, patch)} />}
                     {(pokemon.customStats || pokemon.customTypes?.length > 0) && <button type="button" className="room-secondary-button" onClick={() => update(pokemon.id, { customStats: null, customTypes: [] })}>Restaurar atributos e tipos oficiais</button>}
                 </> : <p>{found.error}.</p>}
-                <button type="button" className="room-secondary-button" onClick={() => setTeam({ ...team, pokemon: team.pokemon.filter(member => member.id !== pokemon.id) })}>Retirar da equipe</button></div>
+                <button type="button" className="sl-remove-member" onClick={() => setTeam({ ...team, pokemon: team.pokemon.filter(member => member.id !== pokemon.id) })}>Retirar da equipe</button></div>
             </details>;
         })}</div>
         {issues.length > 0 && team.pokemon.length > 0 && <ul className="sl-issues" aria-label="Pendências para inscrição">{issues.map((issue, i) => <li key={`${i}:${issue}`}>{issue}</li>)}</ul>}
@@ -406,7 +417,10 @@ export default function SemLendas({ teams, draft, setDraft, onLaunch }) {
         <div className="sl-toolbar">
             <SectionNav options={{ ...TABS, team: tab !== "team" && team.pokemon.length ? `Equipe · ${team.pokemon.length}/6` : "Equipe" }}
                 icons={TAB_ICONS} label="Campeonato Sem Lendas" value={tab} onChange={changeTab} />
-            {tab !== "rules" && <Choice label="Modalidade" value={mode} options={Object.entries(SEM_LENDAS_MODES)} onChange={setMode} />}
+            {tab !== "rules" && <div className="dex-segmented sl-mode-switch" role="group" aria-label="Modalidade">
+                {Object.entries(SEM_LENDAS_MODES).map(([id, label]) => <button key={id} type="button" aria-pressed={mode === id}
+                    onClick={() => { setMode(id); setVisibleByTier({}); }}>{label}</button>)}
+            </div>}
         </div>
         <p aria-live="polite" className="sr-only">{added}</p>
         {tab === "rules" && <Rules />}
@@ -414,13 +428,14 @@ export default function SemLendas({ teams, draft, setDraft, onLaunch }) {
             <div className="sl-filter-panel">
                 <DexSearch value={filters.search} onChange={search => setFilter({ search })} />
                 <DexGenerations value={filters.generation} onChange={generation => setFilter({ generation })} />
+                {mode === "with" && <Choice label="Gimmick" value={filters.gimmick} empty="Todas" options={Object.entries(ROUTES)}
+                    onChange={gimmick => setFilter({ gimmick })} />}
                 <details className="dex-more-filters sl-filter-more">
                     <summary>Mais filtros <small role="status">{gallery.length} {gallery.length === 1 ? "representante" : "representantes"}</small></summary>
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={combinations.map(([key]) => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
                         <Choice label="Tier" value={filters.tier} empty="Todos" options={TIERS.map(tier => [tier, tier])} onChange={tier => setFilter({ tier })} />
-                        {mode === "with" && <Choice label="Gimmick" value={filters.gimmick} empty="Todas" options={Object.entries(ROUTES)} onChange={gimmick => setFilter({ gimmick })} />}
                         {Object.keys(EMPTY_FILTERS).some(key => filters[key] !== EMPTY_FILTERS[key]) && <button className="room-secondary-button" type="button" onClick={() => jumpToGallery({})}>Limpar filtros</button>}
                     </div>
                 </details>
@@ -437,6 +452,9 @@ export default function SemLendas({ teams, draft, setDraft, onLaunch }) {
                         number={entry.dex} name={entry.name} pokemonId={entry.pokemonId} spriteKey={entry.sprite} label={`Consultar ${entry.name}`}
                         onOpen={() => setSelected({ entry })}>
                         <span className="sl-card-types">{entry.types.map(type => <Type key={type} type={type} />)}</span>
+                        {mode === "with" && entry.routes.length > 0 && <span className="sl-card-gimmicks">
+                            {[...new Set(entry.routes.map(([kind]) => SHORT_ROUTES[kind]))].join(" · ")}
+                        </span>}
                     </DexEntryCard>)}</div>
                     {visible < entries.length && <button className="dex-load-more room-secondary-button" type="button"
                         onClick={event => {

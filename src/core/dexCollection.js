@@ -1,6 +1,13 @@
+import forms from "../data/forms.json" with { type: "json" };
+import speciesMetadata from "../data/generator-species.json" with { type: "json" };
 import { extractId } from "./mechanics.js";
 import { getDexVariantRegion } from "./dexVariants.js";
 
+const knownForms = [...forms.defaults, ...forms.entries];
+const formsByName = new Map(knownForms.map(form => [form.name, form]));
+const formsById = new Map(knownForms.map(form => [form.formId, form]));
+const formsByResource = new Map(knownForms.filter(form => form.pokemonId > 1025 && form.spriteKey === String(form.pokemonId))
+    .map(form => [form.pokemonId, form]));
 const nameCollator = new Intl.Collator("pt-BR");
 // Public catalogue identities are reused across keystrokes. Weak keys release
 // replaced catalogues; comparing every source field also supports edited entries.
@@ -53,7 +60,10 @@ export const dexEntryTypes = entry => (Array.isArray(entry?.types) ? entry.types
     .map(type => typeof type === "string" ? type : type?.type?.name)
     .filter(Boolean);
 export const dexEntryGeneration = entry => {
-    const explicit = Number(entry?.generation);
+    const form = formsByName.get(entry?.formKey || entry?.pokemonName || entry?.name)
+        || formsById.get(Number(entry?.formId)) || formsByResource.get(Number(entry?.pokemonId));
+    const speciesGeneration = speciesMetadata[dexEntryNumber(entry)]?.generation;
+    const explicit = Number(form?.generation || (isVariantEntry(entry) && entry?.generation) || speciesGeneration || entry?.generation);
     if (Number.isInteger(explicit) && explicit >= 1 && explicit <= 9) return DEX_GENERATIONS.find(gen => gen.id === String(explicit));
     return debutGeneration(dexEntryNumber(entry));
 };

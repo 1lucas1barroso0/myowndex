@@ -21,7 +21,7 @@ export function buildDexCatalogue(species, formCatalogue = {}, metadata = {}) {
             pokemonId: namedDefault?.pokemonId || speciesId,
             pokemonName: namedDefault?.pokemonName || entry.name,
             isPrimarySpecies: true,
-            generation: meta.generation || namedDefault?.generation,
+            generation: namedDefault?.generation || meta.generation,
             types: meta.types || namedDefault?.types || [],
             pastTypes: meta.pastTypes || namedDefault?.pastTypes || [],
             formKey: namedDefault?.name || '',

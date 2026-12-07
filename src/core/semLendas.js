@@ -3,7 +3,6 @@ import forms from "../data/forms.json" with { type: "json" };
 import { megaFormFor, megaStoneIds, canUseZMove, zCrystalIds } from "./battleGimmicks.js";
 import { createId, normalizePokemon, normalizeTeam, STAT_KEYS } from "./team.js";
 import { selectDexSpecies } from "./dexCollection.js";
-import { randomChoice, randomInt } from "./random.js";
 import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
@@ -129,7 +128,12 @@ export function validateSemLendasTeam(input, mode) {
                 }
             }
             if (zCrystalIds.includes(item) && !routes.z) issues.push("o cristal exige um golpe compatível");
-            if (pokemon.teraType && !Object.hasOwn(data.chart, pokemon.teraType) && pokemon.teraType !== "stellar") issues.push("tipo Tera inválido");
+            if (pokemon.teraType) {
+                if (!Object.hasOwn(data.chart, pokemon.teraType) && pokemon.teraType !== "stellar") issues.push("tipo Tera inválido");
+                else if (!routes[pokemon.teraType === "stellar" ? "stellar" : "tera"]) issues.push("os golpes escolhidos não são compatíveis com a Terastalização");
+            }
+            if (pokemon.canGMax && !routes.gmax) issues.push("os golpes escolhidos não são compatíveis com Gigantamax");
+            else if (pokemon.canDynamax && !routes.dyna) issues.push("os golpes escolhidos não são compatíveis com Dynamax");
         }
         return issues.map(issue => `${name} · ${issue}.`);
     });
@@ -146,25 +150,6 @@ export function makeSemLendasPokemon(entry) {
             stats: STAT_KEYS.map((name, index) => ({ stat: { name }, base_stat: entry.stats[index] })),
             weight: entry.weight, height: entry.height,
         },
-    });
-}
-
-export function drawSemLendasTeam({ count, mode, type = "", existing = [], random }) {
-    const exclude = new Set(existing.map(pokemon => findSemLendasEntry(pokemon).entry?.id));
-    const choices = data.profiles.filter(entry => !exclude.has(entry.id) && entry.moves.length && (!type || entry.types.includes(type)));
-    const capacity = Math.max(0, SEM_LENDAS_TEAM_LIMIT - existing.length);
-    if (!Number.isInteger(count) || count < 1 || count > capacity || count > choices.length) {
-        throw new RangeError("Ajuste a quantidade ou o tipo do sorteio.");
-    }
-    return Array.from({ length: count }, () => {
-        const [entry] = choices.splice(randomInt(choices.length, random), 1);
-        const pokemon = makeSemLendasPokemon(entry);
-        const route = mode === "with" ? entry.routes.find(([kind, , moves]) => kind === "tera" && moves.length) : null;
-        const moves = route ? route[2].map(index => data.moves[index]) : semLendasMoves(entry);
-        pokemon.ability = randomChoice(entry.abilities, random) || "";
-        pokemon.moves = Array.from({ length: Math.min(4, moves.length) }, () => moves.splice(randomInt(moves.length, random), 1)[0]);
-        if (route) pokemon.teraType = randomChoice(entry.types, random);
-        return normalizePokemon(pokemon);
     });
 }
 
@@ -212,7 +197,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
             const pokemon = { id: token.pokemonId, formKey: token.formName,
                 species: { id: token.speciesId, name: entry.pokemonName, species: { url: String(entry.dex) } },
                 ability: token.ability, item: token.traitState?.item?.originalId || token.item,
-                moves: token.moves, teraType: token.teraType };
+                moves: token.moves, teraType: token.teraType, canDynamax: token.canDynamax, canGMax: token.canGMax };
             if (sortedKeys(token.semLendasRoutes) !== sortedKeys(semLendasRoutes(entry, pokemon))
                 || token.originalTypes.join("/") !== entry.types.join("/")) {
                 throw new RangeError("Os dados desta inscrição não correspondem à edição do Sem Lendas.");

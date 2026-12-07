@@ -1,39 +1,26 @@
-/* The guide illustration uses the same scene and pixel scale as the field. */
-.guide-hero-art {
-  display: flex;
-  align-items: center;
-  gap: clamp(.5rem, 2vw, 1.25rem);
-}
+/* The note is anchored to the guide companion without affecting its layout. */
 .sl-discovery { position: relative; flex: none; }
-.sl-arena {
+.sl-noctowl {
   position: relative;
-  width: clamp(8.8rem, 20vw, 12rem);
-  aspect-ratio: 3 / 2;
-  border: 1px solid var(--ui-line);
-  border-radius: .55rem;
-  background: #3e6872 url('/scenes/arena.svg') center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-}
-.sl-bench {
-  position: absolute;
-  right: 8%;
-  bottom: 17%;
-  width: 26%;
-  height: 9%;
-  border: 2px solid #412e32;
-  border-bottom-width: 3px;
-  border-radius: 2px;
-  background: linear-gradient(#aa7562 40%, #724e49 40% 65%, #986b52 65%);
-}
-.sl-paper-button {
-  position: absolute;
-  border-radius: .3rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: .4rem;
+  background: none;
   cursor: pointer;
 }
 .sl-paper-fold {
+  position: absolute;
+  left: 47%;
+  bottom: 11%;
+  width: 14px;
+  height: 10px;
   border: 1px solid #846446;
+  border-radius: 1px;
   background: repeating-linear-gradient(#fff2ce 0 2px, #c9a97a 2px 3px);
-  transform: rotate(-12deg);
+  transform: rotate(-17deg);
+  pointer-events: none;
 }
 .sl-paper {
   position: absolute;
@@ -80,7 +67,7 @@
 .sl-muted { color: var(--ui-muted); font-size: .9rem; }
 .sl-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: .65rem 1rem;
 }
@@ -285,10 +272,7 @@ html .app-root .sl-bars button.room-secondary-button {
   .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 580px) {
-  html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero:has(.sl-discovery) { flex-wrap: wrap !important; gap: .4rem !important; }
-  .guide-hero-art { margin-inline-start: auto; }
   .sl-toolbar { grid-template-columns: minmax(0, 1fr); }
-  .sl-toolbar > .sl-field { max-width: 15rem; }
   .sl-rules ol { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
   .sl-detail-inner { grid-template-columns: minmax(0, 1fr); }
   html .app-root .sl-dialog .sl-profile-identity { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: start; gap: .45rem .7rem; border-inline-end: 0; border-bottom: 1px solid var(--ui-line); }
@@ -301,7 +285,8 @@ html .app-root .sl-bars button.room-secondary-button {
   .sl-team-footer { grid-template-columns: minmax(0, 1fr); }
 }
 
-.sl-filter-panel { gap: .55rem; }
+.sl-filter-panel { display: grid; gap: .72rem; }
+.sl-filter-panel > .sl-field { max-width: 16rem; }
 .sl-filter-more .sl-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); align-items: end; }
 .sl-filter-more .sl-filters > button { justify-self: start; width: auto; }
 .sl-tier { display: grid; gap: .65rem; min-width: 0; }
@@ -333,41 +318,6 @@ html .app-root.game-edition.handheld-edition .sl-tier .sl-card .dex-entry-main::
   .sl-filter-more .sl-filters > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
 }
 
-.sl-bench { right: 6%; bottom: 15%; width: 32%; }
-.sl-paper-button {
-  right: 4%;
-  bottom: 7%;
-  display: block;
-  width: 56%;
-  height: 69%;
-  padding: 0;
-}
-.sl-paper-button .sl-paper-fold {
-  position: absolute;
-  z-index: 0;
-  right: 12%;
-  bottom: 7%;
-  width: 13px;
-  height: 8px;
-  border-radius: 1px;
-}
-.sl-paper-button[aria-expanded="true"] .sl-paper-fold {
-  right: 3%;
-  bottom: 4%;
-  width: 18px;
-  height: 12px;
-  transform: rotate(9deg);
-}
-html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero .sl-arena .sl-perch {
-  position: absolute;
-  right: 7%;
-  bottom: 6%;
-  width: clamp(3rem, 8vw, 4.15rem) !important;
-  height: clamp(3rem, 8vw, 4.15rem) !important;
-  min-width: 0 !important;
-  pointer-events: none;
-}
-html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero .sl-arena[data-note-open="true"] .sl-perch { right: 30%; }
 html .app-root .sl-paper .sl-ticket {
   display: flex;
   align-items: center;
@@ -377,10 +327,10 @@ html .app-root .sl-paper .sl-ticket {
   padding-inline: .65rem;
   min-height: 44px;
 }
-.sl-ticket .game-icon, .sl-recruitment .game-icon { flex: none; width: 1.12rem; height: 1.12rem; }
+.sl-ticket .game-icon { flex: none; width: 1.12rem; height: 1.12rem; }
 .sl-ticket > span:last-child { font-size: 1.3rem; }
 .sl-filter-panel .dex-search { margin: 0; }
-.sl-filter-panel .dex-generations { margin: 0; }
+html .app-root.game-edition.handheld-edition .sl-filter-panel .dex-generations { margin: .12rem 0 .3rem !important; }
 .sl-filter-panel .sl-filter-more .sl-filters { padding: .65rem; }
 .sl-filter-more summary small { margin-inline-start: auto; color: var(--ui-muted); }
 .sl-profile-body .sl-match-groups { display: grid; gap: .55rem; }
@@ -403,15 +353,13 @@ html .app-root .sl-paper .sl-ticket {
 .sl-combo strong { color: var(--ui-blue); font-size: .94rem; }
 .sl-combo:hover { border-color: var(--ui-blue); }
 .sl-more-combos { justify-self: start; width: auto; }
-.sl-recruitment, .sl-recruit-panel { display: grid; gap: .65rem; }
-.sl-recruitment .sl-controls button { display: inline-flex; align-items: center; gap: .4rem; }
+.sl-recruit-panel { display: grid; gap: .65rem; }
 .sl-recruit-panel {
   padding: .65rem;
   border: 1px solid var(--ui-line);
   border-radius: .5rem;
   background: var(--ui-raised);
 }
-.sl-draw { grid-template-columns: minmax(4rem, .5fr) minmax(6rem, 1fr) auto; align-items: end; }
 .sl-pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem; }
 .sl-pick {
   display: grid;
@@ -438,6 +386,30 @@ html .app-root .sl-paper .sl-ticket {
 }
 @media (max-width: 370px) {
   .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: minmax(0, 1fr); }
-  .sl-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sl-draw > button { grid-column: 1 / -1; }
 }
+
+
+html .app-root.game-edition.handheld-edition .sl-mode-switch.dex-segmented {
+  grid-template-columns: repeat(2, minmax(0, auto));
+  justify-self: start;
+  margin: 0;
+}
+.sl-mode-switch button { min-height: 44px; white-space: nowrap; }
+.sl-team-heading { min-height: 44px; }
+html .app-root .sl-team-heading > button { width: auto; }
+.sl-team-options { color: var(--ui-muted); }
+.sl-gimmick-fields {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%,10rem), 1fr));
+  gap: .6rem;
+  padding: .55rem .65rem .65rem;
+  border: 1px solid var(--ui-line);
+  border-radius: .45rem;
+}
+.sl-gimmick-fields legend { padding-inline: .3rem; font-weight: 750; }
+.sl-remove-member { grid-column: 1 / -1; justify-self: start; min-height: 44px; color: var(--ui-muted); text-decoration: underline; }
+.sl-card-gimmicks { display: block; margin-top: .4rem; color: var(--ui-muted); font-size: .78rem; line-height: 1.35; }
+.sl-mode-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .45rem; }
+html .app-root .sl-mode-resources button { display: flex; align-items: center; justify-content: space-between; gap: .4rem; text-align: left; }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyGimmick, canUseZMove, getGimmickChoices } from "../src/core/battleGimmicks.js";
 import { addTeamToSnapshot, createRoomSnapshot, normalizeRoomSnapshot, startNewRoomBattle, updateSemLendasRoomSnapshot } from "../src/core/room.js";
-import { drawSemLendasTeam, findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasMatchup, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasMatchup, validateSemLendasTeam } from "../src/core/semLendas.js";
 import { semLendasFormat } from "../src/core/semLendasFormat.js";
 import { resolveCombatAction } from "../server/authoritativeActions.js";
 
@@ -131,11 +131,35 @@ test("search follows National numbers and team creation accepts 1–6 eligible P
     assert.match(validateSemLendasTeam({ pokemon: [] }, "without")[0], /1 a 6/);
     assert.match(validateSemLendasTeam({ pokemon: Array(7).fill(solo.pokemon[0]) }, "without")[0], /1 a 6/);
     for (const mode of ["without", "with"]) {
-        const pokemon = drawSemLendasTeam({ count: 6, mode, type: "water", random: () => 0.15 });
-        assert.deepEqual(validateSemLendasTeam({ pokemon }, mode), []);
-        assert.ok(pokemon.every(entry => findSemLendasEntry(entry).entry.types.includes("water")));
-        assert.equal(new Set(pokemon.map(entry => findSemLendasEntry(entry).entry.id)).size, 6);
+        const six = team("Equipe de seis");
+        if (mode === "without") six.pokemon[1].item = "";
+        assert.deepEqual(validateSemLendasTeam(six, mode), []);
     }
     const [, attackRecord] = semLendasData.records.find(([name]) => name === "Ataque Especial");
     assert.deepEqual(attackRecord[0][0], ["Chandelure", "Vikavolt", "Cursola"]);
+});
+
+
+test("main and competitive Dex classify forms by debut, independently of National number", () => {
+    for (const [number, base, variant, baseGen, formGen] of [
+        ["0026", "raichu", "raichualola", "1", "7"],
+        ["0194", "wooper", "wooperpaldea", "2", "9"],
+        ["0571", "zoroark", "zoroarkhisui", "5", "8"],
+        ["0901", "ursaluna", "ursalunabloodmoon", "8", "9"],
+    ]) {
+        assert.deepEqual(searchSemLendas(number, baseGen).map(entry => entry.id), [base]);
+        assert.deepEqual(searchSemLendas(number, formGen).map(entry => entry.id), [variant]);
+    }
+    assert.ok(searchSemLendas("Floette", "6").some(entry => entry.id === "floetteeternal"));
+    assert.equal(searchSemLendas("Ursaluna", "1").length, 0);
+});
+
+test("a gimmick configuration must have a legal route for the chosen moves", () => {
+    const unown = team("sem rota");
+    unown.pokemon[0] = pokemon("unown", "hidden-power", { canDynamax: true, teraType: "psychic" });
+    const errors = validateSemLendasTeam(unown, "with");
+    assert.ok(errors.some(error => /Dynamax/.test(error)));
+    assert.ok(errors.some(error => /Terastalização/.test(error)));
+    unown.pokemon[1].item = "";
+    assert.deepEqual(validateSemLendasTeam(unown, "without"), []);
 });

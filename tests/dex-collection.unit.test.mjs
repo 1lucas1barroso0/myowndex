@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { DEX_GENERATIONS, debutGeneration, dexEntryRegion, normalizeDexSearch, parseDexRange, selectDexSpecies, urlForView, viewFromUrl } from "../src/core/dexCollection.js";
+import { DEX_GENERATIONS, debutGeneration, dexEntryGeneration, dexEntryRegion, normalizeDexSearch, parseDexRange, selectDexSpecies, urlForView, viewFromUrl } from "../src/core/dexCollection.js";
 const species = [[25, "pikachu"], [122, "mr-mime"], [29, "nidoran-f"], [83, "farfetchd"], [1, "bulbasaur"]].map(([id, name]) => ({ name, url: `https://pokeapi.co/api/v2/pokemon-species/${id}/` }));
 
 test("generation filters respect every National Dex debut boundary, including Hisui and Pecharunt", () => {
@@ -175,4 +175,13 @@ test("repeated searches keep aliases and invalidate cached names when an entry c
     assert.equal(selectDexSpecies(source, { query: "etoile" }).length, 1);
     entry.formKey = "new-identity";
     assert.equal(selectDexSpecies(source, { query: "identity" }).length, 1);
+});
+
+
+test("debut uses a catalogued form rather than its National Dex number or stale generation", () => {
+  assert.equal(dexEntryGeneration({ speciesId: 571, formKey: "zoroark-hisui", generation: 5 }).label, "VIII");
+  assert.equal(dexEntryGeneration({ speciesId: 901, pokemonId: 10272 }).label, "IX");
+  assert.equal(dexEntryGeneration({ speciesId: 128, formId: 10419 }).label, "IX");
+  assert.equal(dexEntryGeneration({ speciesId: 670, formKey: "floette-eternal", generation: 9 }).label, "VI");
+  assert.equal(dexEntryGeneration({ speciesId: 808, isPrimarySpecies: true, generation: 8 }).label, "VII");
 });

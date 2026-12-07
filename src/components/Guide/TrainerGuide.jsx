@@ -105,14 +105,11 @@ function ArenaNote({ onOpen }) {
         setSide("");
         trigger.current?.focus();
     }}>
-        <div className="sl-arena" data-note-open={Boolean(side)}>
-            <div className="sl-bench" aria-hidden="true" />
-            <button ref={trigger} className="sl-paper-button" type="button" aria-label="Observar Noctowl na arena"
-                aria-expanded={Boolean(side)} aria-controls={noteId} onClick={() => setSide(current => current ? "" : "front")}>
-                <span className="sl-paper-fold" aria-hidden="true" />
-                <PokemonCompanion place="guide" className="sl-perch" eager />
-            </button>
-        </div>
+        <button ref={trigger} className="sl-noctowl" type="button" aria-label="Observar Noctowl"
+            aria-expanded={Boolean(side)} aria-controls={noteId} onClick={() => setSide(current => current ? "" : "front")}>
+            <PokemonCompanion place="guide" eager />
+            {!side && <span className="sl-paper-fold" aria-hidden="true" />}
+        </button>
         <div id={noteId} className="sl-paper" hidden={!side}>
             {side === "front" && <>
                 <ul aria-label="Inscrições na súmula"><li>Palafin</li><li>Gengar</li><li><s>Dragonite</s></li></ul>
@@ -160,9 +157,7 @@ export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
         <div className="trainer-guide animate-fade-in">
             <header className="guide-hero">
                 <h2>Guia do Treinador</h2>
-                <div className="guide-hero-art">
-                    {onOpenSemLendas ? <ArenaNote onOpen={onOpenSemLendas} /> : <PokemonCompanion place="guide" eager />}
-                </div>
+                {onOpenSemLendas ? <ArenaNote onOpen={onOpenSemLendas} /> : <PokemonCompanion place="guide" eager />}
             </header>
 
             <div className="guide-layout">

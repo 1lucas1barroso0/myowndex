@@ -1,4 +1,18 @@
-import { formatName, getLatestVersionGroup } from "./mechanics.js";
+import { fetchCached, formatName, getLatestVersionGroup } from "./mechanics.js";
+import { getFormLearnsetFallback } from "./formEvolution.js";
+
+export async function loadPokemonFormLearnset(activeForm, baseInfo, options, fetcher = fetchCached) {
+    const data = await fetcher(activeForm.url, options);
+    if (!data) return null;
+    const moves = data.moves || [];
+    if (moves.length || !baseInfo) return { ...data, moves };
+    const defaultName = baseInfo.varieties?.find(variety => variety.is_default)?.pokemon?.name;
+    const fallbackName = getFormLearnsetFallback(activeForm, defaultName);
+    const fallbackUrl = baseInfo.varieties?.find(variety => variety.pokemon?.name === fallbackName)?.pokemon?.url;
+    if (!fallbackUrl || fallbackUrl === activeForm.url) return { ...data, moves };
+    const fallback = await fetcher(fallbackUrl);
+    return { ...data, moves: fallback?.moves || moves };
+}
 
 /** A PokéAPI uses level 0 for a move learnt upon evolution.
  * Never turn it into level 1, which is a distinct learnset entry. */

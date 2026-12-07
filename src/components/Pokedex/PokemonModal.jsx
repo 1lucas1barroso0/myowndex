@@ -9,7 +9,8 @@ import { getLearnsetGames, resolveLearnsetGame } from '../../core/referenceGames
 import pokedexEntries from '../../data/pokedex-entries.json';
 import { fetchCached, extractId, calculateDefenses, TYPE_COLORS, TYPE_TEXT_COLORS, convertToTTRPG, STAT_MAP, filterMovesByLatestVersion, VERSION_LABELS, formatName, formatType } from '../../core/mechanics.js';
 import { formatCount } from '../../core/copy.js';
-import { getEvolutionRecordTarget, getFormLearnsetFallback, resolveFormEvolutionPaths } from '../../core/formEvolution.js';
+import { getEvolutionRecordTarget, resolveFormEvolutionPaths } from '../../core/formEvolution.js';
+import { loadPokemonFormLearnset } from '../../core/moveLearnMethods.js';
 import { applyRecordAppearance, getPokemonRecordForms } from '../../core/pokemonRecordForms.js';
 import AbilityCard from './AbilityCard.jsx';
 import MoveAccordion from './MoveAccordion.jsx';
@@ -151,24 +152,13 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
             setLearnsetVersion('auto');
             setRecordVersion('auto');
             setLoadError("");
-            fetchCached(activeForm.url, { forceRefresh: retryAttempt > 0 }).then(async data => {
+            loadPokemonFormLearnset(activeForm, baseInfo, { forceRefresh: retryAttempt > 0 }).then(data => {
                 if (!mounted) return;
                 if (!data) {
                     setLoadError("A Pokédex não conseguiu abrir esta forma agora. Tente novamente em instantes.");
                     return;
                 }
-                let moves = data.moves || [];
-                if (!moves.length && baseInfo) {
-                    const defaultName = baseInfo.varieties?.find(v => v.is_default)?.pokemon?.name;
-                    const fallbackName = getFormLearnsetFallback({ name: activeForm.name }, defaultName);
-                    const fallbackUrl = baseInfo.varieties?.find(v => v.pokemon?.name === fallbackName)?.pokemon?.url;
-                    if (fallbackUrl && fallbackUrl !== activeForm.url) {
-                        const bData = await fetchCached(fallbackUrl);
-                        if (bData?.moves) moves = bData.moves;
-                    }
-                }
-                
-                if (mounted) setFormData({ ...data, moves });
+                setFormData(data);
             }).catch(() => mounted && setLoadError("A Pokédex não conseguiu abrir esta forma agora. Tente novamente em instantes."));
         }
         return () => mounted = false;

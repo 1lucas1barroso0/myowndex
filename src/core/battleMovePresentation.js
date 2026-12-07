@@ -57,6 +57,7 @@ const canonicalSpecies=token=>{
  return species.startsWith("urshifu")?String(base.formName||species).replace(/-gmax$/,""):species.startsWith("toxtricity")?"toxtricity":species;
 };
 const safeType=move=>String(move?.type?.name||"").toLowerCase();
+export const getGigantamaxSignature = token => signatures[canonicalSpecies(token)];
 const isDamage=move=>["physical","special"].includes(move?.damage_class?.name);
 export const battleMovePresentation=(token,move,{useZMove=false}={})=>{
  if(!token||!move?.name)return null;
@@ -71,7 +72,7 @@ export const battleMovePresentation=(token,move,{useZMove=false}={})=>{
  if(["dyna","gmax"].includes(active)){
    if(!isDamage(move))return {kind:"max-guard",label:"Max Guard",type:"normal",power:0,source:move.name,secondary:"guard",
       note:"Proteção Max durante esta rodada"};
-   const species=canonicalSpecies(token),signature=active==="gmax"?signatures[species]:null;
+   const signature=active==="gmax"?getGigantamaxSignature(token):null;
    const unique=signature?.[0]===type?signature:null;
    const label=unique?.[1]||typeMoves[type]?.[0];
    if(!label)return null;

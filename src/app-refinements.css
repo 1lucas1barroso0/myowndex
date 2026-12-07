@@ -288,15 +288,15 @@ html .app-root.game-edition.handheld-edition .friendship-help > summary { min-he
   html :is(.generator-dialog,.account-dialog) :focus-visible { outline-color:Highlight !important; }
 }
 
-/* Catalog choices share the same touch and keyboard states in both team editors. */
-html :is(.pokemon-editor,.sl-item-input) .catalog-input { min-width:0; width:100%; }
-html :is(.pokemon-editor,.sl-item-input) .catalog-input > input { width:100%; }
-html :is(.pokemon-editor,.sl-item-input) .catalog-input-options { display:grid; gap:.35rem; margin-top:.4rem; }
-html :is(.pokemon-editor,.sl-item-input) .catalog-input-options > button {
+/* Catalog choices retain the team editor touch and keyboard states. */
+html .pokemon-editor .catalog-input { min-width:0; width:100%; }
+html .pokemon-editor .catalog-input > input { width:100%; }
+html .pokemon-editor .catalog-input-options { display:grid; gap:.35rem; margin-top:.4rem; }
+html .pokemon-editor .catalog-input-options > button {
   min-width:0; min-height:44px; padding:.55rem .7rem; text-align:left; overflow-wrap:anywhere;
   border:1px solid var(--ui-line); border-radius:.65rem; background:var(--ui-panel); color:var(--ui-blue); font-weight:700;
 }
-html :is(.pokemon-editor,.sl-item-input) .catalog-input-options > button:is(:hover,[aria-selected="true"]) { background:var(--ui-selected); border-color:var(--ui-blue); }
+html .pokemon-editor .catalog-input-options > button:is(:hover,[aria-selected="true"]) { background:var(--ui-selected); border-color:var(--ui-blue); }
 
 /* Installation help uses the same compact, bounded dialog in both launchers. */
 html dialog.app-help-dialog {

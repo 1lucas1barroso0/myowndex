@@ -32,7 +32,7 @@ export const formatEnglishName = value => {
     if (ENGLISH_NAMES[slug]) return ENGLISH_NAMES[slug];
     const regional = slug.match(/^(.+)-(alola|galar|hisui|paldea)$/);
     if (regional) return `${({ alola: "Alolan", galar: "Galarian", hisui: "Hisuian", paldea: "Paldean" })[regional[2]]} ${formatEnglishName(regional[1])}`;
-    const mega = slug.match(/^(.+)-mega(?:-([xy]))?$/);
+    const mega = slug.match(/^(.+)-mega(?:-([xyz]))?$/);
     if (mega) return `Mega ${formatEnglishName(mega[1])}${mega[2] ? ` ${mega[2].toUpperCase()}` : ""}`;
     const form = slug.match(/^(.+)-(primal|gmax)$/);
     if (form) return `${form[2] === "primal" ? "Primal" : "Gigantamax"} ${formatEnglishName(form[1])}`;

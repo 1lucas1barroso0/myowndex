@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyGimmick, canUseZMove, getGimmickChoices } from "../src/core/battleGimmicks.js";
 import { addTeamToSnapshot, createRoomSnapshot, normalizeRoomSnapshot, startNewRoomBattle, updateSemLendasRoomSnapshot } from "../src/core/room.js";
-import { findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasItems, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { findSemLendasEntry, makeSemLendasPokemon, prepareSemLendasPartner, searchSemLendas, semLendasBattleForms, semLendasData, semLendasEntry, semLendasItems, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { getPokemonSpriteSources } from "../src/core/pokemonSpriteSources.js";
+import { createDexPartner } from "../src/core/team.js";
+import { applyRecordAppearance } from "../src/core/pokemonRecordForms.js";
 import { semLendasFormat } from "../src/core/semLendasFormat.js";
 import { resolveCombatAction } from "../server/authoritativeActions.js";
 
@@ -194,4 +197,55 @@ test("team inscription uses verified held items beyond the former shortlist", ()
     assert.deepEqual(validateSemLendasTeam({ pokemon: [member] }, "without"), []);
     member.item = "black-sludge";
     assert.match(validateSemLendasTeam({ pokemon: [member] }, "without")[0], /troque o item/);
+});
+
+test("creating a Box from Sem Lendas uses the Pokédex partner defaults and retains the exact form", async () => {
+    const entry = semLendasEntry("raichualola");
+    const pokemon = {
+        ...makeSemLendasPokemon(entry).species,
+        abilities: [{ ability: { name: "surge-surfer" }, slot: 1 }],
+        moves: [{ move: { name: "thunder-shock" }, version_group_details: [
+            { level_learned_at: 1, move_learn_method: { name: "level-up" }, version_group: { name: "scarlet-violet" } },
+        ] }],
+    };
+    const appearance = { id: entry.formId, pokemon: { name: entry.pokemonName }, sprites: { front_default: "/raichu-alola.png" } };
+    const fetcher = async url => {
+        if (url.endsWith(`pokemon/${entry.pokemonId}/`)) return pokemon;
+        if (url.endsWith(`pokemon-form/${entry.formId}/`)) return appearance;
+        if (url.endsWith(`pokemon-species/${entry.dex}/`)) return { gender_rate: 8 };
+        return null;
+    };
+    const actual = await prepareSemLendasPartner(entry, "alola", fetcher);
+    assert.deepEqual(actual, createDexPartner(applyRecordAppearance(pokemon, appearance), {
+        id: "alola", genderRate: 8, formKey: entry.form, formId: entry.formId,
+    }));
+    assert.equal(actual.level, 5);
+    assert.equal(actual.moves[0], "thunder-shock");
+    assert.equal(actual.gender, "F");
+    assert.equal(actual.formKey, "raichu-alola");
+    await assert.rejects(prepareSemLendasPartner(entry, "alola", async () => null), /preparar/);
+});
+
+test("battle galleries resolve each eligible transformation with its own 2D sprite and attributes", () => {
+    const charizard = semLendasBattleForms(semLendasEntry("charizard"));
+    assert.deepEqual(charizard.map(form => form.name), ["Mega Charizard X", "Mega Charizard Y", "Gigantamax Charizard"]);
+    assert.deepEqual(charizard.map(form => form.generation), [6, 6, 8]);
+    assert.deepEqual(charizard[0].types, ["fire", "dragon"]);
+    assert.deepEqual(charizard[1].types, ["fire", "flying"]);
+    assert.deepEqual(semLendasBattleForms(semLendasEntry("absol")).map(form => form.name), ["Mega Absol", "Mega Absol Z"]);
+    for (const entry of semLendasData.profiles) {
+        const forms = semLendasBattleForms(entry);
+        for (const [kind] of entry.routes) {
+            if (["mega", "mega-z", "gmax"].includes(kind)) {
+                assert.ok(forms.some(form => kind === "gmax" ? form.gimmick === "gmax"
+                    : form.gimmick === "mega" && form.form.endsWith("-mega-z") === (kind === "mega-z")), entry.name);
+            }
+        }
+        for (const form of forms) {
+            assert.notEqual(form.pokemonId, entry.pokemonId);
+            assert.equal(form.stats.length, 6);
+            assert.ok(form.abilities.length && form.types.length && form.moves.length, form.name);
+            assert.ok(getPokemonSpriteSources({ pokemonId: form.pokemonId, spriteKey: form.sprite }).static.length, form.name);
+        }
+    }
 });

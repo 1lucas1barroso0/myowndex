@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import defaultdict
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -140,4 +141,43 @@ for card, (category, move_type, *_) in audit["cards"].items():
 
 with (ROOT / "src/data/sem-lendas-references.json").open("w", encoding="utf-8") as out:
     json.dump({"recordForms": record_forms, "moveClasses": move_classes}, out, ensure_ascii=False, separators=(",", ":"))
+
+def reference_csv(name):
+    if local_pokemon:
+        content = local_pokemon[0].with_name(name).read_bytes()
+    else:
+        with urlopen(pokemon_url.rsplit("/", 1)[0] + "/" + name, timeout=30) as response:
+            content = response.read()
+    return csv.DictReader(io.StringIO(content.decode()))
+
+type_names = "normal fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark fairy".split()
+special_ids = {profile["dex"] for profile in profiles if any(route[0] in ("mega", "mega-z", "gmax") for route in profile["routes"])}
+transformations = {}
+for resource, row in physical.items():
+    slug = row["identifier"]
+    dex = int(row["species_id"])
+    if dex in special_ids and re.search(r"-(?:gmax|mega(?:-[xyz])?)$", slug):
+        transformations[resource] = {
+            "form": slug, "pokemonId": resource, "generation": 8 if slug.endswith("-gmax") else 6 if resource < 10278 else 9,
+            "weight": 0 if slug.endswith("-gmax") else int(row["weight"] or 0),
+        }
+
+stats, types, abilities = defaultdict(dict), defaultdict(dict), defaultdict(dict)
+ability_names = {int(row["id"]): row["identifier"] for row in reference_csv("abilities.csv")}
+for filename, field, values, parse in [
+    ("pokemon_stats.csv", "stat_id", stats, lambda row: int(row["base_stat"])),
+    ("pokemon_types.csv", "slot", types, lambda row: type_names[int(row["type_id"]) - 1]),
+    ("pokemon_abilities.csv", "slot", abilities, lambda row: ability_names[int(row["ability_id"])]),
+]:
+    for row in reference_csv(filename):
+        resource = int(row["pokemon_id"])
+        if resource in transformations:
+            values[resource][int(row[field])] = parse(row)
+
+for resource, row in transformations.items():
+    for field, catalogue in [("stats", stats), ("types", types), ("abilities", abilities)]:
+        row[field] = [value for _, value in sorted(catalogue[resource].items())]
+
+with (ROOT / "src/data/sem-lendas-battle-forms.json").open("w", encoding="utf-8") as out:
+    json.dump({row["form"]: row for row in transformations.values()}, out, ensure_ascii=False, separators=(",", ":"))
     out.write("\n")

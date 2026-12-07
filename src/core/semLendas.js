@@ -2,8 +2,15 @@ import data from "../data/sem-lendas.json" with { type: "json" };
 import forms from "../data/forms.json" with { type: "json" };
 import references from "../data/sem-lendas-references.json" with { type: "json" };
 import heldItems from "../data/sem-lendas-held-items.json" with { type: "json" };
-import { megaFormFor, megaStoneIds, canUseZMove, zCrystalIds } from "./battleGimmicks.js";
-import { createId, normalizePokemon, normalizeTeam, STAT_KEYS } from "./team.js";
+import battleForms from "../data/sem-lendas-battle-forms.json" with { type: "json" };
+import { gmaxFormFor, getZAMegaFormData, megaFormFor, megaStoneIds, canUseZMove, zCrystalIds } from "./battleGimmicks.js";
+import { getChampionsFormAbility } from "./championsPatch.js";
+import { getGigantamaxSignature } from "./battleMovePresentation.js";
+import { createDexPartner, createId, normalizePokemon, normalizeTeam, STAT_KEYS } from "./team.js";
+import { fetchCached } from "./mechanics.js";
+import { formatEnglishName } from "./names.js";
+import { loadPokemonFormLearnset } from "./moveLearnMethods.js";
+import { applyRecordAppearance } from "./pokemonRecordForms.js";
 import { selectDexSpecies } from "./dexCollection.js";
 import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 
@@ -80,6 +87,39 @@ const itemToken = (entry, pokemon) => ({
     currentHp: 1, moves: clean(pokemon?.moves).map(name => name === "vise-grip" ? "vice-grip" : name),
 });
 const supports = (entry, kinds) => entry.routes.some(([kind]) => kinds.includes(kind));
+
+export function semLendasBattleForms(entry) {
+    const token = itemToken(entry);
+    const available = new Map();
+    for (const stone of megaStoneIds) {
+        const form = megaFormFor({ ...token, item: stone });
+        if (!form) continue;
+        const kind = form.endsWith("-mega-z") ? "mega-z" : "mega";
+        const route = entry.routes.find(([id]) => id === kind);
+        if (route) available.set(form, route);
+    }
+    const gigantamax = entry.routes.find(([id]) => id === "gmax");
+    if (gigantamax) available.set(gmaxFormFor(token), gigantamax);
+
+    return [...available].flatMap(([key, [kind, version, moves]]) => {
+        const data = battleForms[key];
+        if (!data) return [];
+        const gigantamax = kind === "gmax";
+        const current = !gigantamax && getZAMegaFormData(key);
+        const championsAbility = version === 32 && getChampionsFormAbility(key);
+        const abilities = championsAbility ? [championsAbility] : current?.abilities?.length
+            ? current.abilities.map(({ ability }) => ability.name) : data.abilities;
+        return [{
+            ...data, version, moves, dex: entry.dex, sprite: String(data.pokemonId),
+            name: formatEnglishName(key), gimmick: gigantamax ? "gmax" : "mega",
+            types: gigantamax ? entry.types : data.types,
+            stats: gigantamax ? entry.stats : data.stats,
+            abilities: gigantamax ? entry.abilities : abilities,
+            ...(gigantamax ? { signature: getGigantamaxSignature(token) } : {}),
+        }];
+    });
+}
+
 export function semLendasItems(entry, mode) {
     const regular = heldItems.versions[entry.version] || [];
     if (mode !== "with") return regular;
@@ -171,6 +211,23 @@ export function makeSemLendasPokemon(entry) {
             stats: STAT_KEYS.map((name, index) => ({ stat: { name }, base_stat: entry.stats[index] })),
             weight: entry.weight, height: entry.height,
         },
+    });
+}
+
+export async function prepareSemLendasPartner(entry, id, fetcher = fetchCached) {
+    const api = "https://pokeapi.co/api/v2/";
+    const [species, appearance] = await Promise.all([
+        fetcher(`${api}pokemon-species/${entry.dex}/`),
+        entry.formId ? fetcher(`${api}pokemon-form/${entry.formId}/`) : null,
+    ]);
+    const data = await loadPokemonFormLearnset({
+        name: entry.pokemonName, url: `${api}pokemon/${entry.pokemonId}/`,
+    }, species, undefined, fetcher);
+    if (data?.id !== entry.pokemonId || (entry.formId && appearance?.id !== entry.formId) || !species) {
+        throw new Error(`Não consegui preparar ${entry.name}. Tente criar a Box novamente.`);
+    }
+    return createDexPartner(applyRecordAppearance(data, appearance), {
+        id, genderRate: species.gender_rate, formKey: entry.form, formId: entry.formId,
     });
 }
 

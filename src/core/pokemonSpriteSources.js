@@ -3,7 +3,13 @@ import animatedSprites from "../data/animated-sprites.json" with { type: "json" 
 import nativeSpriteCatalogue from "../data/native-sprites.json" with { type: "json" };
 import { finiteNumberOrNull } from "./math.js";
 
-const nativeSprites={...nativeSpriteCatalogue,local:{...nativeSpriteCatalogue.local,...spriteCorrections.local},sourceKinds:{...nativeSpriteCatalogue.sourceKinds,...spriteCorrections.sourceKinds}};
+const mergedLocal = Object.fromEntries(Object.entries(spriteCorrections.local)
+    .map(([key, views]) => [key, { ...nativeSpriteCatalogue.local[key], ...views }]));
+const nativeSprites = {
+    ...nativeSpriteCatalogue, local: { ...nativeSpriteCatalogue.local, ...mergedLocal },
+    sourceKinds: { ...nativeSpriteCatalogue.sourceKinds, ...spriteCorrections.sourceKinds },
+    sourceCredits: { ...nativeSpriteCatalogue.sourceCredits, ...spriteCorrections.sourceCredits },
+};
 const quarantinedBwKeys=new Set(spriteCorrections.quarantinedBwKeys);
 const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites";
 const PINNED = `${SPRITES}/${animatedSprites.commit}/sprites/pokemon/`;

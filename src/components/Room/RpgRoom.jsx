@@ -172,7 +172,7 @@ function Lobby({ defaultInvite, savedSession, accountRooms = [], busy, error, on
             <section className="room-lobby-hero adventure-intro">
                 <div>
                     <h2>{competition ? "Sala · Sem Lendas" : "Aventuras"}</h2>
-                    {competition ? <p>{SEM_LENDAS_MODES[competition.mode]} · {competition.team.name}. Escolha como abrir a partida.</p> : <p>Conte suas ideias, explore com seus Pokémon e decida o próximo passo.</p>}
+                    {competition ? <p>{SEM_LENDAS_MODES[competition.mode]}. Use uma Box do PC para levar sua equipe à Sala.</p> : <p>Conte suas ideias, explore com seus Pokémon e decida o próximo passo.</p>}
                     {competition && <button type="button" className="room-secondary-button" onClick={onCancelCompetition}>Voltar ao Sem Lendas</button>}
                 </div>
                 <PokemonCompanion place="adventure" eager />
@@ -568,14 +568,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     const buildInitialSnapshot = title => {
         const initial = createRoomSnapshot(title);
         if (!competition) return initial;
-        const roster = competition.team;
-        const setup = { ...initial, phase: "intervalo", scenario: "arena", semLendas: semLendasFormat(competition.mode), semLendasUsed: [] };
-        const result = addTeamToSnapshot(setup, roster, "ally", "", {
-            activePokemonIds: competition.activeIds,
-            benchRemaining: true,
-        });
-        if (result.reason) throw new RangeError(result.reason);
-        return result.room;
+        return { ...initial, phase: "intervalo", scenario: "arena", semLendas: semLendasFormat(competition.mode), semLendasUsed: [] };
     };
 
     const create = async input => {

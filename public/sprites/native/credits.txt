@@ -36,3 +36,7 @@ Licença: Creative Commons Atribuição-NãoComercial 4.0 (CC BY-NC 4.0).
 Créditos, contatos dos artistas e detalhes da conversão: /sprites/native/credits-pmd.txt
 Política de uso original: /sprites/native/policy-pmd.md
 Proveniência e verificação dos arquivos: /sprites/native/provenance-pmd.json
+Corviknight Gigantamax
+Arte 2D frontal, comum e Shiny, da coleção de sprites de Pokémon Showdown:
+https://play.pokemonshowdown.com/sprites/gen5/corviknight-gmax.png
+https://play.pokemonshowdown.com/sprites/gen5-shiny/corviknight-gmax.png

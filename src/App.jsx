@@ -6,12 +6,9 @@ import bundledSpecies from "./data/species.json";
 import fixedFormCatalogue from "./data/forms.json";
 import packageJson from "../package.json";
 import speciesMetadata from "./data/generator-species.json";
-import { integerInRange } from "./core/math.js";
-import { getNaturalLevelUpLearnset } from "./core/moveLearnMethods.js";
 import { dedupeByNameLatest, fetchCached, formatName } from "./core/mechanics.js";
-import { compactSpecies, createTeam, hydrateTeam, loadTeamsDurable, mergeHydratedTeams, normalizePokemon, saveTeamsDurable, touchTeam } from "./core/team.js";
+import { compactSpecies, createDexPartner, createTeam, hydrateTeam, loadTeamsDurable, mergeHydratedTeams, normalizePokemon, saveTeamsDurable, touchTeam } from "./core/team.js";
 import { EXPERIENCE_MODES } from "./core/rpgRules.js";
-import { randomChance } from "./core/random.js";
 import { readDurableStorage, writeStorage } from "./core/storage.js";
 import { createScheduledSave } from "./core/scheduledSave.js";
 import { rebaseLiveAccountDocument } from "./core/accountDocument.js";
@@ -586,31 +583,8 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
     }, []);
 
     const integrateTeam = useCallback((formData, genderRate, formIdentity = null) => {
-        const resolvedRate = integerInRange(genderRate, -1, 8, -1);
         const targetTeam = teams.find(team => team.id === activeTeamId) || teams[0] || null;
-        // Use the same species, game, method and level policy as the generator.
-        // A newer training-only repertoire must not erase natural moves in auto.
-        const learnset = getNaturalLevelUpLearnset(formData, targetTeam?.versionGroup || "auto", 5);
-        const initialMoves = learnset.moves.map(move => move.name);
-        let gender = "N";
-        if (resolvedRate === 0) gender = "M";
-        else if (resolvedRate === 8) gender = "F";
-        else if (resolvedRate > 0) gender = randomChance(resolvedRate, 8) ? "F" : "M";
-
-        const partner = normalizePokemon({
-            species: { ...formData, gender_rate: resolvedRate },
-            level: 5,
-            friendship: 70,
-            ability: formData.abilities?.[0]?.ability?.name || "",
-            teraType: formData.types?.[0]?.type?.name || "",
-            nature: "hardy",
-            moves: initialMoves,
-            gender,
-            genderRate: resolvedRate,
-            genderLocked: false,
-            formKey: formIdentity?.formKey || "",
-            formId: formIdentity?.formId || null
-        });
+        const partner = createDexPartner(formData, { ...formIdentity, genderRate, versionGroup: targetTeam?.versionGroup });
 
         let targetId = activeTeamId;
         if (!teams.length) {
@@ -654,7 +628,7 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
         onSearchClick: handleOpenPokedex
     }), [teams, env, activeTeamId, isTTRPG, isHackmon, experienceMode, envLoading, envError, handleOpenPokedex]);
 
-    const commitGeneratedTeams = useCallback(async (next, teamId) => {
+    const commitBoxes = useCallback(async (next, teamId) => {
         teamsRef.current = next;
         setTeams(next);
         setActiveTeamId(teamId);
@@ -667,16 +641,22 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
         const target = current.find(team => team.id === teamId);
         if (!target || (target.pokemon.length >= 6 && !target.pokemon.some(partner => partner.id === pokemon.id))) return false;
         const next = current.map(team => team.id !== teamId || team.pokemon.some(partner => partner.id === pokemon.id) ? team : touchTeam({ ...team, pokemon: [...team.pokemon, normalizePokemon(pokemon)] }));
-        return commitGeneratedTeams(next, teamId);
-    }, [commitGeneratedTeams]);
-    const addGeneratedBox = useCallback(async ({ name, versionGroup, pokemon }) => {
+        return commitBoxes(next, teamId);
+    }, [commitBoxes]);
+    const addBoxToPc = useCallback(async ({ name, versionGroup = "auto", pokemon }) => {
         if (!Array.isArray(pokemon) || !pokemon.length || pokemon.length > 6) return false;
         const current = teamsRef.current;
         const existing = current.find(team => pokemon.every(partner => team.pokemon.some(saved => saved.id === partner.id)));
-        if (existing) return commitGeneratedTeams(current, existing.id);
+        if (existing) return commitBoxes(current, existing.id);
         const box = touchTeam({ ...createTeam(name), versionGroup, pokemon: pokemon.map(normalizePokemon) });
-        return commitGeneratedTeams([...current, box], box.id);
-    }, [commitGeneratedTeams]);
+        return commitBoxes([...current, box], box.id);
+    }, [commitBoxes]);
+    const createSemLendasBox = useCallback(async box => {
+        if (!await addBoxToPc(box)) return false;
+        setNotice({ tone: "blue", text: `${box.name} foi criada no PC do Bill.` });
+        setView("teambuilder");
+        return true;
+    }, [addBoxToPc, setView]);
 
     if (!teamsBooted || !modeBooted) return <OpeningScreen />;
 
@@ -771,8 +751,8 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                                 )}
                             </>
                     ) : view === "teambuilder" ? <Teambuilder envProps={teamBuilderProps} /> : <><div hidden={showSemLendas}><TrainerGuide experienceMode={experienceMode} onOpenSemLendas={() => setShowSemLendas(true)} /></div>
-                        {showSemLendas && <SemLendas teams={teams} draft={semLendasDraft} setDraft={setSemLendasDraft}
-                            onLaunch={setup => { setCompetition(setup); setView("room"); }} />}</>}
+                        {showSemLendas && <SemLendas draft={semLendasDraft} setDraft={setSemLendasDraft} onCreateBox={createSemLendasBox}
+                            onLaunch={mode => { setCompetition({ mode }); setView("room"); }} />}</>}
                 </div>
             </main>
             <footer className="device-footer"><span className="game-release">MyOwnDex <b>{APP_VERSION}</b></span><details className="game-credits" onKeyDown={event => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus({ preventScroll: true }); } }}><summary>Créditos</summary><div className="game-credits-content"><p>Projeto de fãs · <a href="https://pokeapi.co/about" target="_blank" rel="noreferrer">PokéAPI</a> · <a href="/sprites/native/credits.txt" target="_blank" rel="noreferrer">Arte dos Pokémon</a></p><p>Marca: <a href="https://commons.wikimedia.org/wiki/File:Toicon-icon-fandom-identify.svg" target="_blank" rel="noreferrer">Carol Liao / toicon</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Cores, contornos, enquadramento e luzes adaptados.</p></div></details></footer>
@@ -789,7 +769,7 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                 onAddToTeam={integrateTeam}
             />}
             {diceOpen && <LocalDiceDialog open onClose={() => setDiceOpen(false)} context={diceRoomContext ? "aventura" : "central"} teams={teams} setTeams={setTeams} experienceMode={experienceMode} {...(diceRoomContext || {})} />}
-            {generatorOpen && <GeneratorModal onClose={() => setGeneratorOpen(false)} teams={teams} experienceMode={experienceMode} onAddPokemon={addGeneratedPokemon} onAddBox={addGeneratedBox} />}
+            {generatorOpen && <GeneratorModal onClose={() => setGeneratorOpen(false)} teams={teams} experienceMode={experienceMode} onAddPokemon={addGeneratedPokemon} onAddBox={addBoxToPc} />}
         </div>
     );
 }

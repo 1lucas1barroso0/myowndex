@@ -48,7 +48,7 @@ const GMAX_SPECIES = new Set([
 export const gmaxEligible = token => GMAX_SPECIES.has(baseSpecies(token).split("-")[0])
  && !/-(?:alola|galar|hisui|paldea)(?:-|$)/.test(baseSpecies(token));
 const formIdentity = token => slug(token?.gimmickState?.base?.formName || token?.formName || token?.speciesName);
-const gmaxFormFor = token => {
+export const gmaxFormFor = token => {
  const species=baseSpecies(token).split("-")[0], form=formIdentity(token);
  if(species==="toxtricity")return `toxtricity-${form.includes("low-key")?"low-key":"amped"}-gmax`;
  if(species==="urshifu")return `urshifu-${form.includes("rapid-strike")?"rapid-strike":"single-strike"}-gmax`;

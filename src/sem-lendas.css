@@ -50,7 +50,7 @@
 .sl-paper s { color: var(--ui-muted); }
 
 .sl-area {
-  width: min(100%, 64rem);
+  width: min(100%, 78rem);
   margin-inline: auto;
   min-width: 0;
   display: grid;
@@ -85,7 +85,7 @@ html .app-root.game-edition.handheld-edition .sl-nav.guide-chapters {
   padding: clamp(.85rem, 2.2vw, 1.35rem);
 }
 .sl-field { display: grid; gap: .28rem; min-width: 0; color: var(--ui-ink); font-size: .875rem; font-weight: 700; }
-.sl-field :is(input, select, textarea) {
+.sl-field :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -98,9 +98,6 @@ html .app-root.game-edition.handheld-edition .sl-nav.guide-chapters {
   font-weight: 500;
 }
 .sl-field select { padding-inline-end: .65rem; }
-.sl-field textarea { resize: vertical; }
-.sl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.sl-controls .room-secondary-button { width: auto; }
 .sl-section-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem 1rem; }
 .sl-tally { margin-inline-start: .35rem; font-size: .9rem; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 
@@ -251,36 +248,67 @@ html .app-root .sl-bars button.room-secondary-button {
   text-align: left;
 }
 .sl-record-link:hover { text-decoration: underline; }
-.sl-combo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .45rem; }
+.sl-combo-grid, .sl-team-roster { display: flex; flex-wrap: wrap; gap: .55rem; }
+.sl-combo-grid .sl-combo { flex: 1 1 10rem; min-width: 0; }
 
-.sl-team-controls, .sl-team-grid, .sl-roster-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .6rem .8rem;
-  align-items: start;
+.sl-room-modes, .sl-picking-banner, .sl-form-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .8rem;
 }
-.sl-team-grid:empty { display: none; }
-.sl-team-controls > :only-child { grid-column: 1 / -1; }
-.sl-roster-card {
-  padding-inline: .6rem;
+.sl-picking-banner {
+  justify-content: space-between;
+  padding: .55rem .7rem;
   border: 1px solid var(--ui-line);
-  border-radius: .45rem;
+  border-radius: .5rem;
   background: var(--ui-raised);
 }
-.sl-roster-card[open] { grid-column: 1 / -1; }
-.sl-roster-card summary { min-height: 50px; overflow-wrap: anywhere; }
-.sl-roster-card .sl-sprite { width: 36px; height: 36px; flex: none; }
-.sl-roster-types { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline-start: auto; }
-html .app-root .sl-roster-types .sl-type { min-height: 0; padding: .15rem .35rem; font-size: .72rem; }
-.sl-roster-fields { padding-block: .55rem; border-top: 1px solid var(--ui-line); }
-.sl-static-field { display: grid; gap: .28rem; font-size: .875rem; color: var(--ui-muted); }
-.sl-static-field strong { color: var(--ui-ink); }
-.sl-item-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .35rem; }
-html .app-root .sl-item-input > button { width: 44px; min-width: 44px; padding-inline: 0; font-size: 1.1rem; }
-@media (max-width: 500px) {
-  .sl-roster-fields { grid-template-columns: minmax(0, 1fr); }
+html .app-root :is(.sl-room-modes, .sl-picking-banner, .sl-form-filters) > button { width: auto; }
+html .app-root .sl-form-filters > button[aria-pressed="true"] { border-color: var(--ui-blue); background: var(--ui-selected); }
+.sl-signature { padding: .6rem .7rem; border: 1px solid var(--ui-line); border-radius: .45rem; background: var(--ui-raised); }
+.sl-team-roster { list-style: none; padding: 0; }
+.sl-team-partner {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: .4rem;
+  flex: 1 1 10rem;
+  max-width: 14rem;
+  min-width: 0;
+  padding: .65rem;
+  border: 1px solid var(--ui-line);
+  border-top: 3px solid color-mix(in srgb, var(--sl-type) 72%, var(--ui-line));
+  border-radius: .55rem;
+  background: var(--ui-panel);
+  text-align: center;
 }
-.sl-issues { padding-inline-start: 1.15rem; color: var(--ui-muted); }
+.sl-team-portrait {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border-radius: .35rem;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--sl-type) 24%, var(--ui-raised)) 0%, var(--ui-raised) 80%);
+}
+.sl-team-portrait .sl-sprite { width: min(84%, 7rem); height: 6.5rem; }
+.sl-team-partner > strong { overflow-wrap: anywhere; }
+.sl-team-types { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
+html .app-root .sl-team-types .sl-type { min-height: 22px; padding: .15rem .38rem; font-size: .75rem; }
+html .app-root .sl-remove-member {
+  position: absolute;
+  inset: .55rem .55rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+  font-size: 1.2rem;
+}
+html .app-root .sl-remove-member:hover { border-color: var(--ui-line); color: var(--ui-ink); }
 .sl-team-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -303,7 +331,6 @@ html .app-root .sl-item-input > button { width: 44px; min-width: 44px; padding-i
   .sl-profile-sprite { grid-row: span 2; }
   .sl-profile-sprite .sl-sprite { width: 5.6rem; height: 5.6rem; }
   .sl-profile-identity :is(.record-add-partner, .sl-profile-full) { grid-column: 1 / -1; }
-  .sl-team-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 390px) {
   .sl-team-footer { grid-template-columns: minmax(0, 1fr); }
@@ -376,37 +403,9 @@ html .app-root.game-edition.handheld-edition .sl-filter-panel .dex-generations {
 .sl-combo .sl-type { font-size: .73rem !important; padding: .14rem .32rem !important; min-height: 22px !important; }
 .sl-combo strong { color: var(--ui-blue); font-size: .94rem; }
 .sl-combo:hover { border-color: var(--ui-blue); }
-.sl-more-combos { justify-self: start; width: auto; }
-.sl-recruit-panel { display: grid; gap: .65rem; }
-.sl-recruit-panel {
-  padding: .65rem;
-  border: 1px solid var(--ui-line);
-  border-radius: .5rem;
-  background: var(--ui-raised);
-}
-.sl-pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem; }
-.sl-pick {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .45rem;
-  min-height: 48px;
-  padding: .28rem .45rem;
-  border: 1px solid var(--ui-line);
-  border-radius: .35rem;
-  text-align: left;
-  color: var(--ui-ink);
-  background: var(--ui-panel);
-  cursor: pointer;
-}
-.sl-pick:hover { border-color: var(--ui-blue); }
-.sl-pick .sl-sprite { width: 38px; height: 38px; }
-.sl-pick small { display: block; color: var(--ui-muted); }
-.sl-pick b { color: var(--ui-blue); }
-.sl-team-footer > button:only-child { grid-column: 1 / -1; justify-self: start; width: auto; }
 @media (max-width: 480px) {
-  .sl-combo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sl-pick-list { grid-template-columns: minmax(0, 1fr); }
+  .sl-combo-grid .sl-combo { flex-basis: 8rem; }
+  .sl-team-partner { flex-basis: 8rem; }
 }
 @media (max-width: 370px) {
   .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: minmax(0, 1fr); }
@@ -421,19 +420,6 @@ html .app-root.game-edition.handheld-edition .sl-mode-switch.dex-segmented {
 .sl-mode-switch button { min-height: 44px; white-space: nowrap; }
 .sl-team-heading { min-height: 44px; }
 html .app-root .sl-team-heading > button { width: auto; }
-.sl-team-options { color: var(--ui-muted); }
-.sl-gimmick-fields {
-  grid-column: 1 / -1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%,10rem), 1fr));
-  gap: .6rem;
-  padding: .55rem .65rem .65rem;
-  border: 1px solid var(--ui-line);
-  border-radius: .45rem;
-}
-.sl-gimmick-fields legend { padding-inline: .3rem; font-weight: 750; }
-.sl-remove-member { grid-column: 1 / -1; justify-self: start; min-height: 44px; color: var(--ui-muted); text-decoration: underline; }
 .sl-card-gimmicks { display: block; margin-top: .4rem; color: var(--ui-muted); font-size: .78rem; line-height: 1.35; }
 .sl-special-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .45rem; }
 html .app-root .sl-special-forms button { display: flex; align-items: center; justify-content: space-between; gap: .4rem; text-align: left; }

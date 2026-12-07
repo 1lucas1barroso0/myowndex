@@ -1,12 +1,13 @@
 import { calculateStat, convertToTTRPG, fetchCached } from "./mechanics.js";
 import { clampFinite, finiteNumberOrNull, integerInRange, quantizeStepDown } from "./math.js";
-import { secureRandomId } from "./random.js";
+import { randomChance, secureRandomId } from "./random.js";
 import { getStorageScope, readDurableStorage, readStorage, removeDurableStorage, removeStorage, writeDurableStorage, writeStorage } from "./storage.js";
 import { requestPersistentStorage } from "./storageBudget.js";
 import { getPokemonReferenceForMode, getStoredCurrentPokemonReference } from "./referenceGames.js";
 import { normalizeGrowthData } from "./experience.js";
 import { getFixedFormGender, getPokemonGenderRate } from "./pokemonGender.js";
 import { applyRecordAppearance } from "./pokemonRecordForms.js";
+import { getNaturalLevelUpLearnset } from "./moveLearnMethods.js";
 
 export const TEAM_STORAGE_KEY = "myowndex_rotom_v4";
 export const LEGACY_TEAM_STORAGE_KEY = "myowndex_rotom_v3";
@@ -302,6 +303,21 @@ export const createTeam = (name = "Nova Box") => {
     const id = createId("box");
     return normalizeTeam({ id, shareId: id, name, updatedAt: now(), pokemon: [] });
 };
+
+export function createDexPartner(formData, { genderRate, formKey = "", formId = null, versionGroup = "auto", id } = {}) {
+    const rate = getPokemonGenderRate({ pokemonName: formData.name, formKey }, genderRate);
+    let gender = "N";
+    if (rate === 0) gender = "M";
+    else if (rate === 8) gender = "F";
+    else if (rate > 0) gender = randomChance(rate, 8) ? "F" : "M";
+    const learnset = getNaturalLevelUpLearnset(formData, versionGroup, 5);
+    return normalizePokemon({
+        id, species: { ...formData, gender_rate: rate }, level: 5, friendship: 70,
+        ability: formData.abilities?.[0]?.ability?.name || "", teraType: formData.types?.[0]?.type?.name || "",
+        nature: "hardy", moves: learnset.moves.map(move => move.name),
+        gender, genderRate: rate, genderLocked: false, formKey, formId,
+    });
+}
 
 export const removeTeamById = (teams, teamId) => {
     const source = asArray(teams);

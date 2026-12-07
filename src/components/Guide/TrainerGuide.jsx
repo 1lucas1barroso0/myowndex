@@ -1,5 +1,6 @@
 import { revealInScrollArea } from "../../core/scroll.js";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import GameIcon from "../Shared/GameIcon.jsx";
 import PokemonCompanion from "../Shared/PokemonCompanion.jsx";
 import RuleText from "../Shared/RuleText.jsx";
 import PaperCalculations from "./PaperCalculations.jsx";
@@ -104,11 +105,12 @@ function ArenaNote({ onOpen }) {
         setSide("");
         trigger.current?.focus();
     }}>
-        <div className="sl-arena">
+        <div className="sl-arena" data-note-open={Boolean(side)}>
             <div className="sl-bench" aria-hidden="true" />
-            <button ref={trigger} className="sl-paper-button" type="button" aria-label="Examinar o papel sob o banco"
+            <button ref={trigger} className="sl-paper-button" type="button" aria-label="Observar Noctowl na arena"
                 aria-expanded={Boolean(side)} aria-controls={noteId} onClick={() => setSide(current => current ? "" : "front")}>
-                <span aria-hidden="true" />
+                <span className="sl-paper-fold" aria-hidden="true" />
+                <PokemonCompanion place="guide" className="sl-perch" eager />
             </button>
         </div>
         <div id={noteId} className="sl-paper" hidden={!side}>
@@ -116,7 +118,9 @@ function ArenaNote({ onOpen }) {
                 <ul aria-label="Inscrições na súmula"><li>Palafin</li><li>Gengar</li><li><s>Dragonite</s></li></ul>
                 <button ref={action} className="room-secondary-button" type="button" onClick={() => setSide("back")}>Virar a folha</button>
             </>}
-            {side === "back" && <button ref={action} className="room-primary-button" type="button" onClick={onOpen}>Conhecer o campeonato</button>}
+            {side === "back" && <button ref={action} className="room-primary-button sl-ticket" type="button" onClick={onOpen}>
+                <GameIcon name="adventure" /> <span>Conhecer o campeonato</span><span aria-hidden="true">›</span>
+            </button>}
         </div>
     </div>;
 }
@@ -157,8 +161,7 @@ export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
             <header className="guide-hero">
                 <h2>Guia do Treinador</h2>
                 <div className="guide-hero-art">
-                    {onOpenSemLendas && <ArenaNote onOpen={onOpenSemLendas} />}
-                    <PokemonCompanion place="guide" eager />
+                    {onOpenSemLendas ? <ArenaNote onOpen={onOpenSemLendas} /> : <PokemonCompanion place="guide" eager />}
                 </div>
             </header>
 

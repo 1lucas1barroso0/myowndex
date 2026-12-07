@@ -91,7 +91,7 @@ for line in re.findall(r"^\| \*\*(.+?)\*\* \| (.+?) \|$", tiers, re.M):
     record = []
     for cell in line[1].split(" | "):
         names, value = re.fullmatch(r"(.+?) \*\*(\d+)\*\*", cell).groups()
-        record.append([re.split(r", | e (?=Mega )", names), int(value)])
+        record.append([re.split(r", | e ", names), int(value)])
     records.append([line[0], record])
 assert len(records) == 7
 data = {

@@ -21,6 +21,7 @@ import DexEntryCard from "./components/Pokedex/DexEntryCard.jsx";
 import PokemonCompanion from "./components/Shared/PokemonCompanion.jsx";
 import GameIcon from "./components/Shared/GameIcon.jsx";
 import useDexWindow from "./components/Pokedex/useDexWindow.js";
+import { DexSearch } from "./components/Pokedex/DexSearch.jsx";
 import DexFilters from "./components/Pokedex/DexFilters.jsx";
 import { dexEntryFavoriteKeys, dexEntryGeneration, dexEntryNumber, dexEntryRegion, selectDexSpecies, urlForView, viewFromUrl } from "./core/dexCollection.js";
 import { buildDexCatalogue } from "./core/dexCatalogue.js";
@@ -579,8 +580,8 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
         setShowSemLendas(false);
         setView("guide");
     }, [setView]);
-    const handleSearchInputChange = useCallback(event => {
-        setSearchInput(event.target.value);
+    const handleSearchInputChange = useCallback(value => {
+        setSearchInput(value);
         setLimit(12);
     }, []);
 
@@ -722,7 +723,7 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                                     })}</div>
                                 </details>
                                 <div className="dex-toolbar">
-                                    <label className="dex-search"><span className="dex-search-label">Buscar por nome, número ou intervalo</span><GameIcon name="dex" /><input id="pokemon-search" type="search" value={searchInput} onChange={handleSearchInputChange} inputMode="search" /></label>
+                                    <DexSearch id="pokemon-search" value={searchInput} onChange={handleSearchInputChange} />
                                     <button type="button" className={`dex-filter ${onlyFavorites ? "is-active" : ""}`} aria-pressed={onlyFavorites} onClick={() => { setOnlyFavorites(value => !value); setLimit(12); }}><GameIcon name="star" />Favoritos <span>{favorites.length}</span></button>
                                     <label className="dex-sort"><span className="sr-only">Ordenar Pokémon</span><select value={dexOrder} onChange={event => { setDexOrder(event.target.value); setLimit(12); }}><option value="number" aria-label="Número crescente">Número ↑</option><option value="reverse" aria-label="Número decrescente">Número ↓</option><option value="name" aria-label="Nome de A a Z">Nome A–Z</option></select></label>
                                 </div>

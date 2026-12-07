@@ -14,6 +14,8 @@ test("Pokédex filter instructions stay simple and player-facing", async () => {
   assert.match(filters, /Número na Pokédex Nacional/);
   assert.doesNotMatch(filters, /intercambi[aá]vel|segrega(?:ção|r)|identidade narrativa|mecânicas próprias/i);
 
-  assert.match(app, /Buscar por nome, número ou intervalo/);
+  const search = await readFile(new URL("../src/components/Pokedex/DexSearch.jsx", import.meta.url), "utf8");
+  assert.match(app, /<DexSearch id="pokemon-search"/);
+  assert.match(search, /Buscar por nome, número ou intervalo/);
   assert.match(app, /Nenhum Pokémon foi encontrado\. Tente mudar os filtros\./);
 });

@@ -2,12 +2,16 @@ import data from "../data/sem-lendas.json" with { type: "json" };
 import forms from "../data/forms.json" with { type: "json" };
 import { megaFormFor, megaStoneIds, canUseZMove, zCrystalIds } from "./battleGimmicks.js";
 import { createId, normalizePokemon, normalizeTeam, STAT_KEYS } from "./team.js";
+import { selectDexSpecies } from "./dexCollection.js";
+import { randomChoice, randomInt } from "./random.js";
 import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
 export const semLendasData = data;
 const excludedDex = new Set(data.excluded.excluded_dex);
 const excludedLines = new Set(data.excluded.excluded_families);
+export const SEM_LENDAS_TEAM_LIMIT = 6;
+const searchableRoster = data.profiles.map(entry => ({ ...entry, speciesId: entry.dex, speciesName: entry.species, formKey: entry.form }));
 const byEntry = new Map(data.profiles.map(entry => [entry.id, entry]));
 const byResource = new Map(data.profiles.map(entry => [entry.pokemonId, entry]));
 const byFormId = new Map([...forms.defaults, ...forms.entries].map(form => [form.formId, form]));
@@ -17,6 +21,10 @@ const sortedKeys = object => JSON.stringify(Object.entries(object || {}).sort(([
 const clean = list => Array.isArray(list) ? list.filter(Boolean) : [];
 
 export const semLendasEntry = id => byEntry.get(id);
+export const searchSemLendas = (query, generation) => selectDexSpecies(searchableRoster, {
+    query, generation, variantMode: "separate",
+});
+
 export const semLendasMoves = entry => entry.moves.map(id => data.moves[id]);
 
 export function findSemLendasEntry(pokemon) {
@@ -91,7 +99,7 @@ export function semLendasRoutes(entry, pokemon) {
 
 export function validateSemLendasTeam(input, mode) {
     const roster = input?.pokemon || input?.partners || [];
-    if (!Array.isArray(roster) || roster.length !== 6) return ["Inscreva exatamente seis Pokémon por treinador."];
+    if (!Array.isArray(roster) || roster.length < 1 || roster.length > SEM_LENDAS_TEAM_LIMIT) return ["Inscreva de 1 a 6 Pokémon por treinador."];
     const identities = roster.map(item => findSemLendasEntry(item || {}));
     const ineligible = identities.flatMap(({ error }, index) => {
         const pokemon = roster[index];
@@ -138,6 +146,25 @@ export function makeSemLendasPokemon(entry) {
             stats: STAT_KEYS.map((name, index) => ({ stat: { name }, base_stat: entry.stats[index] })),
             weight: entry.weight, height: entry.height,
         },
+    });
+}
+
+export function drawSemLendasTeam({ count, mode, type = "", existing = [], random }) {
+    const exclude = new Set(existing.map(pokemon => findSemLendasEntry(pokemon).entry?.id));
+    const choices = data.profiles.filter(entry => !exclude.has(entry.id) && entry.moves.length && (!type || entry.types.includes(type)));
+    const capacity = Math.max(0, SEM_LENDAS_TEAM_LIMIT - existing.length);
+    if (!Number.isInteger(count) || count < 1 || count > capacity || count > choices.length) {
+        throw new RangeError("Ajuste a quantidade ou o tipo do sorteio.");
+    }
+    return Array.from({ length: count }, () => {
+        const [entry] = choices.splice(randomInt(choices.length, random), 1);
+        const pokemon = makeSemLendasPokemon(entry);
+        const route = mode === "with" ? entry.routes.find(([kind, , moves]) => kind === "tera" && moves.length) : null;
+        const moves = route ? route[2].map(index => data.moves[index]) : semLendasMoves(entry);
+        pokemon.ability = randomChoice(entry.abilities, random) || "";
+        pokemon.moves = Array.from({ length: Math.min(4, moves.length) }, () => moves.splice(randomInt(moves.length, random), 1)[0]);
+        if (route) pokemon.teraType = randomChoice(entry.types, random);
+        return normalizePokemon(pokemon);
     });
 }
 
@@ -191,11 +218,12 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
                 throw new RangeError("Os dados desta inscrição não correspondem à edição do Sem Lendas.");
             }
             const added = groups.get(trainer) || [];
-            added.push(pokemon);
+            added.push({ pokemon, size: token.semLendasTeamSize });
             groups.set(trainer, added);
             continue;
         }
         if (trainer !== previous.semLendasTrainer || token.semLendasEntry !== previous.semLendasEntry
+            || token.semLendasTeamSize !== previous.semLendasTeamSize
             || token.ownerPlayerId !== previous.ownerPlayerId || token.teamShareId !== previous.teamShareId
             || sortedKeys(token.semLendasRoutes) !== sortedKeys(previous.semLendasRoutes)
             || JSON.stringify(token.moves) !== JSON.stringify(previous.moves)) {
@@ -214,9 +242,10 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
             updated = recordUse(updated, token);
         }
     }
-    for (const [trainer, pokemon] of groups) {
-        if ([...before.values()].some(token => token.semLendasTrainer === trainer)) throw new RangeError("Este treinador já inscreveu os seis Pokémon.");
-        const errors = validateSemLendasTeam({ pokemon }, current.semLendas.mode);
+    for (const [trainer, members] of groups) {
+        if ([...before.values()].some(token => token.semLendasTrainer === trainer)) throw new RangeError("Este treinador já inscreveu uma equipe.");
+        if (members.some(({ size }) => size && size !== members.length)) throw new RangeError("Inscreva a equipe inteira de uma vez.");
+        const errors = validateSemLendasTeam({ pokemon: members.map(member => member.pokemon) }, current.semLendas.mode);
         if (errors.length) throw new RangeError(errors[0]);
     }
     return updated;

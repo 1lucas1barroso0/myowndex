@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyGimmick, canUseZMove, getGimmickChoices } from "../src/core/battleGimmicks.js";
 import { addTeamToSnapshot, createRoomSnapshot, normalizeRoomSnapshot, startNewRoomBattle, updateSemLendasRoomSnapshot } from "../src/core/room.js";
-import { findSemLendasEntry, makeSemLendasPokemon, semLendasData, semLendasEntry, semLendasMatchup, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { drawSemLendasTeam, findSemLendasEntry, makeSemLendasPokemon, searchSemLendas, semLendasData, semLendasEntry, semLendasMatchup, validateSemLendasTeam } from "../src/core/semLendas.js";
 import { semLendasFormat } from "../src/core/semLendasFormat.js";
 import { resolveCombatAction } from "../server/authoritativeActions.js";
 
@@ -71,7 +71,7 @@ test("competition starts with a full validated roster, retaining only chosen act
     const checked = updateSemLendasRoomSnapshot(initial, first.room);
     assert.equal(checked.tokens.length, 2);
     assert.equal(checked.benchTokens.length, 4);
-    assert.throws(() => updateSemLendasRoomSnapshot(initial, { ...first.room, benchTokens: [] }), /exatamente seis/);
+    assert.throws(() => updateSemLendasRoomSnapshot(initial, { ...first.room, benchTokens: [] }), /equipe inteira/);
     assert.equal(roster.pokemon[2].ability, "zero-to-hero");
     assert.match(addRoster(checked, team("outra"), "a").reason, /já tem/);
 });
@@ -117,4 +117,25 @@ test("the regular Mega and the Mega Z stone each use their own repertoire", () =
     assert.match(validateSemLendasTeam(roster, "with")[0], /Mega equipada/);
     roster.pokemon[0].item = "absolite";
     assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+});
+
+
+test("search follows National numbers and team creation accepts 1–6 eligible Pokémon", () => {
+    assert.equal(searchSemLendas("#0025")[0].id, "pikachu");
+    assert.ok(searchSemLendas("001-009", "1").some(entry => entry.id === "bulbasaur"));
+    assert.equal(searchSemLendas("Flutter Mane").length, 0);
+    assert.equal(searchSemLendas("Zoroark").length, 2);
+    const solo = { id: "solo", pokemon: [pokemon("gengar", "shadow-ball")] };
+    assert.deepEqual(validateSemLendasTeam(solo, "without"), []);
+    assert.equal(addRoster(setup("without"), solo).room.tokens.length, 1);
+    assert.match(validateSemLendasTeam({ pokemon: [] }, "without")[0], /1 a 6/);
+    assert.match(validateSemLendasTeam({ pokemon: Array(7).fill(solo.pokemon[0]) }, "without")[0], /1 a 6/);
+    for (const mode of ["without", "with"]) {
+        const pokemon = drawSemLendasTeam({ count: 6, mode, type: "water", random: () => 0.15 });
+        assert.deepEqual(validateSemLendasTeam({ pokemon }, mode), []);
+        assert.ok(pokemon.every(entry => findSemLendasEntry(entry).entry.types.includes("water")));
+        assert.equal(new Set(pokemon.map(entry => findSemLendasEntry(entry).entry.id)).size, 6);
+    }
+    const [, attackRecord] = semLendasData.records.find(([name]) => name === "Ataque Especial");
+    assert.deepEqual(attackRecord[0][0], ["Chandelure", "Vikavolt", "Cursola"]);
 });

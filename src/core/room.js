@@ -272,6 +272,7 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
         canGMax: Boolean(source.canGMax),
         formName: asText(source.formName).toLowerCase().slice(0,90),
         ...(source.semLendasEntry ? {
+            ...(source.semLendasTeamSize ? { semLendasTeamSize: integerInRange(source.semLendasTeamSize, 1, 6, 6) } : {}),
             semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
             semLendasTrainer: asText(source.semLendasTrainer).slice(0, 110),
             semLendasRoutes: Object.fromEntries(["mega", "mega-z", "tera", "stellar", "dyna", "gmax", "z"]
@@ -783,7 +784,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         const token = createTokenFromPokemon(pokemon, team, index, side);
         if (!room.semLendas) return token;
         const { entry } = findSemLendasEntry(pokemon);
-        return { ...token, semLendasEntry: entry.id, semLendasTrainer: trainer,
+        return { ...token, semLendasEntry: entry.id, semLendasTrainer: trainer, semLendasTeamSize: team.pokemon.length,
             semLendasRoutes: semLendasRoutes(entry, pokemon) };
     };
     const belongsToTeam = token => token.teamId === team.id
@@ -834,7 +835,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         enteredRound: room.round,
     }));
     if (room.semLendas && createdTokens.length + benchTokens.length !== available.length) {
-        return { room, tokens: [], benchTokens: [], reason: "A Sala precisa de espaço para os seis Pokémon da equipe." };
+        return { room, tokens: [], benchTokens: [], reason: "A Sala precisa de espaço para a equipe inteira." };
     }
     const tokens = [...promotedTokens, ...createdTokens].map(token => (room.phase === "batalha" || room.initiative.length > 0) && token.currentHp > 0 && !token.hidden && !token.captured
         ? { ...token, battleParticipated: true, battleEntryLevel: token.battleEntryLevel || token.level } : token);

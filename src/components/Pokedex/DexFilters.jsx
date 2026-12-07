@@ -1,6 +1,7 @@
 import React from "react";
 import { formatType, TYPES } from "../../core/mechanics.js";
-import { DEX_GENERATIONS, DEX_REGIONS } from "../../core/dexCollection.js";
+import { DexGenerations } from "./DexSearch.jsx";
+import { DEX_REGIONS } from "../../core/dexCollection.js";
 
 const toggleValue = (values, value) => values.includes(value)
     ? values.filter(item => item !== value)
@@ -31,16 +32,7 @@ export default function DexFilters({
     };
 
     return <section className="dex-filters-panel" aria-label="Filtros da Pokédex">
-        <div className="dex-generations" role="group" aria-label="Filtrar por geração de estreia">
-            <span>Geração</span>
-            {DEX_GENERATIONS.map(gen => <button
-                key={gen.id}
-                type="button"
-                aria-pressed={generation === gen.id}
-                aria-label={gen.id === "all" ? "Todas as gerações" : `Geração ${gen.label}`}
-                onClick={() => onGenerationChange(gen.id)}
-            >{gen.label}</button>)}
-        </div>
+        <DexGenerations value={generation} onChange={onGenerationChange} />
 
         <details className="dex-more-filters">
             <summary>Mais filtros{activeCount ? <span>{activeCount}</span> : null}</summary>

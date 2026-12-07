@@ -7,7 +7,7 @@
 .sl-discovery { position: relative; flex: none; }
 .sl-arena {
   position: relative;
-  width: clamp(8rem, 18vw, 12rem);
+  width: clamp(8.8rem, 20vw, 12rem);
   aspect-ratio: 3 / 2;
   border: 1px solid var(--ui-line);
   border-radius: .55rem;
@@ -27,24 +27,14 @@
 }
 .sl-paper-button {
   position: absolute;
-  right: 6%;
-  bottom: 0;
-  display: grid;
-  place-items: end center;
-  width: 44px;
-  height: 44px;
-  padding-bottom: 6px;
   border-radius: .3rem;
   cursor: pointer;
 }
-.sl-paper-button span {
-  width: 16px;
-  height: 11px;
+.sl-paper-fold {
   border: 1px solid #846446;
   background: repeating-linear-gradient(#fff2ce 0 2px, #c9a97a 2px 3px);
   transform: rotate(-12deg);
 }
-.sl-paper-button[aria-expanded="true"] span, .sl-paper-button:hover span { outline: 1px solid #fff2ce; }
 .sl-paper {
   position: absolute;
   z-index: 3;
@@ -222,7 +212,7 @@ html .app-root .sl-dialog .sl-profile-body { display: grid; gap: .85rem; padding
 
 .sl-data-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: .8rem; align-items: start; }
 .sl-bars { display: grid; gap: .2rem .8rem; list-style: none; padding: 0; }
-.sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html .app-root .sl-bars button.room-secondary-button {
   width: 100%;
   min-height: 44px;
@@ -237,7 +227,7 @@ html .app-root .sl-bars button.room-secondary-button {
 .sl-bars b { text-align: right; font-variant-numeric: tabular-nums; }
 .sl-bar { height: .38rem; border-radius: .24rem; background: color-mix(in srgb, var(--ui-line) 40%, var(--ui-panel)); }
 .sl-bar i { display: block; min-width: 2px; height: 100%; border-radius: inherit; background: var(--sl-type, var(--journey-teal)); }
-.sl-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; }
+.sl-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .55rem; }
 .sl-record-card {
   min-width: 0;
   padding: .55rem .65rem;
@@ -247,25 +237,18 @@ html .app-root .sl-bars button.room-secondary-button {
 }
 .sl-record-card dt { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--ui-ink); font-size: .875rem; font-weight: 750; }
 .sl-record-card dt strong { font-size: 1.28rem; color: var(--ui-blue); font-variant-numeric: tabular-nums; }
-.sl-record-card dd { margin: .25rem 0 0; }
+.sl-record-card dd { display: flex; flex-wrap: wrap; gap: .25rem .55rem; margin: .3rem 0 0; border-top: 1px solid var(--ui-line); }
 .sl-record-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: .45rem;
-  width: 100%;
+  gap: .28rem;
   min-height: 44px;
-  padding: .2rem .15rem;
-  border-top: 1px solid var(--ui-line);
+  padding: .15rem .2rem;
   color: var(--ui-blue);
   font-weight: 700;
   text-align: left;
 }
 .sl-record-link:hover { text-decoration: underline; }
-.sl-analysis { gap: 0; }
-.sl-analysis > details:first-child { border-top: 0; }
-.sl-analysis table { width: 100%; border-collapse: collapse; text-align: left; }
-.sl-analysis :is(td, th) { padding: .4rem .2rem; border-bottom: 1px solid var(--ui-line); }
 .sl-combo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .45rem; }
 
 .sl-team-controls, .sl-team-grid, .sl-roster-fields {
@@ -275,6 +258,7 @@ html .app-root .sl-bars button.room-secondary-button {
   align-items: start;
 }
 .sl-team-grid:empty { display: none; }
+.sl-team-controls > :only-child { grid-column: 1 / -1; }
 .sl-roster-card {
   padding-inline: .6rem;
   border: 1px solid var(--ui-line);
@@ -298,6 +282,7 @@ html .app-root .sl-bars button.room-secondary-button {
 
 @media (max-width: 760px) {
   .sl-data-grid { grid-template-columns: minmax(0, 1fr); }
+  .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 580px) {
   html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero:has(.sl-discovery) { flex-wrap: wrap !important; gap: .4rem !important; }
@@ -313,14 +298,11 @@ html .app-root .sl-bars button.room-secondary-button {
   .sl-team-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 390px) {
-  .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: minmax(0, 1fr); }
   .sl-team-footer { grid-template-columns: minmax(0, 1fr); }
 }
 
 .sl-filter-panel { gap: .55rem; }
-.sl-filter-more summary small { color: var(--ui-muted); font-weight: 600; }
-.sl-filter-more:not([open]) > summary { padding-bottom: 0; }
-.sl-filter-more .sl-filters { grid-template-columns: minmax(5.8rem, 1fr) minmax(8rem, 1.5fr) minmax(4.5rem, .65fr); align-items: end; }
+.sl-filter-more .sl-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); align-items: end; }
 .sl-filter-more .sl-filters > button { justify-self: start; width: auto; }
 .sl-tier { display: grid; gap: .65rem; min-width: 0; }
 .sl-tier + .sl-tier { margin-top: .4rem; }
@@ -349,4 +331,113 @@ html .app-root.game-edition.handheld-edition .sl-tier .sl-card .dex-entry-main::
   .sl-toolbar .sl-nav .game-icon, .sl-dialog .sl-nav .game-icon { display: none; }
   .sl-filter-more .sl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sl-filter-more .sl-filters > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+}
+
+.sl-bench { right: 6%; bottom: 15%; width: 32%; }
+.sl-paper-button {
+  right: 4%;
+  bottom: 7%;
+  display: block;
+  width: 56%;
+  height: 69%;
+  padding: 0;
+}
+.sl-paper-button .sl-paper-fold {
+  position: absolute;
+  z-index: 0;
+  right: 12%;
+  bottom: 7%;
+  width: 13px;
+  height: 8px;
+  border-radius: 1px;
+}
+.sl-paper-button[aria-expanded="true"] .sl-paper-fold {
+  right: 3%;
+  bottom: 4%;
+  width: 18px;
+  height: 12px;
+  transform: rotate(9deg);
+}
+html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero .sl-arena .sl-perch {
+  position: absolute;
+  right: 7%;
+  bottom: 6%;
+  width: clamp(3rem, 8vw, 4.15rem) !important;
+  height: clamp(3rem, 8vw, 4.15rem) !important;
+  min-width: 0 !important;
+  pointer-events: none;
+}
+html .app-root.game-edition.handheld-edition .trainer-guide .guide-hero .sl-arena[data-note-open="true"] .sl-perch { right: 30%; }
+html .app-root .sl-paper .sl-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  text-align: left;
+  padding-inline: .65rem;
+  min-height: 44px;
+}
+.sl-ticket .game-icon, .sl-recruitment .game-icon { flex: none; width: 1.12rem; height: 1.12rem; }
+.sl-ticket > span:last-child { font-size: 1.3rem; }
+.sl-filter-panel .dex-search { margin: 0; }
+.sl-filter-panel .dex-generations { margin: 0; }
+.sl-filter-panel .sl-filter-more .sl-filters { padding: .65rem; }
+.sl-filter-more summary small { margin-inline-start: auto; color: var(--ui-muted); }
+.sl-profile-body .sl-match-groups { display: grid; gap: .55rem; }
+.sl-match-groups strong { display: block; margin-bottom: .3rem; }
+.sl-combo {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  padding: .32rem .55rem;
+  border: 1px solid var(--ui-line);
+  border-radius: .45rem;
+  background: var(--ui-raised);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+.sl-combo > span { display: flex; gap: .22rem; flex-wrap: wrap; }
+.sl-combo .sl-type { font-size: .73rem !important; padding: .14rem .32rem !important; min-height: 22px !important; }
+.sl-combo strong { color: var(--ui-blue); font-size: .94rem; }
+.sl-combo:hover { border-color: var(--ui-blue); }
+.sl-more-combos { justify-self: start; width: auto; }
+.sl-recruitment, .sl-recruit-panel { display: grid; gap: .65rem; }
+.sl-recruitment .sl-controls button { display: inline-flex; align-items: center; gap: .4rem; }
+.sl-recruit-panel {
+  padding: .65rem;
+  border: 1px solid var(--ui-line);
+  border-radius: .5rem;
+  background: var(--ui-raised);
+}
+.sl-draw { grid-template-columns: minmax(4rem, .5fr) minmax(6rem, 1fr) auto; align-items: end; }
+.sl-pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem; }
+.sl-pick {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  min-height: 48px;
+  padding: .28rem .45rem;
+  border: 1px solid var(--ui-line);
+  border-radius: .35rem;
+  text-align: left;
+  color: var(--ui-ink);
+  background: var(--ui-panel);
+  cursor: pointer;
+}
+.sl-pick:hover { border-color: var(--ui-blue); }
+.sl-pick .sl-sprite { width: 38px; height: 38px; }
+.sl-pick small { display: block; color: var(--ui-muted); }
+.sl-pick b { color: var(--ui-blue); }
+.sl-team-footer > button:only-child { grid-column: 1 / -1; justify-self: start; width: auto; }
+@media (max-width: 480px) {
+  .sl-combo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sl-pick-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 370px) {
+  .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: minmax(0, 1fr); }
+  .sl-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sl-draw > button { grid-column: 1 / -1; }
 }

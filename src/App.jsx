@@ -17,7 +17,7 @@ import { createScheduledSave } from "./core/scheduledSave.js";
 import { rebaseLiveAccountDocument } from "./core/accountDocument.js";
 import AppearanceControl from "./components/Shared/AppearanceControl.jsx";
 import GameStyleControl from "./components/Shared/GameStyleControl.jsx";
-import PokemonSprite from "./components/Shared/PokemonSprite.jsx";
+import DexEntryCard from "./components/Pokedex/DexEntryCard.jsx";
 import PokemonCompanion from "./components/Shared/PokemonCompanion.jsx";
 import GameIcon from "./components/Shared/GameIcon.jsx";
 import useDexWindow from "./components/Pokedex/useDexWindow.js";
@@ -63,17 +63,12 @@ const PokemonCard = React.memo(function PokemonCard({ species, onSelect, favorit
     const identityName = formLabel ? `${displayName} · ${formLabel}` : displayName;
     const generationLabel = generation ? `Geração ${generation.label}` : "Nacional";
     const variantLabel = region ? `${formatName(region)} · ${generationLabel}` : formLabel ? `${formLabel} · ${generationLabel}` : generationLabel;
-    return (
-        <article className={`dex-entry ${favorite ? "is-favorite" : ""}`} data-generation={generation?.id} data-form={formLabel ? "named" : "base"}>
-            <button type="button" onPointerEnter={() => preloadDestination("pokemon")} onFocus={() => preloadDestination("pokemon")} onClick={() => onSelect(species)} className="game-card dex-entry-main" aria-label={`Consultar ${identityName} na Pokédex`}>
-                <span className="dex-number">No. {String(dexNumber).padStart(4, "0")}</span>
-                <span className="pokemon-card-sprite-frame"><PokemonSprite pokemonId={spriteId} spriteKey={species.spriteKey} alt="" className="pixelated" /></span>
-                <span className="pokemon-card-name">{displayName}</span>
-                <span className="dex-generation-mark">{variantLabel}</span>
-            </button>
-            <button type="button" className="dex-favorite" aria-label={`${favorite ? "Remover" : "Adicionar"} ${identityName} ${favorite ? "dos" : "aos"} favoritos`} aria-pressed={favorite} onClick={() => onFavorite(species)}><GameIcon name="star" /></button>
-        </article>
-    );
+    return <DexEntryCard number={dexNumber} name={displayName} pokemonId={spriteId} spriteKey={species.spriteKey}
+        generation={generation?.id} form={formLabel} className={favorite ? "is-favorite" : ""}
+        label={`Consultar ${identityName} na Pokédex`} onPreview={() => preloadDestination("pokemon")} onOpen={() => onSelect(species)}
+        action={<button type="button" className="dex-favorite" aria-label={`${favorite ? "Remover" : "Adicionar"} ${identityName} ${favorite ? "dos" : "aos"} favoritos`} aria-pressed={favorite} onClick={() => onFavorite(species)}><GameIcon name="star" /></button>}>
+        <span className="dex-generation-mark">{variantLabel}</span>
+    </DexEntryCard>;
 });
 
 const StatusNotice = ({ tone = "blue", children, onClose, actionLabel, onAction }) => {
@@ -109,7 +104,7 @@ const preloadDestination = target => {
 };
 
 // Keep pointer previews local: dragging the header must not render the game.
-const AppHeader = React.memo(function AppHeader({ view, setView, client, onAccountOpen, experienceMode, setExperienceMode, diceOpen, setDiceOpen, generatorOpen, setGeneratorOpen }) {
+const AppHeader = React.memo(function AppHeader({ view, setView, onOpenGuide, client, onAccountOpen, experienceMode, setExperienceMode, diceOpen, setDiceOpen, generatorOpen, setGeneratorOpen }) {
     const curtain = useHeaderCurtain();
     return (
             <header className={`app-header app-header-curtain${curtain.dragging ? " is-dragging" : ""}`} data-curtain-level={curtain.level} style={curtain.mobile && curtain.height !== undefined ? { height: `${curtain.height}px` } : undefined}>
@@ -126,7 +121,7 @@ const AppHeader = React.memo(function AppHeader({ view, setView, client, onAccou
                                 <button type="button" title="Abrir a Central da Aventura para criar, entrar ou continuar uma jornada" aria-label="Abrir a Central da Aventura" aria-current={view === "room" ? "page" : undefined} onPointerEnter={() => preloadDestination("room")} onFocus={() => preloadDestination("room")} onClick={() => setView("room")} className={`nav-capsule nav-adventure ${view === "room" ? "is-active" : ""}`}><span className="nav-emblem"><GameIcon name="adventure" /></span><span>Aventura</span></button>
                                 <button type="button" title="Consultar espécies, formas, habilidades e movimentos" aria-label="Abrir a Pokédex" aria-current={view === "pokedex" ? "page" : undefined} onClick={() => setView("pokedex")} className={`nav-capsule nav-dex ${view === "pokedex" ? "is-active" : ""}`}><span className="nav-emblem"><GameIcon name="dex" /></span><span>Pokédex</span></button>
                                 <button type="button" title="Organizar Boxes, equipes e fichas de Pokémon" aria-label="Abrir o PC do Bill" aria-current={view === "teambuilder" ? "page" : undefined} onPointerEnter={() => preloadDestination("teambuilder")} onFocus={() => preloadDestination("teambuilder")} onClick={() => setView("teambuilder")} className={`nav-capsule nav-pc ${view === "teambuilder" ? "is-active" : ""}`}><span className="nav-emblem"><GameIcon name="pc" /></span><span>PC</span></button>
-                                <button type="button" title="Consultar todas as regras usadas pelo MyOwnDex" aria-label="Abrir o Guia do Treinador" aria-current={view === "guide" ? "page" : undefined} onPointerEnter={() => preloadDestination("guide")} onFocus={() => preloadDestination("guide")} onClick={() => setView("guide")} className={`nav-capsule nav-guide ${view === "guide" ? "is-active" : ""}`}><span className="nav-emblem"><GameIcon name="guide" /></span><span>Guia</span></button>
+                                <button type="button" title="Consultar todas as regras usadas pelo MyOwnDex" aria-label="Abrir o Guia do Treinador" aria-current={view === "guide" ? "page" : undefined} onPointerEnter={() => preloadDestination("guide")} onFocus={() => preloadDestination("guide")} onClick={onOpenGuide} className={`nav-capsule nav-guide ${view === "guide" ? "is-active" : ""}`}><span className="nav-emblem"><GameIcon name="guide" /></span><span>Guia</span></button>
                             </nav>
                         </div>
 
@@ -580,7 +575,10 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
 
     const handleOpenPokedex = useCallback(() => setView("pokedex"), [setView]);
     const handleOpenTeambuilder = useCallback(() => setView("teambuilder"), [setView]);
-    const handleOpenGuide = useCallback(() => setView("guide"), [setView]);
+    const handleOpenGuide = useCallback(() => {
+        setShowSemLendas(false);
+        setView("guide");
+    }, [setView]);
     const handleSearchInputChange = useCallback(event => {
         setSearchInput(event.target.value);
         setLimit(12);
@@ -684,7 +682,7 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
     return (
         <div className={`app-root game-edition handheld-edition view-${view}`} data-version={APP_VERSION} data-game-screen={view} onDragStartCapture={event => event.preventDefault()}>
             <a className="skip-to-content" href="#main-content">Ir para o conteúdo</a>
-            <AppHeader view={view} setView={setView} client={client} onAccountOpen={onAccountOpen}
+            <AppHeader view={view} setView={setView} onOpenGuide={handleOpenGuide} client={client} onAccountOpen={onAccountOpen}
                 experienceMode={experienceMode} setExperienceMode={setExperienceMode}
                 diceOpen={diceOpen} setDiceOpen={setDiceOpen} generatorOpen={generatorOpen} setGeneratorOpen={setGeneratorOpen} />
 
@@ -781,10 +779,6 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                             </>
                     ) : view === "teambuilder" ? <Teambuilder envProps={teamBuilderProps} /> : <><div hidden={showSemLendas}><TrainerGuide experienceMode={experienceMode} onOpenSemLendas={() => setShowSemLendas(true)} /></div>
                         {showSemLendas && <SemLendas teams={teams} draft={semLendasDraft} setDraft={setSemLendasDraft}
-                            onBack={() => {
-                                setShowSemLendas(false);
-                                requestAnimationFrame(() => document.getElementById("sem-lendas-paper")?.focus());
-                            }}
                             onLaunch={setup => { setCompetition(setup); setView("room"); }} />}</>}
                 </div>
             </main>

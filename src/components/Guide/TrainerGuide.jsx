@@ -1,5 +1,5 @@
 import { revealInScrollArea } from "../../core/scroll.js";
-import React, { useId, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import PokemonCompanion from "../Shared/PokemonCompanion.jsx";
 import RuleText from "../Shared/RuleText.jsx";
 import PaperCalculations from "./PaperCalculations.jsx";
@@ -89,8 +89,39 @@ const GuideRule = React.memo(function GuideRule({ rule, query, protectionRef }) 
     );
 });
 
+function ArenaNote({ onOpen }) {
+    const [side, setSide] = useState("");
+    const trigger = useRef(null);
+    const action = useRef(null);
+    const noteId = useId();
+
+    useEffect(() => {
+        if (side) action.current?.focus({ preventScroll: true });
+    }, [side]);
+
+    return <div className="sl-discovery" onKeyDown={event => {
+        if (event.key !== "Escape" || !side) return;
+        setSide("");
+        trigger.current?.focus();
+    }}>
+        <div className="sl-arena">
+            <div className="sl-bench" aria-hidden="true" />
+            <button ref={trigger} className="sl-paper-button" type="button" aria-label="Examinar o papel sob o banco"
+                aria-expanded={Boolean(side)} aria-controls={noteId} onClick={() => setSide(current => current ? "" : "front")}>
+                <span aria-hidden="true" />
+            </button>
+        </div>
+        <div id={noteId} className="sl-paper" hidden={!side}>
+            {side === "front" && <>
+                <ul aria-label="Inscrições na súmula"><li>Palafin</li><li>Gengar</li><li><s>Dragonite</s></li></ul>
+                <button ref={action} className="room-secondary-button" type="button" onClick={() => setSide("back")}>Virar a folha</button>
+            </>}
+            {side === "back" && <button ref={action} className="room-primary-button" type="button" onClick={onOpen}>Conhecer o campeonato</button>}
+        </div>
+    </div>;
+}
+
 export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
-    const [paper, setPaper] = useState("");
     const [query, setQuery] = useState("");
     const [chapter, setChapter] = useState("");
     const [scaleValue, setScaleValue] = useState("");
@@ -125,21 +156,12 @@ export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
         <div className="trainer-guide animate-fade-in">
             <header className="guide-hero">
                 <h2>Guia do Treinador</h2>
-                <PokemonCompanion place="guide" eager />
+                <div className="guide-hero-art">
+                    {onOpenSemLendas && <ArenaNote onOpen={onOpenSemLendas} />}
+                    <PokemonCompanion place="guide" eager />
+                </div>
             </header>
 
-            {onOpenSemLendas && <div className="sl-discovery">
-                <div className="sl-arena">
-                    <div className="sl-bench" aria-hidden="true" />
-                    <button id="sem-lendas-paper" className="sl-paper-button" type="button" aria-label="Examinar o papel sob o banco"
-                        aria-expanded={Boolean(paper)} onClick={() => setPaper(current => current ? "" : "front")}><span aria-hidden="true" /></button>
-                </div>
-                {paper && <section className="sl-paper" aria-label="Súmula da arena">
-                    {paper === "front" ? <><h3>Súmula da arena</h3><ul><li>Palafin</li><li>Gengar</li><li><s>Dragonite</s></li></ul>
-                        <button className="room-secondary-button" type="button" onClick={() => setPaper("back")}>Virar a folha</button></>
-                        : <><h3>Sem Lendas</h3><button className="room-primary-button" type="button" onClick={onOpenSemLendas}>Conhecer o formato</button></>}
-                </section>}
-            </div>}
             <div className="guide-layout">
                 <article className="game-panel guide-reference" aria-labelledby="guide-reference-title">
                     <header className="guide-panel-heading">

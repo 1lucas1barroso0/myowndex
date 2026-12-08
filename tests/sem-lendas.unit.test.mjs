@@ -268,7 +268,7 @@ test("rankings are complete and explicitly keyed by the selected modality", () =
 });
 
 test("independent trainer permissions allow Tera, Max and Z without losing persistent layers", () => {
-    const initial = setup("with");
+    const initial = setup("with", 3);
     const roster = team("um");
     roster.pokemon[0].canDynamax = true;
     roster.pokemon[0].dynamaxLevel = 10;
@@ -305,7 +305,7 @@ test("Mundo Perdido remains legal without altering the confirmed configuration",
     assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
     roster.pokemon[1].item = "normalium-z";
     assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
-    const initial = setup("with");
+    const initial = setup("with", 3);
     const first = addRoster(initial, roster, "a");
     assert.equal(first.reason, undefined);
     const room = startNewRoomBattle(first.room);
@@ -330,4 +330,67 @@ test("Mundo Perdido remains legal without altering the confirmed configuration",
     assert.equal(restored.teraActive,true);
     assert.equal(endGimmick(restored,{reset:true}).ability,"battle-bond");
     assert.equal(tera.benchTokens.find(t=>t.semLendasEntry==="samurotthisui").shiny,true);
+});
+
+test("the current competition allows the custom Battle Bond only with gimmicks", () => {
+    const roster = { id: "bond", name: "Bond", pokemon: [pokemon("aerodactyl", "rock-slide", { ability: "battle-bond" })] };
+    assert.equal(semLendasFormat("without").rules, 3);
+    assert.match(validateSemLendasTeam(roster, "without")[0], /Battle Bond.*Com gimmicks/);
+    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    const without = addRoster(setup("without", 3), roster, "a");
+    assert.match(without.reason, /Battle Bond/);
+    assert.equal(without.room.tokens.length + without.room.benchTokens.length, 0);
+    const withBond = addRoster(setup("with", 3), roster, "a");
+    assert.equal(withBond.reason, undefined);
+    const joined = updateSemLendasRoomSnapshot(setup("with", 3), withBond.room);
+    assert.equal(joined.tokens[0].ability, "battle-bond");
+    assert.equal(joined.tokens[0].semLendasRules, 3);
+    assert.equal(joined.tokens[0].semLendasMode, "with");
+    assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat("with"));
+    // Existing rules-2 rooms retain their historical choice, not silently rewritten.
+    assert.deepEqual(validateSemLendasTeam(roster, "without", 2), []);
+    const historical = addRoster(setup("without", 2), roster, "a");
+    assert.equal(historical.room.tokens[0].ability, "battle-bond");
+});
+
+test("pure competition rejects a later injected Battle Bond or forged modality", () => {
+    const roster = { id: "pure", name: "Pure", pokemon: [pokemon("aerodactyl", "rock-slide")] };
+    const empty = setup("without", 3);
+    const joined = updateSemLendasRoomSnapshot(empty, addRoster(empty, roster, "a").room);
+    assert.equal(joined.tokens[0].semLendasMode, "without");
+    for (const edits of [{ ability: "battle-bond" }, { semLendasMode: "with" }, { semLendasRules: 2 }]) {
+        const forged = { ...joined, tokens: joined.tokens.map(token => ({ ...token, ...edits })) };
+        assert.throws(() => updateSemLendasRoomSnapshot(joined, normalizeRoomSnapshot(forged)), /Battle Bond|Inscreva|configuração/);
+    }
+    assert.deepEqual(getGimmickChoices(joined.tokens[0], { snapshot: joined }), []);
+});
+
+test("the current counts use the pure pool and preserve the with-gimmicks distribution", () => {
+    const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
+    assert.deepEqual(counts("without"), {S:80,A:304,B:232,C:231,D:79,E:29});
+    assert.deepEqual(counts("with"), {S:76,A:324,B:213,C:237,D:80,E:25});
+    assert.equal(semLendasRanking(semLendasEntry("slaking"),"without").tier,"A");
+    assert.equal(semLendasRanking(semLendasEntry("slaking"),"with").tier,"S");
+});
+
+test("Battle Bond actually triggers once on a direct KO in the current with-gimmicks room", () => {
+    const me = { id: "me", name: "Me", pokemon: [pokemon("gengar", "shadow-ball", { ability: "battle-bond" })] };
+    const them = { id: "them", name: "Them", pokemon: [pokemon("magikarp", "tackle")] };
+    const first = addRoster(setup("with", 3), me, "a");
+    const second = addRoster(first.room, them, "b", "opponent");
+    const battle = startNewRoomBattle(second.room);
+    const attacker = select(battle, "gengar", "a");
+    const defender = select(battle, "magikarp", "b");
+    const attack = { name: "shadow-ball", type: { name: "ghost" }, damage_class: { name: "special" },
+        power: 80, pp: 15, accuracy: 100, target: { name: "selected-pokemon" }, meta: { category: { name: "damage" } } };
+    const result = resolveCombatAction({
+        snapshot: { ...battle, initiative: [attacker.id], turnIndex: 0,
+            tokens: battle.tokens.map(t=>t.id===attacker.id ? {...t, declaredMove:"shadow-ball"} : {...t,currentHp:1}) },
+        role: "narrator", request: { attackerId: attacker.id, defenderId: defender.id, moveName:"shadow-ball", mode:"normal" },
+        move: attack, random: () => 0.37,
+    }).nextSnapshot;
+    const boosted = select(result,"gengar","a");
+    assert.equal(select(result,"magikarp","b").currentHp,0);
+    for (const key of ["attack","special-attack","speed"]) assert.equal(boosted.stages[key],1);
+    assert.ok(boosted.specialState.markers.includes("battle-bond-used"));
 });

@@ -203,20 +203,21 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
         return [...new Set(names)].sort((a, b) => a.localeCompare(b));
     }, [allItems]);
 
+    const customBond = Boolean(pk.semLendasEntry && pk.semLendasMode !== "without");
     const validAbs = useMemo(() => {
         if (isHackmon) return allAbilities;
         const map = new Map();
         pk.species?.abilities?.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
         if (map.size === 0 && baseForm?.abilities) baseForm.abilities.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
-        if (pk.semLendasEntry) map.set("battle-bond", { name: "battle-bond" });
+        if (pk.semLendasEntry) map.delete("battle-bond");
         return Array.from(map.values()).sort((a,b) => (a.name || "").localeCompare(b.name || ""));
     }, [isHackmon, allAbilities, pk.species?.abilities, baseForm, pk.semLendasEntry]);
     const itemOptions = useMemo(() => validItems.map(value => ({ value, label: formatCanonicalItemName(value) })), [validItems]);
     const abilityOptions = useMemo(() => validAbs.map(ability => typeof ability === "string" ? ability : ability?.name)
         .filter(Boolean).map(value => ({ value, label: formatName(value) })), [validAbs]);
     const validAbilityNames = useMemo(
-        () => new Set(validAbs.map(ability => typeof ability === "string" ? ability : ability?.name).filter(Boolean)),
-        [validAbs],
+        () => new Set([...validAbs.map(ability => typeof ability === "string" ? ability : ability?.name).filter(Boolean), ...(customBond ? ["battle-bond"] : [])]),
+        [validAbs, customBond],
     );
     const forms = useMemo(() => getSamePokemonForms(speciesProfile?.varieties, {
         name: pk.species?.name,
@@ -472,12 +473,13 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                     </>}
                 </div>
                 <div className="editor-field">
-                    <label htmlFor={`${fieldId}-ability`} className="editor-label">Habilidade</label>
+                    <label htmlFor={`${fieldId}-ability`} className="editor-label">{pk.semLendasEntry ? "Habilidade oficial" : "Habilidade"}</label>
                     <div className="editor-choice-control">
-                        <CatalogInput id={`${fieldId}-ability`} value={pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => updatePk({ ...pk, ability: value.toLowerCase() })} className="editor-input" />
+                        <CatalogInput id={`${fieldId}-ability`} value={customBond && pk.ability === "battle-bond" ? "" : pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => updatePk({ ...pk, ability: value.toLowerCase() })} className="editor-input" />
                         {validAbs.length > 1 && <button type="button" aria-label="Sortear habilidade" title="Sortear habilidade" onClick={() => randomize("ability")} className="editor-random-button">⚄</button>}
                     </div>
-                    {abilityException && <span className="editor-field-note">Escolha livre mantida</span>}
+                    {customBond && <div className="editor-field"><span className="editor-label">Habilidade personalizada</span><button type="button" className="room-secondary-button" aria-pressed={pk.ability === "battle-bond"} onClick={() => updatePk({ ...pk, ability: "battle-bond" })}>Battle Bond</button></div>}
+                    {pk.semLendasMode === "without" && pk.ability === "battle-bond" ? <span className="editor-field-note">Escolha uma habilidade oficial para Sem gimmicks.</span> : abilityException && <span className="editor-field-note">Escolha livre mantida</span>}
                 </div>
                 <div className="editor-field">
                     <label htmlFor={`${fieldId}-nature`} className="editor-label">Natureza</label>

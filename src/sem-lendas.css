@@ -180,6 +180,11 @@ html .app-root .sl-dialog .sl-profile-identity { gap: .85rem; padding: clamp(.8r
 html .app-root .sl-dialog .sl-profile-sprite { min-height: 0; }
 .sl-profile-sprite .sl-sprite { width: min(100%, 10rem); height: 10rem; }
 .sl-profile-facts { display: grid; gap: .45rem; }
+.sl-tier-reading { min-width: 0; display: grid; gap: .35rem; padding: .65rem .75rem; background: var(--ui-raised); border: 1px solid var(--ui-line); border-radius: .45rem; }
+.sl-tier-reading-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .65rem; }
+.sl-tier-reading-head h3 { margin: 0; font-size: 1.05rem; color: var(--ui-ink); }
+.sl-tier-reading-head h3 span, .sl-tier-reading-head > span { font-size: .84rem; font-weight: 600; color: var(--ui-muted); }
+.sl-tier-reading p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
 .sl-profile-facts dt { color: var(--ui-muted); font-size: .84rem; }
 .sl-profile-facts dd { margin: 0; color: var(--ui-ink); font-weight: 750; }
 .sl-profile-full { color: var(--ui-muted); font-weight: 700; }

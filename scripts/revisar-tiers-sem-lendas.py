@@ -439,9 +439,9 @@ def selecionar(i,p,context):
     return replace(best,util=repertoire_utility(best,context)*.62,preferred_types=possible_types(best))
 
 
-def best_legal_profile(i,p,context):
+def best_legal_profile(i,p,context,mode):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
-    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities'],'Battle Bond']))
+    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities'],*(['Battle Bond'] if mode=='with' else [])]))
     if 32 in (p.version,p.cards_version):
         current=tuple(a for a in abilities if re.sub('[^a-z]','',a.lower()) not in UNAVAILABLE_ABILITIES)
         abilities=current or (p.ability,)
@@ -575,7 +575,7 @@ def margin(a,b,press_a,press_b,group_weight):
     return .69*clash+.31*np.tanh(.17*support)
 
 def read_scenario(context, mode):
-    regular=[best_legal_profile(i,p,context) for i,p in enumerate(BASE)]
+    regular=[best_legal_profile(i,p,context,mode) for i,p in enumerate(BASE)]
     w={'duelo':.012,'dupla':.028,'grupo':.04,'equipe':.04}[context]
     p0=press(regular,regular)
     m0=margin(regular,regular,p0,p0,w)

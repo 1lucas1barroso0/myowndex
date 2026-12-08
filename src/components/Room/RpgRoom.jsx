@@ -1385,7 +1385,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
                     <div>
                         <small>{session.local ? "Aventura neste dispositivo" : `${connectionLabels[connection]} • Código ${session.code}`}</small>
                         <h2>{snapshot.title}</h2>
-                        {snapshot.semLendas && <small>Sem Lendas · {SEM_LENDAS_MODES[snapshot.semLendas.mode]}</small>}
+                        {snapshot.semLendas && <small>Sem Lendas · {SEM_LENDAS_MODES[snapshot.semLendas.mode]}{snapshot.semLendas.mode === "without" && snapshot.semLendas.rules === 2 ? " · Regulamento anterior" : ""}</small>}
                     </div>
                 </div>
                 <div className="room-header-actions">

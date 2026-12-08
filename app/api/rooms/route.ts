@@ -1,3 +1,4 @@
+import { SEM_LENDAS_CURRENT_RULES } from "../../../src/core/semLendasFormat.js";
 import { normalizeRoomSnapshot, updateSemLendasRoomSnapshot } from "../../../src/core/room.js";
 import {
   appendRoomEvent,
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       : createInitialRoomState(title);
     if ("semLendas" in snapshot && snapshot.semLendas != null) {
       try {
-        const normalized = normalizeRoomSnapshot({ ...snapshot, semLendas: { ...(snapshot.semLendas as object), rules: 2 } });
+        const normalized = normalizeRoomSnapshot({ ...snapshot, semLendas: { ...(snapshot.semLendas as object), rules: SEM_LENDAS_CURRENT_RULES } });
         if (normalized.phase !== "intervalo" || normalized.battleStarted || normalized.semLendasUsed.length) {
           throw new RangeError("Prepare a partida antes de começar a batalha.");
         }

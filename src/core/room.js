@@ -274,7 +274,8 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
         ...(source.semLendasEntry ? {
             ...(source.semLendasTeamSize ? { semLendasTeamSize: integerInRange(source.semLendasTeamSize, 1, 6, 6) } : {}),
             semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
-            ...(source.semLendasRules === 2 ? { semLendasRules: 2 } : {}),
+            ...([2, 3].includes(source.semLendasRules) ? { semLendasRules: source.semLendasRules } : {}),
+            ...(["with", "without"].includes(source.semLendasMode) ? { semLendasMode: source.semLendasMode } : {}),
             semLendasTrainer: asText(source.semLendasTrainer).slice(0, 110),
             semLendasRoutes: Object.fromEntries(["mega", "mega-z", "tera", "stellar", "dyna", "gmax", "z"]
                 .filter(kind => kind === "z" ? Array.isArray(source.semLendasRoutes?.z) : source.semLendasRoutes?.[kind] === true)
@@ -307,7 +308,7 @@ export const normalizeRoomSnapshot = value => {
     delete source.audio;
     if (source.semLendas != null) {
         if (source.semLendas.id !== "sem-lendas" || source.semLendas.edition !== SEM_LENDAS_EDITION) throw new RangeError("Edição Sem Lendas indisponível.");
-        source.semLendas = semLendasFormat(source.semLendas.mode, source.semLendas.rules === 2 ? 2 : 1);
+        source.semLendas = semLendasFormat(source.semLendas.mode, [2, 3].includes(source.semLendas.rules) ? source.semLendas.rules : 1);
         source.semLendasUsed = [...new Set(asArray(source.semLendasUsed).map(value => asText(value).slice(0, 130)).filter(Boolean))].slice(0, 400);
     }
     const fallback = createRoomSnapshot(source.title);
@@ -786,7 +787,8 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         if (!room.semLendas) return token;
         const { entry } = findSemLendasEntry(pokemon);
         return { ...token, semLendasEntry: entry.id, semLendasTrainer: trainer, semLendasTeamSize: team.pokemon.length,
-            semLendasRoutes: semLendasRoutes(entry, pokemon, room.semLendas.rules || 1), ...(room.semLendas.rules === 2 ? { semLendasRules: 2 } : {}) };
+            semLendasRoutes: semLendasRoutes(entry, pokemon, room.semLendas.rules || 1), ...(room.semLendas.rules >= 2 ? { semLendasRules: room.semLendas.rules } : {}),
+            ...(room.semLendas.rules === 3 ? { semLendasMode: room.semLendas.mode } : {}) };
     };
     const belongsToTeam = token => token.teamId === team.id
         || Boolean(token.teamShareId && token.teamShareId === team.shareId);

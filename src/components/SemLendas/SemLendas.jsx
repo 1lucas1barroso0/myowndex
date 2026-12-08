@@ -10,6 +10,7 @@ import { formatEnglishName } from "../../core/names.js";
 import { createId } from "../../core/team.js";
 import { revealInScrollArea } from "../../core/scroll.js";
 import { selectDexSpecies } from "../../core/dexCollection.js";
+import { semLendasTierExplanation } from "../../core/semLendasTierText.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
     searchSemLendas, prepareSemLendasPartner, semLendasData, semLendasEntry,
@@ -88,7 +89,7 @@ const RULES = [
     ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo, além de suas linhas evolutivas."],
     ["Com ou sem gimmicks", "Transformações como a forma Hero de Palafin valem nos dois modos. No modo com gimmicks, cada treinador tem quatro permissões independentes por batalha: Mega Evolução (incluindo Mega Z), um Z-Move, Dynamax ou Gigantamax, e Terastalização (incluindo Stellar). As permissões usadas não voltam após trocas ou nocautes."],
     ["Regras das gimmicks", "Todo Pokémon elegível pode preparar Tera, Dynamax e Z-Move com cristal e golpe compatíveis (dano ou status com efeito implementado). Mega Evolução e Gigantamax exigem forma compatível. É possível combinar Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o único espaço de item e a janela de Max Moves."],
-    ["Battle Bond", "Em ambas as modalidades, qualquer Pokémon elegível pode escolher Battle Bond no lugar da habilidade natural. No primeiro nocaute direto, se sobreviver, recebe +1 estágio de Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
+    ["Battle Bond", "Somente Com gimmicks, qualquer Pokémon elegível pode escolher Battle Bond no lugar da habilidade natural. Sem gimmicks usa apenas as habilidades próprias da forma. No primeiro nocaute direto, se sobreviver, recebe +1 estágio de Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
 ];
 
 function Rules() {
@@ -141,6 +142,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
     const initial = selected?.shown || entry;
     const shown = forms.find(form => form.pokemonId === Number(appearance)) || initial;
     const record = shown?.pokemonId === initial?.pokemonId ? selected?.record : null;
+    const ranking = entry && semLendasRanking(entry, mode);
     useEffect(() => {
         const dialog = ref.current;
         if (entry && !dialog.open) {
@@ -165,7 +167,8 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                     <div className="record-sprite-stage sl-profile-sprite"><Sprite entry={shown} /></div>
                     <div className="record-types">{shown.types.map(type => <Type key={type} type={type} />)}</div>
                     <dl className="sl-profile-facts">
-                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade neste jogo"}{shown === entry && <span> · Battle Bond (regra do Sem Lendas)</span>}</dd></div>
+                        <div><dt>Habilidades oficiais</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade neste jogo"}</dd></div>
+                        {mode === "with" && (shown === entry || shown.gimmick === "gmax") && <div><dt>Habilidade personalizada</dt><dd>Battle Bond</dd></div>}
                         {shown.weight > 0 && <div><dt>Peso</dt><dd>{displayNumber(shown.weight / 10)} kg</dd></div>}
                     </dl>
                     {teamFull
@@ -180,6 +183,10 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                         {forms.length > 1 && <Choice label="Forma" value={shown.pokemonId} onChange={setAppearance}
                             options={forms.map(form => [form.pokemonId, form.name])} />}
                         {section === "overview" && <>
+                            <section className="sl-tier-reading" aria-label="Classificação competitiva">
+                                <div className="sl-tier-reading-head"><h3>Tier {ranking.tier}{shown !== entry && <span> de {entry.name}</span>}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
+                                <p>{semLendasTierExplanation(entry, mode, shown)}</p>
+                            </section>
                             {record && <div className="species-description sl-record-detail"><h3>{record.measure} <strong>{displayNumber(record.value)}</strong></h3>{record.explanation && <p>{record.explanation}</p>}</div>}
                             <section className="record-stats sl-profile-stats" aria-label="Atributos base">
                                 {shown.stats.map((value, index) => <div key={ATTRIBUTE_NAMES[index]} className={ATTRIBUTE_NAMES[index] === record?.measure || (index === 5 && record?.measure === "Velocidade inicial") ? "sl-stat-highlight" : undefined}>
@@ -400,7 +407,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
         setSaving(true);
         setError("");
         try {
-            const pokemon = await Promise.all(roster.map(({ entry, id, shown }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, semLendasEntry: entry.id, ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
+            const pokemon = await Promise.all(roster.map(({ entry, id, shown }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, semLendasEntry: entry.id, semLendasMode: mode, ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
             if (controller.signal.aborted) return;
             if (!await onCreateBox({ name: name.trim() || "Minha equipe", pokemon })) throw new Error("Não foi possível criar a Box agora.");
             setDraft({ tab: "team", mode, name: "Minha equipe", members: [], filters });

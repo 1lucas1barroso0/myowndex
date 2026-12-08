@@ -13,7 +13,7 @@ import { formatEnglishName } from "./names.js";
 import { loadPokemonFormLearnset } from "./moveLearnMethods.js";
 import { applyRecordAppearance } from "./pokemonRecordForms.js";
 import { selectDexSpecies } from "./dexCollection.js";
-import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
+import { SEM_LENDAS_EDITION, SEM_LENDAS_CURRENT_RULES, semLendasCustomBond } from "./semLendasFormat.js";
 
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
 export const semLendasData = data;
@@ -130,22 +130,22 @@ export function semLendasBattleForms(entry) {
     });
 }
 
-export function semLendasItems(entry, mode, rules = 2) {
+export function semLendasItems(entry, mode, rules = SEM_LENDAS_CURRENT_RULES) {
     const regular = heldItems.versions[entry.version] || [];
     if (mode !== "with") return regular;
     const token = itemToken(entry);
     const mega = supports(entry, ["mega", "mega-z"]) ? megaStoneIds.filter(item => megaFormFor({ ...token, item })) : [];
     const zPool = new Set(entry.routes.filter(([kind]) => kind === "z").flatMap(([, , moves]) => moves));
-    const zOptions = rules === 2 ? semLendasMoves(entry) : [...zPool].map(index => data.moves[index]);
-    const z = zCrystalIds.filter(item => zOptions.some(name => crystalWorks({ ...token, item, moves: [name] }, name, rules === 2 ? entry.version : 18, rules)));
+    const zOptions = rules >= 2 ? semLendasMoves(entry) : [...zPool].map(index => data.moves[index]);
+    const z = zCrystalIds.filter(item => zOptions.some(name => crystalWorks({ ...token, item, moves: [name] }, name, rules >= 2 ? entry.version : 18, rules)));
     return [...new Set([...regular, ...mega, ...z])];
 }
 function crystalWorks(token, name, version = 18, rules = 1) {
     const [type, category] = semLendasMoveClass(name, version) || [];
-    return Boolean(type && canUseZMove(rules === 2 ? { ...token, semLendasRoutes: { z: [name] } } : token, { name, type: { name: type }, damage_class: { name: category } }, rules === 2 ? { semLendas: { mode: "with", rules: 2 } } : null));
+    return Boolean(type && canUseZMove(rules >= 2 ? { ...token, semLendasRoutes: { z: [name] } } : token, { name, type: { name: type }, damage_class: { name: category } }, rules >= 2 ? { semLendas: { mode: "with", rules } } : null));
 }
 
-export function semLendasRoutes(entry, pokemon, rules = 2) {
+export function semLendasRoutes(entry, pokemon, rules = SEM_LENDAS_CURRENT_RULES) {
     const token = itemToken(entry, pokemon);
     const result = {};
     for (const [kind, , indices] of entry.routes) {
@@ -159,11 +159,11 @@ export function semLendasRoutes(entry, pokemon, rules = 2) {
             result[kind] = true;
         }
     }
-    if (rules === 2) {
+    if (rules >= 2) {
         const regular = new Set(semLendasMoves(entry));
         if (token.moves.length && token.moves.every(name => regular.has(name))) {
             Object.assign(result, { tera: true, stellar: true, dyna: true });
-            const z = token.moves.filter(name => crystalWorks({ ...token, item: pokemon.item }, name, entry.version, 2));
+            const z = token.moves.filter(name => crystalWorks({ ...token, item: pokemon.item }, name, entry.version, rules));
             if (z.length) result.z = z;
             else delete result.z;
         }
@@ -171,7 +171,7 @@ export function semLendasRoutes(entry, pokemon, rules = 2) {
     return result;
 }
 
-export function validateSemLendasTeam(input, mode, rules = 2) {
+export function validateSemLendasTeam(input, mode, rules = SEM_LENDAS_CURRENT_RULES) {
     const roster = input?.pokemon || input?.partners || [];
     if (!Array.isArray(roster) || roster.length < 1 || roster.length > SEM_LENDAS_TEAM_LIMIT) return ["Inscreva de 1 a 6 Pokémon por treinador."];
     const identities = roster.map(item => findSemLendasEntry(item || {}));
@@ -188,7 +188,8 @@ export function validateSemLendasTeam(input, mode, rules = 2) {
         if (pokemon.id && ids.has(pokemon.id)) issues.push("a mesma ficha ocupa duas vagas");
         ids.add(pokemon.id);
         if (pokemon.customStats || clean(pokemon.customTypes).length) issues.push("use os atributos e tipos oficiais");
-        if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !(rules === 2 && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
+        if (pokemon.ability === "battle-bond" && !semLendasCustomBond(mode, rules) && !entry.abilities.includes(pokemon.ability)) issues.push("Battle Bond só está disponível em Com gimmicks");
+        else if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !(semLendasCustomBond(mode, rules) && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
         const learnset = new Set(semLendasMoves(entry).map(moveId));
         const moves = clean(pokemon.moves);
         const item = pokemon.item || "";
@@ -283,8 +284,12 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
     let updated = { ...next, semLendasUsed: [...current.semLendasUsed] };
     for (const token of [...next.tokens, ...next.benchTokens]) {
         const previous = before.get(token.id);
+        if (current.semLendas.rules === 3 && (token.semLendasMode !== current.semLendas.mode ||
+            (current.semLendas.mode === "without" && token.ability === "battle-bond"))) {
+            throw new RangeError("A habilidade personalizada Battle Bond só vale na modalidade Com gimmicks.");
+        }
         const trainer = token.semLendasTrainer;
-        if (!trainer || !semLendasEntry(token.semLendasEntry) || (current.semLendas.rules === 2 && token.semLendasRules !== 2)) throw new RangeError("Inscreva o Pokémon por uma equipe Sem Lendas.");
+        if (!trainer || !semLendasEntry(token.semLendasEntry) || (current.semLendas.rules >= 2 && token.semLendasRules !== current.semLendas.rules)) throw new RangeError("Inscreva o Pokémon por uma equipe Sem Lendas.");
         if (!previous) {
             const entry = semLendasEntry(token.semLendasEntry);
             if (token.gimmickState.active || token.gimmickState.used.length || token.teraActive ||
@@ -304,7 +309,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
             groups.set(trainer, added);
             continue;
         }
-        if (trainer !== previous.semLendasTrainer || token.semLendasEntry !== previous.semLendasEntry || token.semLendasRules !== previous.semLendasRules
+        if (trainer !== previous.semLendasTrainer || token.semLendasEntry !== previous.semLendasEntry || token.semLendasRules !== previous.semLendasRules || token.semLendasMode !== previous.semLendasMode
             || token.semLendasTeamSize !== previous.semLendasTeamSize
             || token.ownerPlayerId !== previous.ownerPlayerId || token.teamShareId !== previous.teamShareId
             || sortedKeys(token.semLendasRoutes) !== sortedKeys(previous.semLendasRoutes)
@@ -314,8 +319,8 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
         const addedUses = token.gimmickState.used.filter(kind => !previous.gimmickState.used.includes(kind));
         const activation = token.gimmickState.active && token.gimmickState.active !== previous.gimmickState.active;
         if (addedUses.length || activation || (token.teraActive && !previous.teraActive)) {
-            const kind = current.semLendas.rules === 2 ? addedUses[0] : token.gimmickState.active;
-            if (addedUses.length !== 1 || addedUses[0] !== kind || (!activation && current.semLendas.rules !== 2)
+            const kind = current.semLendas.rules >= 2 ? addedUses[0] : token.gimmickState.active;
+            if (addedUses.length !== 1 || addedUses[0] !== kind || (!activation && !(current.semLendas.rules >= 2))
                 || !current.tokens.some(candidate => candidate.id === token.id)
                 || !getChoices(previous, { phase: current.phase, snapshot: { ...current, semLendasUsed: updated.semLendasUsed } })
                     .some(option => option.id === kind && (option.form || "") === (kind === "tera" ? "" : kind === "mega" && token.gimmickState.megaForm ? token.gimmickState.megaForm : token.gimmickState.form))) {

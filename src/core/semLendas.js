@@ -23,6 +23,16 @@ export function semLendasRanking(entry, mode) {
     if (!ranking) throw new Error(`Classificação ausente: ${entry.id} · ${mode}.`);
     return ranking;
 }
+// Each dual-type entry contributes once to each of its two type rows.
+export function semLendasTypeTierCounts(mode) {
+    const counts = Object.fromEntries(Object.keys(data.chart).map(type =>
+        [type, Object.fromEntries(["S","A","B","C","D","E"].map(tier => [tier, 0]))]));
+    for (const entry of data.profiles) {
+        const { tier } = semLendasRanking(entry, mode);
+        for (const type of new Set(entry.types)) counts[type][tier]++;
+    }
+    return counts;
+}
 export const completeTierRows = (columns, count = 0) => Math.max(2, Math.ceil(count / Math.max(1, columns))) * Math.max(1, columns);
 const excludedDex = new Set(data.excluded.excluded_dex);
 const excludedLines = new Set(data.excluded.excluded_families);

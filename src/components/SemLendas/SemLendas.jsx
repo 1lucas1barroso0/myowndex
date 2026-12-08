@@ -14,7 +14,7 @@ import { semLendasTierExplanation } from "../../core/semLendasTierText.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
     searchSemLendas, prepareSemLendasPartner, semLendasData, semLendasEntry,
-    semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, SEM_LENDAS_TEAM_LIMIT, semLendasRanking, completeTierRows,
+    semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, SEM_LENDAS_TEAM_LIMIT, semLendasRanking, completeTierRows, semLendasTypeTierCounts,
 } from "../../core/semLendas.js";
 
 const { profiles, chart, records, excluded, versions } = semLendasData;
@@ -228,6 +228,30 @@ function BarList({ rows, label, onPick, typed = false }) {
     </li>)}</ul>;
 }
 
+function TypeTierTable({ mode, onFilter }) {
+    const counts = useMemo(() => semLendasTypeTierCounts(mode), [mode]);
+    return <section className="game-panel sl-panel sl-type-tier-panel">
+        <div className="sl-data-heading">
+            <h3>Tipos por tier</h3>
+            <p className="sl-muted">Pokémon de dois tipos contam nos dois. Toque em uma quantidade para ver os Pokémon.</p>
+        </div>
+        <div className="sl-type-tier-scroll" role="region" aria-label={`Tipos por tier · ${SEM_LENDAS_MODES[mode]}`} tabIndex={0}>
+            <table className="sl-type-tier-table">
+                <thead><tr><th scope="col">Tipo</th>{TIERS.map(tier =>
+                    <th key={tier} scope="col" style={{ "--sl-tier-accent": TIER_COLORS[tier] }}><span>Tier {tier}</span></th>)}</tr></thead>
+                <tbody>{sortedTypes.map(type => <tr key={type}>
+                    <th scope="row"><Type type={type} /></th>
+                    {TIERS.map(tier => <td key={tier} style={{ "--sl-tier-accent": TIER_COLORS[tier] }}>
+                        {counts[type][tier] ? <button type="button" className="sl-type-tier-value" onClick={() => onFilter({ type, tier })}
+                            aria-label={`${TYPE_NAMES[type]}, tier ${tier}: ${counts[type][tier]} Pokémon`}>{counts[type][tier]}</button>
+                            : <span className="sl-type-tier-zero">0</span>}
+                    </td>)}
+                </tr>)}</tbody>
+            </table>
+        </div>
+    </section>;
+}
+
 const recordMechanic = {
     "Darmanitan de Galar": "Gorilla Tactics eleva o Ataque de 140 para 210.",
     "Mega Mawile": "Huge Power eleva o Ataque de 105 para 210.",
@@ -250,13 +274,15 @@ function MetaData({ mode, onFilter, onRecord }) {
                 <BarList label="Quantidade por tier" rows={Object.entries(tierCounts(mode))} onPick={tier => onFilter({ tier })} />
             </section>
         </div>
-        <section className="game-panel sl-panel">
-            <div className="sl-section-head">
-                <h3>Recordes de atributos</h3>
+        <TypeTierTable mode={mode} onFilter={onFilter} />
+        <section className="game-panel sl-panel sl-record-panel">
+            <div className="sl-section-head sl-record-heading">
+                <div className="sl-data-heading"><h3>Recordes de atributos</h3>
+                    {ownAbility === "ability" && <p className="sl-muted">Conta o efeito imediato da habilidade. Bônus que dependem de turnos ficam de fora.</p>}
+                </div>
                 <Choice label="Cálculo do recorde" value={ownAbility} onChange={setOwnAbility}
                     options={[["base", "Atributos base"], ["ability", "Com efeito de habilidade"]]} />
             </div>
-            {ownAbility === "ability" && <p className="sl-muted">Conta o efeito imediato da habilidade. Bônus que dependem de turnos ficam de fora.</p>}
             <dl className="sl-records">{records.map(([measure, variants]) => {
                 const [names, value] = variants[column];
                 return <div key={measure} className="sl-record-card">

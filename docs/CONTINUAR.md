@@ -2,7 +2,7 @@
 
 **Versão atual: 2.3.18.**
 
-Revisão Sem Lendas: leitura breve dos tiers, alinhamento de regras e golpes, modalidade nas equipes e Boxes. Consulte `SEM-LENDAS-2.3.17.md` para a Battle Bond exclusiva e o novo cálculo, e `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
+Revisão Sem Lendas: leitura breve dos tiers, alinhamento de regras e golpes, modalidade nas equipes e Boxes, cruzamento de tipos por tier. Consulte `SEM-LENDAS-2.3.17.md` para a Battle Bond exclusiva e o novo cálculo, e `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
 
 ## Revisão anterior — 2.2.1
 

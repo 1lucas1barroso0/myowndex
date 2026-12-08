@@ -236,7 +236,28 @@ html .app-root .sl-bars button.room-secondary-button {
 .sl-bars b { text-align: right; font-variant-numeric: tabular-nums; }
 .sl-bar { height: .38rem; border-radius: .24rem; background: color-mix(in srgb, var(--ui-line) 40%, var(--ui-panel)); }
 .sl-bar i { display: block; min-width: 2px; height: 100%; border-radius: inherit; background: var(--sl-type, var(--journey-teal)); }
-.sl-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .55rem; }
+.sl-data-heading { display: grid; gap: .25rem; min-width: 0; }
+.sl-data-heading h3, .sl-data-heading p { margin: 0; }
+.sl-record-heading { align-items: end; }
+.sl-record-heading .sl-data-heading { flex: 1 1 18rem; }
+.sl-record-heading .sl-field { flex: 0 1 13rem; }
+.sl-type-tier-scroll { overflow-x: auto; min-width: 0; border: 1px solid var(--ui-line); border-radius: .45rem; }
+.sl-type-tier-table { width: 100%; min-width: 25rem; border-collapse: separate; border-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.sl-type-tier-table th, .sl-type-tier-table td { padding: .2rem .25rem; border-bottom: 1px solid var(--ui-line); }
+.sl-type-tier-table th { font-size: .84rem; font-weight: 750; }
+.sl-type-tier-table thead th { background: var(--ui-raised); }
+.sl-type-tier-table thead th:not(:first-child) { border-top: 3px solid var(--sl-tier-accent); }
+.sl-type-tier-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; text-align: left; background: var(--ui-panel); padding-inline-start: .55rem; }
+.sl-type-tier-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
+html .app-root .sl-type-tier-table .sl-type { min-width: 4.75rem; justify-content: center; font-size: .78rem; padding: .2rem .35rem; }
+html .app-root .sl-type-tier-value {
+    display: grid; place-items: center; min-width: 44px; min-height: 44px; width: 100%; border-radius: .35rem;
+    border: 1px solid color-mix(in srgb, var(--sl-tier-accent) 45%, var(--ui-line));
+    background: color-mix(in srgb, var(--sl-tier-accent) 15%, var(--ui-raised)); color: var(--ui-ink); font-weight: 750;
+}
+html .app-root .sl-type-tier-value:hover { background: color-mix(in srgb, var(--sl-tier-accent) 30%, var(--ui-raised)); }
+.sl-type-tier-zero { display: grid; place-items: center; min-height: 44px; color: var(--ui-muted); font-size: .85rem; }
+.sl-records { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .55rem; }
 .sl-record-card {
   min-width: 0;
   padding: .55rem .65rem;

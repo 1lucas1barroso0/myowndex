@@ -34,3 +34,17 @@ OPENBLAS_NUM_THREADS=1 AUDIT_WORKERS=4 python scripts/revisar-tiers-sem-lendas.p
 Os dados de entrada congelados são os de Meta_Pokemon_Auditoria.zip; o catálogo versionado e o patch Champions presentes no repositório fornecem o poder base adicional. AUDIT_WORKERS é opcional: seu valor padrão é 1. A execução Sem gimmicks com as notas antigas adulteradas e as rotas de gimmicks removidas produziu as mesmas 955 entradas do cálculo normal.
 
 A avaliação não comprova vitórias, nem enumera todas as distribuições de EVs, naturezas, itens, quatro golpes, sequência de turnos ou sinergias de equipes. Os números servem como classificação comparativa para o RPG e não alteram os valores do motor de batalha. Nenhuma redistribuição manual foi feita para equilibrar a quantidade por tipo.
+
+## Verificação da diferença competitiva entre tiers
+
+O tier não é apenas uma faixa de notas. A auditoria verifica diretamente os confrontos estimados entre os Pokémon de cada tier e os do tier ocupado imediatamente abaixo, separadamente em duelo, dupla, grupo e equipe. A vantagem média deve ser de pelo menos 0,10 na escala de margem normalizada de −1 a +1 (aproximadamente metade de um degrau regular na escala de notas). Se não atingir esse mínimo em qualquer contexto, a geração é interrompida para revisão; não se força a ocupação de tiers nem se promove por tipo.
+
+| Comparação | Sem: duelo / dupla / grupo / equipe | Com: duelo / dupla / grupo / equipe |
+|---|---|---|
+| S sobre A | 0,1948 / 0,1433 / 0,1503 / 0,1522 | 0,2027 / 0,1504 / 0,1536 / 0,1535 |
+| A sobre B | 0,2795 / 0,1973 / 0,2004 / 0,2005 | 0,2656 / 0,1925 / 0,1952 / 0,1953 |
+| B sobre C | 0,3056 / 0,2160 / 0,2173 / 0,2177 | 0,3081 / 0,2152 / 0,2163 / 0,2175 |
+| C sobre D | 0,2948 / 0,2219 / 0,2248 / 0,2248 | 0,3009 / 0,2314 / 0,2373 / 0,2372 |
+| D sobre E | 0,4431 / 0,3971 / 0,4064 / 0,4064 | 0,3545 / 0,3452 / 0,3584 / 0,3676 |
+
+As 40 comparações passaram pelo critério; as 1.910 classificações anteriores foram reproduzidas exatamente. As margens não são porcentagens de vitórias e não implicam que qualquer Pokémon de um tier superior sempre vença um de tier inferior.

@@ -18,6 +18,9 @@ TIPOS = tuple(DATA['chart'])
 TIPO = {t:i for i,t in enumerate(TIPOS)}
 N = len(ELENCO)
 CORTES = (('S',86),('A',76),('B',65),('C',54),('D',43),('E',0))
+# Minimum useful head-to-head gap: approximately half a regular tier step
+# on the existing 70 + 48 * margin score scale. Not a win probability.
+MIN_TIER_MARGIN = 0.10
 ROLES = ('duelo','dupla','grupo','equipe')
 WEIGHTS = np.ones((N,N))  # no previous rating or other modality in the opponent weights
 np.fill_diagonal(WEIGHTS,0)
@@ -686,7 +689,7 @@ def read_scenario(context, mode):
     p0=press(regular,regular)
     m0=margin(regular,regular,p0,p0,w)
     if mode=='without':
-        return (m0*WEIGHTS).sum(axis=1)
+        return m0
     freq=np.zeros((N,len(TIPOS)))
     for i,p in enumerate(regular):
         for m in p.pool:
@@ -708,7 +711,7 @@ def read_scenario(context, mode):
              'grupo':(.36,.26,.14,.14,.10),'equipe':(.43,.23,.12,.12,.10)}[context]
     mix=sum(x*z for x,z in zip((m0,m1,m2,m3,m4),factors))
     print(f'{context}: {sum(s[2] for s in tries)} candidate configurations',flush=True)
-    return (mix*WEIGHTS).sum(axis=1)
+    return mix
 
 def label(v):
     return next(l for l,c in CORTES if v>=c)
@@ -717,6 +720,27 @@ def evaluate_context(args):
     context,mode=args
     print(mode,context,flush=True)
     return read_scenario(context,mode)
+
+
+def validate_tier_separation(mode, matrices, tiers):
+    """Check the tiers against actual direct comparisons, not the score cuts.
+
+    A higher tier must hold a meaningful aggregate advantage over the tier immediately
+    below it in the four contexts independently. A failed check blocks generation
+    rather than silently reshuffling species or applying a population quota.
+    Individual matchups can still favor a lower tier.
+    """
+    report={}
+    populated=[tier for tier,_ in CORTES if np.any(tiers==tier)]
+    for higher,lower in zip(populated,populated[1:]):
+        hi=np.flatnonzero(tiers==higher)
+        lo=np.flatnonzero(tiers==lower)
+        margins={context:float(matrix[np.ix_(hi,lo)].mean()) for context,matrix in zip(ROLES,matrices)}
+        if any(value<MIN_TIER_MARGIN for value in margins.values()):
+            raise ValueError(f"{mode}: {higher}/{lower} not competitively separated: {margins}")
+        report[f"{higher}/{lower}"]={k:round(v,4) for k,v in margins.items()}
+    print(mode,'direct tier separation',json.dumps(report),flush=True)
+    return report
 
 
 def evaluate(mode):
@@ -728,10 +752,12 @@ def evaluate(mode):
             results=list(pool.map(evaluate_context,[(context,mode) for context in ROLES]))
     # Fixed absolute transformation of the average matchup margin; no
     # published note, no other mode score, no target tier quota.
-    vals=np.mean(results,axis=0)
+    vals=np.mean([(matrix*WEIGHTS).sum(axis=1) for matrix in results],axis=0)
     print(mode,'net range',np.min(vals),np.quantile(vals,[.05,.25,.5,.75,.95]),np.max(vals),flush=True)
     scores=np.clip(70+48*vals,1,100)
-    return {p['id']:{'score':round(float(scores[i]),1),'tier':label(round(float(scores[i]),1))} for i,p in enumerate(ELENCO)}
+    ranked={p['id']:{'score':round(float(scores[i]),1),'tier':label(round(float(scores[i]),1))} for i,p in enumerate(ELENCO)}
+    validate_tier_separation(mode,results,np.array([ranked[p['id']]['tier'] for p in ELENCO]))
+    return ranked
 
 def main():
     published=json.loads(Path(sys.argv[1]).read_text())

@@ -1259,7 +1259,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
     const offerTeam = async () => {
         if (!selectedTeam) return;
         if (snapshot.semLendas) {
-            const issues = validateSemLendasTeam(selectedTeam, snapshot.semLendas.mode);
+            const issues = validateSemLendasTeam(selectedTeam, snapshot.semLendas.mode, snapshot.semLendas.rules || 1);
             if (issues.length) { showError(new Error(issues[0])); return; }
         }
         await sendEvent("team-offer", { team: compactTeamOffer(selectedTeam) });
@@ -1271,7 +1271,7 @@ export default function RpgRoom({ teams, setTeams, onOpenGuide, onOpenPc, setNot
         const incoming = normalizeTeam(event.payload.team);
         const latest = snapshotRef.current;
         if (latest.semLendas) {
-            const issues = validateSemLendasTeam(event.payload.team, latest.semLendas.mode);
+            const issues = validateSemLendasTeam(event.payload.team, latest.semLendas.mode, latest.semLendas.rules || 1);
             if (issues.length) { showError(new Error(issues[0])); return; }
         }
         const merged = latest.semLendas ? { team: copySemLendasTeam(incoming) } : mergeImportedTeam(teams, incoming);

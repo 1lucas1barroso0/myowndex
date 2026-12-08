@@ -274,6 +274,7 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
         ...(source.semLendasEntry ? {
             ...(source.semLendasTeamSize ? { semLendasTeamSize: integerInRange(source.semLendasTeamSize, 1, 6, 6) } : {}),
             semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
+            ...(source.semLendasRules === 2 ? { semLendasRules: 2 } : {}),
             semLendasTrainer: asText(source.semLendasTrainer).slice(0, 110),
             semLendasRoutes: Object.fromEntries(["mega", "mega-z", "tera", "stellar", "dyna", "gmax", "z"]
                 .filter(kind => kind === "z" ? Array.isArray(source.semLendasRoutes?.z) : source.semLendasRoutes?.[kind] === true)
@@ -306,8 +307,8 @@ export const normalizeRoomSnapshot = value => {
     delete source.audio;
     if (source.semLendas != null) {
         if (source.semLendas.id !== "sem-lendas" || source.semLendas.edition !== SEM_LENDAS_EDITION) throw new RangeError("Edição Sem Lendas indisponível.");
-        source.semLendas = semLendasFormat(source.semLendas.mode);
-        source.semLendasUsed = [...new Set(asArray(source.semLendasUsed).map(value => asText(value).slice(0, 110)).filter(Boolean))].slice(0, 100);
+        source.semLendas = semLendasFormat(source.semLendas.mode, source.semLendas.rules === 2 ? 2 : 1);
+        source.semLendasUsed = [...new Set(asArray(source.semLendasUsed).map(value => asText(value).slice(0, 130)).filter(Boolean))].slice(0, 400);
     }
     const fallback = createRoomSnapshot(source.title);
     const legacyScale = Number.isFinite(Number(source.schema))
@@ -769,7 +770,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
     const room = normalizeRoomSnapshot(snapshot);
     let team = normalizeTeam(teamInput);
     if (room.semLendas) {
-        const errors = validateSemLendasTeam(teamInput, room.semLendas.mode);
+        const errors = validateSemLendasTeam(teamInput, room.semLendas.mode, room.semLendas.rules || 1);
         if (errors.length) return { room, tokens: [], benchTokens: [], reason: errors[0] };
         // Keep the roster's identity for field selection without retaining a PC link.
         const registered = copySemLendasTeam(team);
@@ -785,7 +786,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         if (!room.semLendas) return token;
         const { entry } = findSemLendasEntry(pokemon);
         return { ...token, semLendasEntry: entry.id, semLendasTrainer: trainer, semLendasTeamSize: team.pokemon.length,
-            semLendasRoutes: semLendasRoutes(entry, pokemon) };
+            semLendasRoutes: semLendasRoutes(entry, pokemon, room.semLendas.rules || 1), ...(room.semLendas.rules === 2 ? { semLendasRules: 2 } : {}) };
     };
     const belongsToTeam = token => token.teamId === team.id
         || Boolean(token.teamShareId && token.teamShareId === team.shareId);

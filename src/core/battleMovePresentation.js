@@ -63,6 +63,7 @@ export const battleMovePresentation=(token,move,{useZMove=false}={})=>{
  if(!token||!move?.name)return null;
  const type=safeType(move),active=normalizeGimmickState(token.gimmickState,token).active;
  if(move.name==="struggle")return {kind:"normal",label:move.name,type,power:move.power,source:move.name,secondary:"base",note:""};
+ if(useZMove&&move.damage_class?.name==="status")return {kind:"z-status",label:"Z-"+move.name,type,power:0,source:move.name,secondary:"base",note:"Energia Z consumida nesta batalha"};
  if(useZMove&&isDamage(move)){
    const label=namedZ[String(token.item||"").toLowerCase()]||typeMoves[type]?.[1];
    if(!label)return null;
@@ -81,12 +82,12 @@ export const battleMovePresentation=(token,move,{useZMove=false}={})=>{
    return {kind:unique?"gmax-move":"max",label,type,power,source:move.name,
      secondary:unique?"signature":type,note:unique?"Efeito G-Max próprio da espécie":"Efeito Max por tipo"};
  }
- const teraBlast=active==="tera"&&token.teraType&&move.name==="tera-blast";
+ const teraBlast=(token.teraActive||active==="tera")&&token.teraType&&move.name==="tera-blast";
  return {kind:teraBlast?"tera-move":"normal",label:move.name,type:teraBlast?token.teraType:type,
    power:move.power||0,source:move.name,secondary:teraBlast?"tera":"base",note:teraBlast?"Tera Blast adota o Tipo Tera":""};
 };
 export const moveVariantForResolution=(move,presentation)=>{
- if(!presentation||presentation.kind==="normal")return move;
+ if(!presentation||["normal","z-status"].includes(presentation.kind))return move;
  if(presentation.kind==="tera-move")return {...move,type:{name:presentation.type}};
  const evoboost=presentation.label==="Extreme Evoboost", guard=presentation.kind==="max-guard";
  const isStatus=guard||evoboost;

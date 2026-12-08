@@ -51,9 +51,9 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (type === "team-offer") {
       const room = await getRoom(code);
-      const snapshot = parseJson<{ semLendas?: { mode: string } }>(room?.state_json, {});
+      const snapshot = parseJson<{ semLendas?: { mode: string; rules?: number } }>(room?.state_json, {});
       if (snapshot.semLendas) {
-        const issues = validateSemLendasTeam(eventPayload.team, snapshot.semLendas.mode);
+        const issues = validateSemLendasTeam(eventPayload.team, snapshot.semLendas.mode, snapshot.semLendas.rules || 1);
         if (issues.length) return noStoreJson({ error: issues[0] }, { status: 400 });
       }
     }

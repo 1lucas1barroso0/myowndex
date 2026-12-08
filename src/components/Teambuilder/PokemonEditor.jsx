@@ -208,8 +208,9 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
         const map = new Map();
         pk.species?.abilities?.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
         if (map.size === 0 && baseForm?.abilities) baseForm.abilities.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
+        if (pk.semLendasEntry) map.set("battle-bond", { name: "battle-bond" });
         return Array.from(map.values()).sort((a,b) => (a.name || "").localeCompare(b.name || ""));
-    }, [isHackmon, allAbilities, pk.species?.abilities, baseForm]);
+    }, [isHackmon, allAbilities, pk.species?.abilities, baseForm, pk.semLendasEntry]);
     const itemOptions = useMemo(() => validItems.map(value => ({ value, label: formatCanonicalItemName(value) })), [validItems]);
     const abilityOptions = useMemo(() => validAbs.map(ability => typeof ability === "string" ? ability : ability?.name)
         .filter(Boolean).map(value => ({ value, label: formatName(value) })), [validAbs]);
@@ -222,7 +223,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
         speciesId: speciesProfile?.id,
     }), [speciesProfile, pk.species?.name]);
 
-    const mechanics = getReferenceBattleMechanics(referenceVersion, experienceMode);
+    const mechanics = pk.semLendasEntry ? { mega: true, z: true, tera: true, dynamax: true } : getReferenceBattleMechanics(referenceVersion, experienceMode);
     const battleForms = forms.filter(entry => isSharedBattleForm(entry.pokemon?.name) && (entry.pokemon.name === pk.species?.name || (entry.pokemon.name.includes("-mega") ? mechanics.mega : mechanics.dynamax)));
     const displayForms = forms.filter(entry => !isSharedBattleForm(entry.pokemon?.name) || battleForms.some(battle => battle.pokemon.name === entry.pokemon.name));
     const megaItems = useMemo(() => validItems.filter(item => megaFormFor({ speciesName: pk.species?.name, speciesId: speciesProfile?.id || pk.species?.id, formName: pk.formKey, item, moves: pk.moves })),
@@ -543,7 +544,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                         <strong className="editor-mechanic-name">Terastalização</strong>
                         <p className="editor-mechanic-status">Durante a batalha, muda o tipo defensivo do Pokémon para o Tipo Tera e fortalece movimentos desse tipo. O treinador ativa a técnica na batalha, uma vez por combate.</p>
                         <label className="editor-mechanic-toggle"><input type="checkbox" checked={pk.canTerastallize !== false} onChange={event => updatePk({ ...pk, canTerastallize: event.target.checked })} />Permitir Terastalização</label>
-                        <label className="editor-field"><span className="editor-label">Tipo Tera</span><RoomSelect aria-label="Tipo Tera" disabled={pk.canTerastallize === false} value={pk.teraType || ""} onChange={event => updatePk({ ...pk, teraType: event.target.value })} className="editor-input">{!pk.teraType && <option value="">Usar o tipo principal</option>}{teraException && <option value={pk.teraType}>{formatName(pk.teraType)} · escolha livre</option>}{TYPES.map(type => <option key={type} value={type}>{formatType(type)}</option>)}</RoomSelect></label>
+                        <label className="editor-field"><span className="editor-label">Tipo Tera</span><RoomSelect aria-label="Tipo Tera" disabled={pk.canTerastallize === false} value={pk.teraType || ""} onChange={event => updatePk({ ...pk, teraType: event.target.value })} className="editor-input">{!pk.teraType && <option value="">Usar o tipo principal</option>}{teraException && <option value={pk.teraType}>{formatName(pk.teraType)} · escolha livre</option>}{pk.semLendasEntry && pk.teraType !== "stellar" && <option value="stellar">Stellar</option>}{TYPES.map(type => <option key={type} value={type}>{formatType(type)}</option>)}</RoomSelect></label>
                         {pk.canTerastallize === false && <p className="editor-mechanic-status">Desativada para este Pokémon. O Tipo Tera escolhido fica guardado.</p>}
                     </div>}
                     {mechanics.dynamax && <div className="editor-mechanic-group">

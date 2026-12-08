@@ -1748,7 +1748,7 @@ export const applyMoveConsequences = ({
 
     if (target && target.currentHp <= 0 && damage > 0 && attacker.currentHp > 0 && isAbilityActive(attacker)) {
         const attackerAbility = traitSlug(attacker.ability);
-        if (attackerAbility === "battle-bond" && move?.reference_ruleset === "champions" && !normalizeSpecialState(attacker.specialState).markers.includes("battle-bond-used")) {
+        if (attackerAbility === "battle-bond" && (move?.reference_ruleset === "champions" || attacker.semLendasRules === 2) && !normalizeSpecialState(attacker.specialState).markers.includes("battle-bond-used")) {
             for (const stat of ["attack","special-attack","speed"]) attacker = applyTraitStage(attacker,stat,1,"ability","battle-bond","Battle Bond ativado pelo nocaute");
             const state=normalizeSpecialState(attacker.specialState);
             attacker={...attacker,specialState:{...state,markers:[...new Set([...state.markers,"battle-bond-used"])]}};

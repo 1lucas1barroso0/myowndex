@@ -13,13 +13,13 @@ import { selectDexSpecies } from "../../core/dexCollection.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
     searchSemLendas, prepareSemLendasPartner, semLendasData, semLendasEntry,
-    semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, SEM_LENDAS_TEAM_LIMIT,
+    semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, SEM_LENDAS_TEAM_LIMIT, semLendasRanking, completeTierRows,
 } from "../../core/semLendas.js";
 
 const { profiles, chart, records, excluded, versions } = semLendasData;
 const TIERS = ["S", "A", "B", "C", "D", "E"];
 const TIER_COLORS = { S: "#b57e0b", A: "#b52745", B: "#177b69", C: "#2676b8", D: "#8056a3", E: "#9a633d" };
-const TIER_PAGE = 8;
+
 const TYPE_NAMES = { normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico", grass: "Planta", ice: "Gelo",
     fighting: "Lutador", poison: "Veneno", ground: "Terra", flying: "Voador", psychic: "Psíquico", bug: "Inseto",
     rock: "Pedra", ghost: "Fantasma", dragon: "Dragão", dark: "Sombrio", steel: "Aço", fairy: "Fada", stellar: "Stellar" };
@@ -40,20 +40,19 @@ const galleryCount = (count, battleForms) => battleForms
     : pokemonCount(count);
 const comboKey = types => [...types].sort().join("/");
 const typeStyle = type => ({ "--sl-type": TYPE_COLORS[type] });
-const ranked = [...profiles].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)
-    || b.score - a.score || a.dex - b.dex || a.name.localeCompare(b.name, "pt-BR"));
-const battleGallery = ranked.flatMap(entry => semLendasBattleForms(entry).map(shown => ({
+const compareRank = mode => (a, b) => TIERS.indexOf(semLendasRanking(a, mode).tier) - TIERS.indexOf(semLendasRanking(b, mode).tier)
+    || semLendasRanking(b, mode).score - semLendasRanking(a, mode).score || a.dex - b.dex || a.name.localeCompare(b.name, "pt-BR");
+const battleGallery = profiles.flatMap(entry => semLendasBattleForms(entry).map(shown => ({
     ...shown, entry, speciesId: entry.dex, speciesName: entry.species, formKey: shown.form,
 })));
 const comboCounts = new Map();
 const routeCounts = Object.fromEntries(Object.keys(SPECIAL_FORMS).map(key => [key, 0]));
 const typeCounts = Object.fromEntries(Object.keys(chart).map(type => [type, 0]));
-const tierCounts = Object.fromEntries(TIERS.map(tier => [tier, 0]));
+const tierCounts = mode => Object.fromEntries(TIERS.map(tier => [tier, profiles.filter(entry => semLendasRanking(entry, mode).tier === tier).length]));
 const singleType = profiles.filter(entry => entry.types.length === 1).length;
 for (const entry of profiles) {
     const combo = comboKey(entry.types);
     comboCounts.set(combo, (comboCounts.get(combo) || 0) + 1);
-    tierCounts[entry.tier]++;
     entry.types.forEach(type => typeCounts[type]++);
 
 }
@@ -87,8 +86,9 @@ function SectionNav({ options, icons, label, value, onChange }) {
 const RULES = [
     ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. Antes da luta, a mesa combina quantos começam em campo."],
     ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo, além de suas linhas evolutivas."],
-    ["Com ou sem gimmicks", "Transformações como a forma Hero de Palafin valem nos dois modos. No modo com gimmicks, cada treinador pode ativar uma por luta. Em lutas sem treinadores, o limite é de uma por Pokémon."],
-    ["Regras das gimmicks", "Mega Evolução e Gigantamax exigem uma forma compatível. Cada gimmick segue as regras do seu jogo. Se gimmicks de jogos diferentes interagirem, a mesa decide como resolver."],
+    ["Com ou sem gimmicks", "Transformações como a forma Hero de Palafin valem nos dois modos. No modo com gimmicks, cada treinador tem quatro permissões independentes por batalha: Mega Evolução (incluindo Mega Z), um Z-Move, Dynamax ou Gigantamax, e Terastalização (incluindo Stellar). As permissões usadas não voltam após trocas ou nocautes."],
+    ["Regras das gimmicks", "Todo Pokémon elegível pode preparar Tera, Dynamax e Z-Move com cristal e golpe compatíveis (dano ou status com efeito implementado). Mega Evolução e Gigantamax exigem forma compatível. É possível combinar Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o único espaço de item e a janela de Max Moves."],
+    ["Battle Bond", "Em ambas as modalidades, qualquer Pokémon elegível pode escolher Battle Bond no lugar da habilidade natural. No primeiro nocaute direto, se sobreviver, recebe +1 estágio de Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
 ];
 
 function Rules() {
@@ -165,12 +165,12 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                     <div className="record-sprite-stage sl-profile-sprite"><Sprite entry={shown} /></div>
                     <div className="record-types">{shown.types.map(type => <Type key={type} type={type} />)}</div>
                     <dl className="sl-profile-facts">
-                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade neste jogo"}</dd></div>
+                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade neste jogo"}{shown === entry && <span> · Battle Bond (regra do Sem Lendas)</span>}</dd></div>
                         {shown.weight > 0 && <div><dt>Peso</dt><dd>{displayNumber(shown.weight / 10)} kg</dd></div>}
                     </dl>
                     {teamFull
                         ? <p className="sl-profile-full">Equipe completa</p>
-                        : <button type="button" className="record-add-partner" onClick={() => { close(); onAdd(entry); }}>
+                        : <button type="button" className="record-add-partner" onClick={() => { close(); onAdd(entry, shown); }}>
                             <span className="record-mini-ball" aria-hidden="true" /> {shown === entry ? "Adicionar à equipe" : `Adicionar ${entry.name}`}</button>}
                 </aside>
                 <section className="record-details">
@@ -237,8 +237,9 @@ function MetaData({ mode, onFilter, onRecord }) {
                 <BarList label="Quantidade por tipo" rows={Object.entries(typeCounts).sort((a, b) => b[1] - a[1])} typed onPick={type => onFilter({ type })} />
             </section>
             <section className="game-panel sl-panel"><h3>Por tier</h3>
+                <p className="sl-muted">{SEM_LENDAS_MODES[mode]} · estimativa comparativa do meta</p>
                 <p className="sl-muted">{pokemonCount(profiles.length)} · {excluded.excluded_dex.length + 66} fora do formato</p>
-                <BarList label="Quantidade por tier" rows={Object.entries(tierCounts)} onPick={tier => onFilter({ tier })} />
+                <BarList label="Quantidade por tier" rows={Object.entries(tierCounts(mode))} onPick={tier => onFilter({ tier })} />
             </section>
         </div>
         <section className="game-panel sl-panel">
@@ -289,7 +290,7 @@ function TeamPreview({ name, onName, members, onPick, onRemove, onSave, saving, 
             {count < SEM_LENDAS_TEAM_LIMIT && <button type="button" className="room-secondary-button" onClick={onPick} disabled={saving}>Adicionar Pokémon</button>}
         </div>
         {count ? <ul className="sl-team-roster" aria-label="Pokémon escolhidos">
-            {members.map(({ id, entry }) => <li key={id} className="sl-team-partner" style={typeStyle(entry.types[0])}>
+            {members.map(({ id, shown: entry }) => <li key={id} className="sl-team-partner" style={typeStyle(entry.types[0])}>
                 <div className="sl-team-portrait"><Sprite entry={entry} /></div>
                 <strong>{entry.name}</strong>
                 <div className="sl-team-types">{entry.types.map(type => <Type key={type} type={type} />)}</div>
@@ -312,13 +313,14 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
     const [members, setMembers] = useState(draft?.members || []);
     const [filters, setFilters] = useState({ ...EMPTY_FILTERS, ...draft?.filters });
     const [visibleByTier, setVisibleByTier] = useState({});
+    const [columns, setColumns] = useState(4);
     const [selected, setSelected] = useState(null);
     const [added, setAdded] = useState("");
     const [picking, setPicking] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const operation = useRef(null);
-    const roster = members.map(member => ({ ...member, entry: semLendasEntry(member.entryId) })).filter(member => member.entry);
+    const roster = members.map(member => ({ ...member, entry: semLendasEntry(member.entryId) })).filter(member => member.entry).map(member => ({ ...member, shown: mode === "with" && member.form ? semLendasBattleForms(member.entry).find(form => form.form === member.form) || member.entry : member.entry }));
     const teamFull = roster.length >= SEM_LENDAS_TEAM_LIMIT;
     const workspace = useRef(null);
     useEffect(() => {
@@ -336,15 +338,33 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
             }));
             return battleGallery.filter(shown => matched.has(shown) && kinds.includes(shown.gimmick)
                 && (!filters.type || shown.types.includes(filters.type))
-                && (!filters.tier || shown.entry.tier === filters.tier)
+                && (!filters.tier || semLendasRanking(shown.entry, mode).tier === filters.tier)
                 && (!filters.combo || comboKey(shown.types) === filters.combo))
-                .map(shown => ({ entry: shown.entry, shown }));
+                .map(shown => ({ entry: shown.entry, shown })).sort((a, b) => compareRank(mode)(a.entry, b.entry));
         }
         const matched = new Set(searchSemLendas(filters.search, filters.generation).map(entry => entry.id));
-        return ranked.filter(entry => matched.has(entry.id) && (!filters.type || entry.types.includes(filters.type))
-            && (!filters.tier || entry.tier === filters.tier) && (!filters.combo || comboKey(entry.types) === filters.combo))
-            .map(entry => ({ entry, shown: entry }));
+        return profiles.filter(entry => matched.has(entry.id) && (!filters.type || entry.types.includes(filters.type))
+            && (!filters.tier || semLendasRanking(entry, mode).tier === filters.tier) && (!filters.combo || comboKey(entry.types) === filters.combo))
+            .sort(compareRank(mode)).map(entry => ({ entry, shown: entry }));
     }, [filters, mode]);
+    useEffect(() => {
+        if (tab !== "pokemon") return;
+        const grid = workspace.current?.querySelector(".sl-gallery");
+        if (!grid) return;
+        const measure = () => {
+            const count = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length;
+            if (!count) return;
+            setColumns(count);
+            setVisibleByTier(current => {
+                const next = Object.fromEntries(TIERS.map(tier => [tier, completeTierRows(count, current[tier])]));
+                return TIERS.every(tier => next[tier] === current[tier]) ? current : next;
+            });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(grid);
+        return () => observer.disconnect();
+    }, [tab, gallery]);
     const activeForms = mode === "with" ? filters.gimmick.split("+").filter(Boolean) : [];
     const availableCombos = activeForms.length
         ? [...new Set([...battleGallery.filter(form => activeForms.includes(form.gimmick)).map(form => comboKey(form.types)), filters.combo].filter(Boolean))]
@@ -365,9 +385,9 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
         const selected = semLendasRecordEntry(name);
         if (selected) setSelected({ ...selected, record: { measure, value, explanation } });
     };
-    const addEntry = entry => {
+    const addEntry = (entry, shown = entry) => {
         if (teamFull || saving) return;
-        const member = { id: createId("partner"), entryId: entry.id };
+        const member = { id: createId("partner"), entryId: entry.id, ...(shown !== entry ? { form: shown.form } : {}) };
         setMembers(current => current.length < SEM_LENDAS_TEAM_LIMIT ? [...current, member] : current);
         setError("");
         setAdded(`${entry.name} entrou na equipe.`);
@@ -380,7 +400,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
         setSaving(true);
         setError("");
         try {
-            const pokemon = await Promise.all(roster.map(({ entry, id }) => prepareSemLendasPartner(entry, id)));
+            const pokemon = await Promise.all(roster.map(({ entry, id, shown }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, semLendasEntry: entry.id, ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
             if (controller.signal.aborted) return;
             if (!await onCreateBox({ name: name.trim() || "Minha equipe", pokemon })) throw new Error("Não foi possível criar a Box agora.");
             setDraft({ tab: "team", mode, name: "Minha equipe", members: [], filters });
@@ -429,9 +449,9 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
             </div>
             {gallery.length === 0 && <p className="sl-muted">Nenhum resultado para estes filtros.</p>}
             {TIERS.map(tier => {
-                const entries = gallery.filter(({ entry }) => entry.tier === tier);
+                const entries = gallery.filter(({ entry }) => semLendasRanking(entry, mode).tier === tier);
                 if (!entries.length) return null;
-                const visible = visibleByTier[tier] || TIER_PAGE;
+                const visible = visibleByTier[tier] || completeTierRows(columns);
                 return <section className="sl-tier" key={tier} aria-labelledby={`sl-tier-${tier}`} style={{ "--sl-tier-accent": TIER_COLORS[tier] }}>
                     <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>Tier {tier}</h3>
                         <span>{galleryCount(entries.length, activeForms.length)}</span></header>
@@ -447,7 +467,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
                     {visible < entries.length && <button className="dex-load-more room-secondary-button" type="button"
                         onClick={event => {
                             const list = event.currentTarget.closest(".sl-tier");
-                            setVisibleByTier(current => ({ ...current, [tier]: visible + TIER_PAGE }));
+                            setVisibleByTier(current => ({ ...current, [tier]: visible + 2 * columns }));
                             requestAnimationFrame(() => {
                                 const firstNewCard = list.querySelectorAll(".dex-entry-main")[visible];
                                 if (!firstNewCard) return;

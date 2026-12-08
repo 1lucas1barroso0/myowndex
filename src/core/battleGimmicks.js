@@ -1,5 +1,6 @@
-import { semLendasGimmickAvailable } from "./semLendasFormat.js";
+import { semLendasGimmickAvailable, semLendasRules } from "./semLendasFormat.js";
 import { isCommanderGuest } from "./commander.js";
+import zStatus from "../data/sem-lendas-z-status.json" with { type: "json" };
 import zaForms from "../data/mega-za-forms.json" with { type: "json" };
 import { calculateStat, convertToTTRPG, NATURES } from "./mechanics.js";
 import { getPokemonSpriteSources } from "./pokemonSpriteSources.js";
@@ -47,7 +48,7 @@ const GMAX_SPECIES = new Set([
 ]);
 export const gmaxEligible = token => GMAX_SPECIES.has(baseSpecies(token).split("-")[0])
  && !/-(?:alola|galar|hisui|paldea)(?:-|$)/.test(baseSpecies(token));
-const formIdentity = token => slug(token?.gimmickState?.base?.formName || token?.formName || token?.speciesName);
+const formIdentity = token => slug(token?.gimmickState?.persistentBase?.formName || token?.gimmickState?.base?.formName || token?.formName || token?.speciesName);
 export const gmaxFormFor = token => {
  const species=baseSpecies(token).split("-")[0], form=formIdentity(token);
  if(species==="toxtricity")return `toxtricity-${form.includes("low-key")?"low-key":"amped"}-gmax`;
@@ -162,9 +163,10 @@ export const normalizeGimmickState = value=>{
  return {...baseState(),active,used,rounds:integerInRange(value?.rounds,0,3,0),
    base:value?.base&&typeof value.base==="object"?baseline(value.base):null,
    maxEntryHp: value?.maxEntryHp == null ? null : integerInRange(value.maxEntryHp,0,MAX_BATTLE_HP,0),
-   form:slug(value?.form).slice(0,80)};
+   form:slug(value?.form).slice(0,80),
+   ...(value?.persistentBase ? {persistentBase:baseline(value.persistentBase),megaForm:slug(value.megaForm).slice(0,80)} : {})};
 };
-const baseSpecies=token=>slug(token?.gimmickState?.base?.speciesName||token?.speciesName).replace(/-(?:mega(?:-[xy])?|gmax)$/,"");
+const baseSpecies=token=>slug(token?.gimmickState?.persistentBase?.speciesName||token?.gimmickState?.base?.speciesName||token?.speciesName).replace(/-(?:mega(?:-[xy])?|gmax)$/,"");
 export const megaFormFor = token =>{
  const item=slug(token?.item),species=baseSpecies(token);
  if(species==="rayquaza" && Number(token.speciesId)===384)
@@ -190,10 +192,11 @@ export const trainerHasUsedGimmick = (token,snapshot,kind="") => {
 export const getGimmickChoices = (token, {phase="batalha",snapshot=null}={})=>{
  if(!token || token.currentHp<=0 || isCommanderGuest(token) || phase!=="batalha" || snapshot?.battleEnded || snapshot?.initiative?.length)return [];
  const state=normalizeGimmickState(token.gimmickState,token);
- if(state.active)return [];
+ const layered=semLendasRules(snapshot);
+ if(state.active&&!layered)return [];
  const used=new Set(state.used);
  const locked=["mega","tera","dyna","gmax","eternamax","ultra","z"].some(id=>used.has(id));
- if(locked)return [];
+ if(locked&&!layered)return [];
  const options=[];
  const primal=primalFormFor(token),ultra=ultraFormFor(token);
  // Primal Reversion is per Pokémon, without the once-per-trainer Mega limit.
@@ -205,16 +208,17 @@ export const getGimmickChoices = (token, {phase="batalha",snapshot=null}={})=>{
  // Eternamax is a Narrator-directed Eternatus boss form, not normal Dynamax.
  if((baseSpecies(token)==="eternatus" || token.speciesId===890) && !used.has("eternamax"))
    options.push({id:"eternamax",label:"Eternamax (Narrador)",form:"eternatus-eternamax",hint:"Forma especial de chefe • 100 m • duração controlada pelo Narrador"});
- if(megaFormFor(token)&&!used.has("mega")&&!trainerHasUsedGimmick(token,snapshot,"mega"))options.push({id:"mega",label:"Mega Evolução",form:megaFormFor(token),hint:megaFormFor(token)==="rayquaza-mega"?"Dragon Ascent conhecido • sem Z-Crystal":"Mega Stone correspondente equipada"});
+ if(state.active!=="gmax"&&state.active!=="dyna"&&megaFormFor(token)&&!used.has("mega")&&!trainerHasUsedGimmick(token,snapshot,"mega"))options.push({id:"mega",label:"Mega Evolução",form:megaFormFor(token),hint:megaFormFor(token)==="rayquaza-mega"?"Dragon Ascent conhecido • sem Z-Crystal":"Mega Stone correspondente equipada"});
  if(token.canTerastallize!==false && (slug(token.teraType)||Number(token.speciesId)===10276) && !used.has("tera")&&!trainerHasUsedGimmick(token,snapshot,"tera"))options.push({id:"tera",label:"Terastalização",hint:Number(token.speciesId)===10276?"Terapagos assume a forma Stellar":`Tipo Tera: ${token.teraType}`});
  const level=integerInRange(token.dynamaxLevel,0,10,0);
  if(!["zacian", "zamazenta", "eternatus"].some(name=>baseSpecies(token).split("-")[0]===name) && ![888,889,890,10188,10189].includes(Number(token.speciesId)) && (token.canDynamax === true || (token.canDynamax == null && level>0))&&!used.has("dyna")&&!used.has("gmax")&&!trainerHasUsedGimmick(token,snapshot,"dyna")){
    options.push({id:"dyna",label:"Dynamax",hint:`Nível Dynamax ${level} • 3 rodadas`});
-   if(Boolean(token.canGMax) && gmaxEligible(token))options.push({id:"gmax",label:"Gigantamax",form:gmaxFormFor(token),hint:"Fator Gigantamax na ficha • 3 rodadas"});
+   if(Boolean(token.canGMax) && !used.has("mega") && gmaxEligible(token))options.push({id:"gmax",label:"Gigantamax",form:gmaxFormFor(token),hint:"Fator Gigantamax na ficha • 3 rodadas"});
  }
  return options.filter(option => semLendasGimmickAvailable(token, snapshot,
     option.id === "mega" && option.form?.endsWith("-mega-z") ? "mega-z" : option.id));
 };
+export const semLendasZStatus = name => zStatus[slug(name)] || null;
 export const zCrystalIds = [...NORMAL_CRYSTALS.keys(), ...Object.keys(SPECIFIC_Z)];
 export const canUseZMove = (token,move,snapshot=null) => {
  if(!token || !move || !Array.isArray(token.moves) || !token.moves.includes(slug(move.name)) || token.currentHp<=0)return false;
@@ -227,7 +231,7 @@ export const canUseZMove = (token,move,snapshot=null) => {
     && moveId==="photon-geyser" && !state.used.includes("z")
     && !trainerHasUsedGimmick(token,snapshot,"z")
     && slug(move.damage_class?.name)!=="status")return true;
- if(trainerHasUsedGimmick(token,snapshot,"z")||state.active||state.used.some(id=>["z","mega","tera","dyna","gmax","eternamax","primal","ultra"].includes(id))||!slug(token.item).endsWith("-z")||slug(move.damage_class?.name)==="status")return false;
+ if(trainerHasUsedGimmick(token,snapshot,"z")||(semLendasRules(snapshot)?(["dyna","gmax"].includes(state.active)||state.used.includes("z")):(state.active||state.used.some(id=>["z","mega","tera","dyna","gmax","eternamax","primal","ultra"].includes(id))))||!slug(token.item).endsWith("-z")||(slug(move.damage_class?.name)==="status"&&!(semLendasRules(snapshot)&&semLendasZStatus(moveId)&&NORMAL_CRYSTALS.has(crystal))))return false;
  const specific=SPECIFIC_Z[crystal];
  if(specific) {
    const form=formIdentity(token), species=baseSpecies(token).replace(/-alola$/, "");
@@ -268,7 +272,16 @@ export const applyGimmick = (token,id,{formData=null,snapshot=null}={})=>{
  if(option.form && (!formData || slug(formData.name)!==option.form || !Array.isArray(formData.stats)))return {applied:false,token,reason:"Não foi possível confirmar a forma oficial."};
  const state=normalizeGimmickState(token.gimmickState,token);
  const nextState={...state,active:id,used:[...new Set([...state.used,id])],rounds:id==="dyna"||id==="gmax"?3:id==="ultra"?1:0,base:baseline(token),form:option.form||""};
- let changed={...token,gimmickState:nextState,teraActive:id==="tera"};
+ const layered=semLendasRules(snapshot);
+ if(layered){
+   nextState.persistentBase=state.persistentBase||state.base||baseline(token);
+   nextState.megaForm=id==="mega"?option.form:state.megaForm||"";
+   if(id==="mega")nextState.base=nextState.persistentBase;
+   if(id==="tera"&&state.active){
+     return {applied:true,token:{...token,teraActive:true,gimmickState:{...state,used:nextState.used,persistentBase:nextState.persistentBase,megaForm:nextState.megaForm}}};
+   }
+ }
+ let changed={...token,gimmickState:nextState,teraActive:id==="tera"||(layered&&Boolean(token.teraActive))};
  if(stellarTerapagos)changed={...rebuildWithForm(changed,TERAPAGOS_FORMS.stellar),teraType:"stellar",teraActive:true};
  if(id==="dyna"||id==="gmax"){
    const hpFactor=30+integerInRange(token.dynamaxLevel,0,10,0);
@@ -322,6 +335,12 @@ export const endGimmick = (token,{reset=false}={})=>{
    ? token.currentHp===token.maxHp ? base.maxHp : base.currentHp+Math.floor((token.currentHp-state.maxEntryHp)*base.maxHp/token.maxHp)
    : Math.ceil(ratio*base.maxHp);
  const restored={...token,...base,currentHp:Math.min(base.maxHp,token.currentHp<=0?0:Math.max(1,returnedHp))};
+ if(state.persistentBase&&maxForm){
+   const persistent=state.megaForm?"mega":token.teraActive?"tera":"";
+   const next={...restored,stats:calculateStagedStats(restored),teraActive:Boolean(token.teraActive),
+     gimmickState:{...state,active:persistent,rounds:0,base:persistent?state.persistentBase:null,form:state.megaForm||"",maxEntryHp:null}};
+   return reset?endGimmick(next,{reset:true}):next;
+ }
  return {...restored,stats:calculateStagedStats(restored),gimmickState:reset?baseState():{...state,active:"",rounds:0,base:null,form:""},teraActive:false};
 };
 export const advanceGimmickRound = token => {

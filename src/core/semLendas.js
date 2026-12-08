@@ -1,3 +1,4 @@
+import modeRankings from "../data/sem-lendas-tiers-mode.json" with { type: "json" };
 import data from "../data/sem-lendas.json" with { type: "json" };
 import forms from "../data/forms.json" with { type: "json" };
 import references from "../data/sem-lendas-references.json" with { type: "json" };
@@ -16,6 +17,8 @@ import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
 export const semLendasData = data;
+export const semLendasRanking = (entry, mode) => modeRankings[entry.id]?.[mode] || entry;
+export const completeTierRows = (columns, count = 0) => Math.max(2, Math.ceil(count / Math.max(1, columns))) * Math.max(1, columns);
 const excludedDex = new Set(data.excluded.excluded_dex);
 const excludedLines = new Set(data.excluded.excluded_families);
 export const SEM_LENDAS_TEAM_LIMIT = 6;
@@ -39,10 +42,11 @@ export const semLendasMoves = entry => entry.moves.map(id => data.moves[id]);
 export function semLendasMovePools(entry, mode) {
     const pools = new Map([[entry.version, { version: entry.version, moves: semLendasMoves(entry), kinds: [] }]]);
     if (mode === "with") {
+        pools.get(entry.version).kinds.push("tera", "stellar", "dyna", "z");
         for (const [kind, version, indices] of entry.routes || []) {
             const pool = pools.get(version) || { version, moves: [], kinds: [] };
             pool.moves = [...new Set([...pool.moves, ...indices.map(index => data.moves[index])])];
-            pool.kinds.push(kind);
+            if (!pool.kinds.includes(kind)) pool.kinds.push(kind);
             pools.set(version, pool);
         }
     }
@@ -110,7 +114,8 @@ export function semLendasBattleForms(entry) {
         const abilities = championsAbility ? [championsAbility] : current?.abilities?.length
             ? current.abilities.map(({ ability }) => ability.name) : data.abilities;
         return [{
-            ...data, version, moves, dex: entry.dex, sprite: String(data.pokemonId),
+            ...data, version, moves, dex: entry.dex,
+            ...(gigantamax ? {} : { stone: megaStoneIds.find(item => megaFormFor({ ...token, item }) === key) }), sprite: String(data.pokemonId),
             name: formatEnglishName(key), gimmick: gigantamax ? "gmax" : "mega",
             types: gigantamax ? entry.types : data.types,
             stats: gigantamax ? entry.stats : data.stats,
@@ -120,22 +125,22 @@ export function semLendasBattleForms(entry) {
     });
 }
 
-export function semLendasItems(entry, mode) {
+export function semLendasItems(entry, mode, rules = 2) {
     const regular = heldItems.versions[entry.version] || [];
     if (mode !== "with") return regular;
     const token = itemToken(entry);
     const mega = supports(entry, ["mega", "mega-z"]) ? megaStoneIds.filter(item => megaFormFor({ ...token, item })) : [];
     const zPool = new Set(entry.routes.filter(([kind]) => kind === "z").flatMap(([, , moves]) => moves));
-    const zOptions = [...zPool].map(index => data.moves[index]);
-    const z = zCrystalIds.filter(item => zOptions.some(name => crystalWorks({ ...token, item, moves: [name] }, name)));
+    const zOptions = rules === 2 ? semLendasMoves(entry) : [...zPool].map(index => data.moves[index]);
+    const z = zCrystalIds.filter(item => zOptions.some(name => crystalWorks({ ...token, item, moves: [name] }, name, rules === 2 ? entry.version : 18, rules)));
     return [...new Set([...regular, ...mega, ...z])];
 }
-function crystalWorks(token, name) {
-    const [type, category] = semLendasMoveClass(name, 18) || [];
-    return Boolean(type && canUseZMove(token, { name, type: { name: type }, damage_class: { name: category } }));
+function crystalWorks(token, name, version = 18, rules = 1) {
+    const [type, category] = semLendasMoveClass(name, version) || [];
+    return Boolean(type && canUseZMove(rules === 2 ? { ...token, semLendasRoutes: { z: [name] } } : token, { name, type: { name: type }, damage_class: { name: category } }, rules === 2 ? { semLendas: { mode: "with", rules: 2 } } : null));
 }
 
-export function semLendasRoutes(entry, pokemon) {
+export function semLendasRoutes(entry, pokemon, rules = 2) {
     const token = itemToken(entry, pokemon);
     const result = {};
     for (const [kind, , indices] of entry.routes) {
@@ -149,10 +154,19 @@ export function semLendasRoutes(entry, pokemon) {
             result[kind] = true;
         }
     }
+    if (rules === 2) {
+        const regular = new Set(semLendasMoves(entry));
+        if (token.moves.length && token.moves.every(name => regular.has(name))) {
+            Object.assign(result, { tera: true, stellar: true, dyna: true });
+            const z = token.moves.filter(name => crystalWorks({ ...token, item: pokemon.item }, name, entry.version, 2));
+            if (z.length) result.z = z;
+            else delete result.z;
+        }
+    }
     return result;
 }
 
-export function validateSemLendasTeam(input, mode) {
+export function validateSemLendasTeam(input, mode, rules = 2) {
     const roster = input?.pokemon || input?.partners || [];
     if (!Array.isArray(roster) || roster.length < 1 || roster.length > SEM_LENDAS_TEAM_LIMIT) return ["Inscreva de 1 a 6 Pokémon por treinador."];
     const identities = roster.map(item => findSemLendasEntry(item || {}));
@@ -169,11 +183,11 @@ export function validateSemLendasTeam(input, mode) {
         if (pokemon.id && ids.has(pokemon.id)) issues.push("a mesma ficha ocupa duas vagas");
         ids.add(pokemon.id);
         if (pokemon.customStats || clean(pokemon.customTypes).length) issues.push("use os atributos e tipos oficiais");
-        if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability)) issues.push("escolha uma das habilidades da forma");
+        if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !(rules === 2 && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
         const learnset = new Set(semLendasMoves(entry).map(moveId));
         const moves = clean(pokemon.moves);
         const item = pokemon.item || "";
-        const routes = mode === "with" ? semLendasRoutes(entry, pokemon) : {};
+        const routes = mode === "with" ? semLendasRoutes(entry, pokemon, rules) : {};
         const mega = mode === "with" && megaStoneIds.includes(item) && megaFormFor({ ...itemToken(entry, pokemon), item });
         const hasMega = mega && routes[mega.endsWith("-mega-z") ? "mega-z" : "mega"];
         const hasTera = pokemon.teraType && (Object.hasOwn(data.chart, pokemon.teraType) || pokemon.teraType === "stellar")
@@ -184,7 +198,7 @@ export function validateSemLendasTeam(input, mode) {
         } else if (!moves.every(move => learnset.has(moveId(move)))) {
             issues.push("escolha golpes do repertório regular desta forma");
         }
-        if (item && !semLendasItems(entry, mode).includes(item)) issues.push("troque o item para inscrever nesta modalidade");
+        if (item && !semLendasItems(entry, mode, rules).includes(item)) issues.push("troque o item para inscrever nesta modalidade");
         if (mode === "with") {
             if (megaStoneIds.includes(item) && !hasMega) issues.push("os golpes escolhidos não são compatíveis com a Mega equipada");
             if (zCrystalIds.includes(item) && !routes.z) issues.push("o cristal exige um golpe compatível");
@@ -265,7 +279,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
     for (const token of [...next.tokens, ...next.benchTokens]) {
         const previous = before.get(token.id);
         const trainer = token.semLendasTrainer;
-        if (!trainer || !semLendasEntry(token.semLendasEntry)) throw new RangeError("Inscreva o Pokémon por uma equipe Sem Lendas.");
+        if (!trainer || !semLendasEntry(token.semLendasEntry) || (current.semLendas.rules === 2 && token.semLendasRules !== 2)) throw new RangeError("Inscreva o Pokémon por uma equipe Sem Lendas.");
         if (!previous) {
             const entry = semLendasEntry(token.semLendasEntry);
             if (token.gimmickState.active || token.gimmickState.used.length || token.teraActive ||
@@ -276,7 +290,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
                 species: { id: token.speciesId, name: entry.pokemonName, species: { url: String(entry.dex) } },
                 ability: token.ability, item: token.traitState?.item?.originalId || token.item,
                 moves: token.moves, teraType: token.teraType, canDynamax: token.canDynamax, canGMax: token.canGMax };
-            if (sortedKeys(token.semLendasRoutes) !== sortedKeys(semLendasRoutes(entry, pokemon))
+            if (sortedKeys(token.semLendasRoutes) !== sortedKeys(semLendasRoutes(entry, pokemon, current.semLendas.rules || 1))
                 || token.originalTypes.join("/") !== entry.types.join("/")) {
                 throw new RangeError("Os dados desta inscrição não correspondem à edição do Sem Lendas.");
             }
@@ -285,7 +299,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
             groups.set(trainer, added);
             continue;
         }
-        if (trainer !== previous.semLendasTrainer || token.semLendasEntry !== previous.semLendasEntry
+        if (trainer !== previous.semLendasTrainer || token.semLendasEntry !== previous.semLendasEntry || token.semLendasRules !== previous.semLendasRules
             || token.semLendasTeamSize !== previous.semLendasTeamSize
             || token.ownerPlayerId !== previous.ownerPlayerId || token.teamShareId !== previous.teamShareId
             || sortedKeys(token.semLendasRoutes) !== sortedKeys(previous.semLendasRoutes)
@@ -295,20 +309,20 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
         const addedUses = token.gimmickState.used.filter(kind => !previous.gimmickState.used.includes(kind));
         const activation = token.gimmickState.active && token.gimmickState.active !== previous.gimmickState.active;
         if (addedUses.length || activation || (token.teraActive && !previous.teraActive)) {
-            const kind = token.gimmickState.active;
-            if (addedUses.length !== 1 || addedUses[0] !== kind || !activation
+            const kind = current.semLendas.rules === 2 ? addedUses[0] : token.gimmickState.active;
+            if (addedUses.length !== 1 || addedUses[0] !== kind || (!activation && current.semLendas.rules !== 2)
                 || !current.tokens.some(candidate => candidate.id === token.id)
                 || !getChoices(previous, { phase: current.phase, snapshot: { ...current, semLendasUsed: updated.semLendasUsed } })
-                    .some(option => option.id === kind && (option.form || "") === token.gimmickState.form)) {
+                    .some(option => option.id === kind && (option.form || "") === (kind === "tera" ? "" : kind === "mega" && token.gimmickState.megaForm ? token.gimmickState.megaForm : token.gimmickState.form))) {
                 throw new RangeError("A gimmick está indisponível para este treinador nesta batalha.");
             }
-            updated = recordUse(updated, token);
+            updated = recordUse(updated, token, kind);
         }
     }
     for (const [trainer, members] of groups) {
         if ([...before.values()].some(token => token.semLendasTrainer === trainer)) throw new RangeError("Este treinador já inscreveu uma equipe.");
         if (members.some(({ size }) => size && size !== members.length)) throw new RangeError("Inscreva a equipe inteira de uma vez.");
-        const errors = validateSemLendasTeam({ pokemon: members.map(member => member.pokemon) }, current.semLendas.mode);
+        const errors = validateSemLendasTeam({ pokemon: members.map(member => member.pokemon) }, current.semLendas.mode, current.semLendas.rules || 1);
         if (errors.length) throw new RangeError(errors[0]);
     }
     return updated;

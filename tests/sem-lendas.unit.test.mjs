@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyGimmick, canUseZMove, getGimmickChoices } from "../src/core/battleGimmicks.js";
+import { applyGimmick, canUseZMove, getGimmickChoices, endGimmick, advanceGimmickRound } from "../src/core/battleGimmicks.js";
 import { addTeamToSnapshot, createRoomSnapshot, normalizeRoomSnapshot, startNewRoomBattle, updateSemLendasRoomSnapshot } from "../src/core/room.js";
-import { findSemLendasEntry, makeSemLendasPokemon, prepareSemLendasPartner, searchSemLendas, semLendasBattleForms, semLendasData, semLendasEntry, semLendasItems, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, validateSemLendasTeam } from "../src/core/semLendas.js";
+import { completeTierRows, semLendasRanking, findSemLendasEntry, makeSemLendasPokemon, prepareSemLendasPartner, searchSemLendas, semLendasBattleForms, semLendasData, semLendasEntry, semLendasItems, semLendasMatchup, semLendasMoveClass, semLendasMovePools, semLendasRecordEntry, validateSemLendasTeam } from "../src/core/semLendas.js";
 import { getPokemonSpriteSources } from "../src/core/pokemonSpriteSources.js";
 import { createDexPartner } from "../src/core/team.js";
 import { applyRecordAppearance } from "../src/core/pokemonRecordForms.js";
@@ -18,7 +18,7 @@ const team = (id) => ({ id, name: id, pokemon: [
     pokemon("ninjask", "protect"),
     pokemon("rampardos", "earthquake"),
 ] });
-const setup = mode => normalizeRoomSnapshot({ ...createRoomSnapshot("Sem Lendas"), phase: "intervalo", semLendas: semLendasFormat(mode) });
+const setup = (mode, rules = 2) => normalizeRoomSnapshot({ ...createRoomSnapshot("Sem Lendas"), phase: "intervalo", semLendas: semLendasFormat(mode, rules) });
 const addRoster = (room, roster, ownerPlayerId = "", side = "ally") =>
     addTeamToSnapshot(room, roster, side, ownerPlayerId, { activePokemonIds: roster.pokemon.slice(0, 2).map(x => x.id), benchRemaining: true });
 const iceBeam = { name: "ice-beam", type: { name: "ice" }, damage_class: { name: "special" },
@@ -80,7 +80,7 @@ test("competition starts with a full validated roster, retaining only chosen act
 });
 
 test("the gimmick ledger survives removal and serialization, with different trainers tracked independently", () => {
-    const initial = setup("with");
+    const initial = setup("with", 1);
     const first = addRoster(initial, team("um"), "a");
     const second = addRoster(first.room, team("dois"), "b", "opponent");
     const room = startNewRoomBattle(second.room);
@@ -117,7 +117,7 @@ test("the no-gimmick mode blocks the action paths while ordinary rooms still all
 test("the regular Mega and the Mega Z stone each use their own repertoire", () => {
     const roster = team("Mega de Absol");
     roster.pokemon[0] = pokemon("absol", "assurance", { item: "absolite-z" });
-    assert.match(validateSemLendasTeam(roster, "with")[0], /Mega equipada/);
+    assert.match(validateSemLendasTeam(roster, "with", 1)[0], /Mega equipada/);
     roster.pokemon[0].item = "absolite";
     assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
 });
@@ -160,7 +160,8 @@ test("main and competitive Dex classify forms by debut, independently of Nationa
 test("a gimmick configuration must have a legal route for the chosen moves", () => {
     const unown = team("sem rota");
     unown.pokemon[0] = pokemon("unown", "hidden-power", { canDynamax: true, teraType: "psychic" });
-    const errors = validateSemLendasTeam(unown, "with");
+    const errors = validateSemLendasTeam(unown, "with", 1);
+    assert.deepEqual(validateSemLendasTeam(unown, "with"), []);
     assert.ok(errors.some(error => /Dynamax/.test(error)));
     assert.ok(errors.some(error => /Terastalização/.test(error)));
     unown.pokemon[1].item = "";
@@ -248,4 +249,78 @@ test("battle galleries resolve each eligible transformation with its own 2D spri
             assert.ok(getPokemonSpriteSources({ pokemonId: form.pokemonId, spriteKey: form.sprite }).static.length, form.name);
         }
     }
+});
+
+test("revised rankings keep the complete roster and use the selected modality", () => {
+    const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p, mode).tier === tier).length]));
+    assert.deepEqual(counts("without"), { S:82,A:274,B:246,C:256,D:75,E:22 });
+    assert.deepEqual(counts("with"), { S:81,A:277,B:246,C:254,D:75,E:22 });
+    assert.equal(completeTierRows(5), 10);
+    assert.equal(completeTierRows(4, 10), 12);
+    assert.equal(completeTierRows(3, 20), 21);
+});
+
+test("independent trainer permissions allow Tera, Max and Z without losing persistent layers", () => {
+    const initial = setup("with");
+    const roster = team("um");
+    roster.pokemon[0].canDynamax = true;
+    roster.pokemon[0].dynamaxLevel = 10;
+    roster.pokemon[0].ability = "battle-bond";
+    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    const first = addRoster(initial, roster, "a");
+    const second = addRoster(first.room, team("dois"), "b", "opponent");
+    const room = startNewRoomBattle(second.room);
+    const user = select(room, "gengar", "a");
+    const tera = activateTera(room, user);
+    const transformed = select(tera, "gengar", "a");
+    const max = applyGimmick(transformed, "dyna", { snapshot: tera });
+    assert.equal(max.applied, true, max.reason);
+    const current = updateSemLendasRoomSnapshot(tera, normalizeRoomSnapshot({ ...tera, tokens: tera.tokens.map(t => t.id === user.id ? max.token : t) }));
+    assert.deepEqual(current.semLendasUsed, ["player:a|tera", "player:a|dynamax"]);
+    assert.equal(select(current, "gengar", "a").teraActive, true);
+    assert.equal(endGimmick(select(current, "gengar", "a")).gimmickState.active, "tera");
+    const z = useZ(current, select(current, "blissey", "a"), select(current, "blissey", "b")).nextSnapshot;
+    assert.deepEqual(z.semLendasUsed, ["player:a|tera", "player:a|dynamax", "player:a|z"]);
+    assert.equal(canUseZMove(select(z, "blissey", "a"), iceBeam, z), false);
+    assert.equal(canUseZMove(select(z, "blissey", "b"), iceBeam, z), true);
+    assert.equal(advanceGimmickRound(advanceGimmickRound(advanceGimmickRound(max.token))).teraActive, true);
+});
+
+test("Mundo Perdido remains legal without altering the confirmed configuration", () => {
+    const roster = { pokemon: [
+        pokemon("aerodactyl", "rock-slide", { ability: "battle-bond", item: "aerodactylite", teraType: "flying", moves: ["rock-slide","dual-wingbeat","earthquake","stealth-rock"] }),
+        pokemon("ursalunabloodmoon", "blood-moon", { ability: "minds-eye", item: "silk-scarf", teraType: "normal", moves: ["blood-moon","earth-power","hyper-voice","vacuum-wave"] }),
+        pokemon("basculegion", "last-respects", { ability: "adaptability", item: "choice-scarf", teraType: "ghost", moves: ["last-respects","wave-crash","aqua-jet","flip-turn"] }),
+        pokemon("sneasler", "close-combat", { ability: "unburden", item: "focus-sash", teraType: "flying", moves: ["close-combat","dire-claw","fire-punch","acrobatics"] }),
+        pokemon("dracovish", "fishious-rend", { ability: "strong-jaw", item: "choice-band", teraType: "grass", moves: ["fishious-rend","crunch","psychic-fangs","ice-fang"] }),
+        pokemon("samurotthisui", "ceaseless-edge", { ability: "sharpness", item: "assault-vest", teraType: "poison", shiny: true, moves: ["ceaseless-edge","razor-shell","sacred-sword","sucker-punch"] }),
+    ].map(p => ({ ...p, canDynamax: true, dynamaxLevel: 10 })) };
+    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    roster.pokemon[1].item = "normalium-z";
+    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    const initial = setup("with");
+    const first = addRoster(initial, roster, "a");
+    assert.equal(first.reason, undefined);
+    const room = startNewRoomBattle(first.room);
+    const aero = select(room, "aerodactyl", "a");
+    const formData = { id:10042, name:"aerodactyl-mega", types:[{type:{name:"rock"}},{type:{name:"flying"}}], abilities:[{ability:{name:"tough-claws"}}], stats: ["hp","attack","defense","special-attack","special-defense","speed"].map((name,i)=>({stat:{name},base_stat:[80,135,85,70,95,150][i]})) };
+    const activate = (current,id) => {
+        const user = select(current,"aerodactyl","a");
+        const result = applyGimmick(user,id,{snapshot:current,...(id==="mega"?{formData}:{})});
+        assert.equal(result.applied,true,result.reason);
+        return updateSemLendasRoomSnapshot(current,normalizeRoomSnapshot({...current,tokens:current.tokens.map(t=>t.id===aero.id?result.token:t)}));
+    };
+    const mega = activate(room,"mega");
+    assert.equal(select(mega,"aerodactyl","a").ability,"tough-claws");
+    const max = activate(mega,"dyna");
+    const tera = activate(max,"tera");
+    const layered = select(tera,"aerodactyl","a");
+    assert.deepEqual(tera.semLendasUsed,["player:a|mega","player:a|dynamax","player:a|tera"]);
+    assert.equal(layered.teraActive,true);
+    const restored=endGimmick(layered);
+    assert.equal(restored.ability,"tough-claws");
+    assert.equal(restored.speciesName,"aerodactyl-mega");
+    assert.equal(restored.teraActive,true);
+    assert.equal(endGimmick(restored,{reset:true}).ability,"battle-bond");
+    assert.equal(tera.benchTokens.find(t=>t.semLendasEntry==="samurotthisui").shiny,true);
 });

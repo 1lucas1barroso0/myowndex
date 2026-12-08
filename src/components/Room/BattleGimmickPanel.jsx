@@ -78,13 +78,14 @@ export default function BattleGimmickPanel({snapshot,role,selectedTokenId,onSele
           </label>
         </header>
         {state.active ? <div className={`battle-gimmick-current is-${state.active}`} role="status">
-            <b>{headings[state.active]||"Forma especial"} ativa</b>
-            {state.active==="tera"&&<small>Tipo Tera: {formatName(token.teraType)}</small>}
+            <b>{headings[state.active]||"Forma especial"} ativa{state.megaForm && state.active!=="mega" ? " · Mega Evolução" : ""}</b>
+            {token.teraActive&&<small>Tipo Tera: {formatName(token.teraType)}</small>}
             {["dyna","gmax"].includes(state.active)&&state.rounds>0&&<small>HP na entrada {state.base?.currentHp}/{state.base?.maxHp} → HP Max atual {token.currentHp}/{token.maxHp} · {state.rounds} {state.rounds===1?"rodada restante":"rodadas restantes"}</small>}
             {state.active==="primal" && <small>Orb equipada • sem limite de três rodadas</small>}
             {state.active==="ultra" && state.rounds>0 && <small>Light That Burns the Sky fica disponível na próxima rodada</small>}
             {["eternamax","primal"].includes(state.active) && role==="narrator" && <button type="button" disabled={Boolean(busy)} onClick={()=>void onTokenChange(endGimmick(token))}>{state.active==="primal"?"Encerrar Reversão Primitiva":"Encerrar Eternamax"}</button>}
-        </div> : options.length>0&&<div className="battle-gimmick-actions">
+        </div> : null}
+        {options.length>0&&<div className="battle-gimmick-actions">
             {options.map(choice=><button type="button" key={choice.id} className={`gimmick-action gimmick-${choice.id}`}
               title={choice.hint} disabled={role!=="narrator"||Boolean(busy)}
               onClick={()=>void activate(choice)}>
@@ -93,7 +94,7 @@ export default function BattleGimmickPanel({snapshot,role,selectedTokenId,onSele
                 <small>{choice.hint}</small>
             </button>)}
         </div>}
-        {canPrepareZ(token) && !state.active && <button type="button" className="battle-z-shortcut" onClick={()=>{onSelectToken(token.id);onOpenZ?.()}}>
+        {canPrepareZ(token) && <button type="button" className="battle-z-shortcut" onClick={()=>{onSelectToken(token.id);onOpenZ?.()}}>
             <strong>Movimento Z</strong>
             <small>Escolha o golpe no painel Resolver um movimento. Só libera ataques compatíveis com o Z-Crystal.</small>
             <span aria-hidden="true">›</span>

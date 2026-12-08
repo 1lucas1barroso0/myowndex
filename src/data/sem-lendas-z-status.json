@@ -1,0 +1,861 @@
+{
+  "acid-armor": {
+    "effect": "clearnegativeboost"
+  },
+  "after-you": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "agility": {
+    "effect": "clearnegativeboost"
+  },
+  "ally-switch": {
+    "boost": {
+      "speed": 2
+    }
+  },
+  "amnesia": {
+    "effect": "clearnegativeboost"
+  },
+  "aqua-ring": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "aromatherapy": {
+    "effect": "heal"
+  },
+  "aromatic-mist": {
+    "boost": {
+      "special-defense": 2
+    }
+  },
+  "attract": {
+    "effect": "clearnegativeboost"
+  },
+  "aurora-veil": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "autotomize": {
+    "effect": "clearnegativeboost"
+  },
+  "baby-doll-eyes": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "baneful-bunker": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "baton-pass": {
+    "effect": "clearnegativeboost"
+  },
+  "belly-drum": {
+    "effect": "heal"
+  },
+  "block": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "bulk-up": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "calm-mind": {
+    "effect": "clearnegativeboost"
+  },
+  "charge": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "charm": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "coil": {
+    "effect": "clearnegativeboost"
+  },
+  "confide": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "confuse-ray": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "conversion": {
+    "boost": {
+      "attack": 1,
+      "defense": 1,
+      "special-attack": 1,
+      "special-defense": 1,
+      "speed": 1
+    }
+  },
+  "conversion-2": {
+    "effect": "heal"
+  },
+  "copycat": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "cosmic-power": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "cotton-guard": {
+    "effect": "clearnegativeboost"
+  },
+  "cotton-spore": {
+    "effect": "clearnegativeboost"
+  },
+  "curse": {
+    "effect": "curse"
+  },
+  "defend-order": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "defense-curl": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "defog": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "detect": {
+    "boost": {
+      "evasion": 1
+    }
+  },
+  "disable": {
+    "effect": "clearnegativeboost"
+  },
+  "double-team": {
+    "effect": "clearnegativeboost"
+  },
+  "dragon-dance": {
+    "effect": "clearnegativeboost"
+  },
+  "eerie-impulse": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "electric-terrain": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "electrify": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "encore": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "endure": {
+    "effect": "clearnegativeboost"
+  },
+  "entrainment": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "fairy-lock": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "fake-tears": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "feather-dance": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "flash": {
+    "boost": {
+      "evasion": 1
+    }
+  },
+  "flatter": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "floral-healing": {
+    "effect": "clearnegativeboost"
+  },
+  "focus-energy": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "follow-me": {
+    "effect": "clearnegativeboost"
+  },
+  "forests-curse": {
+    "boost": {
+      "attack": 1,
+      "defense": 1,
+      "special-attack": 1,
+      "special-defense": 1,
+      "speed": 1
+    }
+  },
+  "gastro-acid": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "gear-up": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "glare": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "grassy-terrain": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "gravity": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "growl": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "growth": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "guard-split": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "guard-swap": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "hail": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "harden": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "haze": {
+    "effect": "heal"
+  },
+  "heal-bell": {
+    "effect": "heal"
+  },
+  "heal-block": {
+    "boost": {
+      "special-attack": 2
+    }
+  },
+  "heal-pulse": {
+    "effect": "clearnegativeboost"
+  },
+  "helping-hand": {
+    "effect": "clearnegativeboost"
+  },
+  "hone-claws": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "howl": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "hypnosis": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "imprison": {
+    "boost": {
+      "special-defense": 2
+    }
+  },
+  "ingrain": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "instruct": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "iron-defense": {
+    "effect": "clearnegativeboost"
+  },
+  "kings-shield": {
+    "effect": "clearnegativeboost"
+  },
+  "laser-focus": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "leech-seed": {
+    "effect": "clearnegativeboost"
+  },
+  "leer": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "light-screen": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "lock-on": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "lovely-kiss": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "magic-coat": {
+    "boost": {
+      "special-defense": 2
+    }
+  },
+  "magic-room": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "magnetic-flux": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "magnet-rise": {
+    "boost": {
+      "evasion": 1
+    }
+  },
+  "mean-look": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "metal-sound": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "milk-drink": {
+    "effect": "clearnegativeboost"
+  },
+  "mimic": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "mind-reader": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "minimize": {
+    "effect": "clearnegativeboost"
+  },
+  "mist": {
+    "effect": "heal"
+  },
+  "misty-terrain": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "moonlight": {
+    "effect": "clearnegativeboost"
+  },
+  "morning-sun": {
+    "effect": "clearnegativeboost"
+  },
+  "nasty-plot": {
+    "effect": "clearnegativeboost"
+  },
+  "noble-roar": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "pain-split": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "perish-song": {
+    "effect": "clearnegativeboost"
+  },
+  "play-nice": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "poison-gas": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "poison-powder": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "power-split": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "power-swap": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "power-trick": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "protect": {
+    "effect": "clearnegativeboost"
+  },
+  "psychic-terrain": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "psycho-shift": {
+    "boost": {
+      "special-attack": 2
+    }
+  },
+  "psych-up": {
+    "effect": "heal"
+  },
+  "purify": {
+    "boost": {
+      "attack": 1,
+      "defense": 1,
+      "special-attack": 1,
+      "special-defense": 1,
+      "speed": 1
+    }
+  },
+  "quash": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "quick-guard": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "quiver-dance": {
+    "effect": "clearnegativeboost"
+  },
+  "rage-powder": {
+    "effect": "clearnegativeboost"
+  },
+  "rain-dance": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "recover": {
+    "effect": "clearnegativeboost"
+  },
+  "recycle": {
+    "boost": {
+      "speed": 2
+    }
+  },
+  "reflect": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "reflect-type": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "rest": {
+    "effect": "clearnegativeboost"
+  },
+  "roar": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "rock-polish": {
+    "effect": "clearnegativeboost"
+  },
+  "role-play": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "roost": {
+    "effect": "clearnegativeboost"
+  },
+  "safeguard": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "sand-attack": {
+    "boost": {
+      "evasion": 1
+    }
+  },
+  "sandstorm": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "scary-face": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "screech": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "shell-smash": {
+    "effect": "clearnegativeboost"
+  },
+  "shift-gear": {
+    "effect": "clearnegativeboost"
+  },
+  "shore-up": {
+    "effect": "clearnegativeboost"
+  },
+  "simple-beam": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "sing": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "sketch": {
+    "boost": {
+      "attack": 1,
+      "defense": 1,
+      "special-attack": 1,
+      "special-defense": 1,
+      "speed": 1
+    }
+  },
+  "skill-swap": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "slack-off": {
+    "effect": "clearnegativeboost"
+  },
+  "sleep-powder": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "smokescreen": {
+    "boost": {
+      "evasion": 1
+    }
+  },
+  "soak": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "soft-boiled": {
+    "effect": "clearnegativeboost"
+  },
+  "speed-swap": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "spikes": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "spiky-shield": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "spite": {
+    "effect": "heal"
+  },
+  "splash": {
+    "boost": {
+      "attack": 3
+    }
+  },
+  "spore": {
+    "effect": "clearnegativeboost"
+  },
+  "stealth-rock": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "sticky-web": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "stockpile": {
+    "effect": "heal"
+  },
+  "strength-sap": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "string-shot": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "stun-spore": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "substitute": {
+    "effect": "clearnegativeboost"
+  },
+  "sunny-day": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "supersonic": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "swagger": {
+    "effect": "clearnegativeboost"
+  },
+  "swallow": {
+    "effect": "clearnegativeboost"
+  },
+  "sweet-kiss": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "sweet-scent": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "switcheroo": {
+    "boost": {
+      "speed": 2
+    }
+  },
+  "swords-dance": {
+    "effect": "clearnegativeboost"
+  },
+  "synthesis": {
+    "effect": "clearnegativeboost"
+  },
+  "tail-glow": {
+    "effect": "clearnegativeboost"
+  },
+  "tail-whip": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "taunt": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "tearful-look": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "teeter-dance": {
+    "boost": {
+      "special-attack": 1
+    }
+  },
+  "teleport": {
+    "effect": "heal"
+  },
+  "thunder-wave": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "tickle": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "topsy-turvy": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "torment": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "toxic": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "toxic-spikes": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "toxic-thread": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "transform": {
+    "effect": "heal"
+  },
+  "trick": {
+    "boost": {
+      "speed": 2
+    }
+  },
+  "trick-or-treat": {
+    "boost": {
+      "attack": 1,
+      "defense": 1,
+      "special-attack": 1,
+      "special-defense": 1,
+      "speed": 1
+    }
+  },
+  "trick-room": {
+    "boost": {
+      "accuracy": 1
+    }
+  },
+  "venom-drench": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "whirlwind": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "wide-guard": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "will-o-wisp": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "wish": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "withdraw": {
+    "boost": {
+      "defense": 1
+    }
+  },
+  "wonder-room": {
+    "boost": {
+      "special-defense": 1
+    }
+  },
+  "work-up": {
+    "boost": {
+      "attack": 1
+    }
+  },
+  "worry-seed": {
+    "boost": {
+      "speed": 1
+    }
+  },
+  "yawn": {
+    "boost": {
+      "speed": 1
+    }
+  }
+}

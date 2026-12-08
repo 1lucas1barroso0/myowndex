@@ -1,7 +1,9 @@
+import { semLendasZStatus } from "../src/core/battleGimmicks.js";
 import { recordSemLendasGimmick } from "../src/core/semLendasFormat.js";
 import { formatGameFactor } from "../src/core/integerRules.js";
 import {
     applyMoveConsequences,
+    applyStageChange,
     disableHitKillProtection,
     clearHitKillSurvivalGrace,
     getAffectedMoveTargets,
@@ -570,13 +572,24 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
         const detail = `${attacker.name}: ${conditionNotes.join(" ")}`;
         return {
             result: { targetResults: [], conditionNotes, blockedByCondition: true, resolutionLabel: "Ação impedida", damage: 0, damageHit: false, moveConnected: false, consequences: role === "narrator" ? emptyConsequences() : null },
-            nextSnapshot: role === "narrator" ? (zMove ? recordSemLendasGimmick(room, attacker) : room) : null,
+            nextSnapshot: role === "narrator" ? (zMove ? recordSemLendasGimmick(room, attacker, "z") : room) : null,
             audit: { type: "combat", mode: request.mode, rawDice: conditionCheck.rolls, conditionCheck: { canAct: conditionCheck.canAct, notes: conditionNotes, rolls: conditionCheck.rolls, selfDamage: conditionCheck.selfDamage, appliedSelfDamage: conditionSelfDamage?.appliedDamage ?? 0 }, success: false, critical: false, fumble: false, result: detail },
             eventType: role === "narrator" ? "system" : "roll",
             eventPayload: role === "narrator" ? { text: detail } : { label: "simulação de condição", result: detail },
         };
     }
 
+    if (presentation?.kind === "z-status") {
+        const bonus = semLendasZStatus(move.name);
+        let boosted = room.tokens.find(token => token.id === attacker.id);
+        if (bonus?.boost) for (const [stat, change] of Object.entries(bonus.boost)) boosted = applyStageChange(boosted, stat, change);
+        if (bonus?.effect === "clearnegativeboost") {
+            for (const [stat, value] of Object.entries(boosted.stages || {})) if (value < 0) boosted = applyStageChange(boosted, stat, -value);
+        }
+        if (bonus?.effect === "heal" || (bonus?.effect === "curse" && boosted.originalTypes?.includes("ghost"))) boosted = { ...boosted, currentHp: boosted.maxHp };
+        else if (bonus?.effect === "curse") boosted = applyStageChange(boosted, "attack", 1);
+        room = { ...room, tokens: room.tokens.map(token => token.id === attacker.id ? boosted : token) };
+    }
     const affectedTargets = getAffectedMoveTargets(room.tokens, attacker, defender, gimmickMove);
     const targetsToResolve = affectedTargets.length ? affectedTargets : [null];
     let workingTokens = room.tokens;
@@ -744,7 +757,7 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
 
     return {
         result,
-        nextSnapshot: nextSnapshot && zMove ? recordSemLendasGimmick(nextSnapshot, attacker) : nextSnapshot,
+        nextSnapshot: nextSnapshot && zMove ? recordSemLendasGimmick(nextSnapshot, attacker, "z") : nextSnapshot,
         audit: {
             type: "combat",
             conditionCheck: { canAct: conditionCheck.canAct, notes: conditionCheck.notes, rolls: conditionCheck.rolls, selfDamage: conditionCheck.selfDamage },

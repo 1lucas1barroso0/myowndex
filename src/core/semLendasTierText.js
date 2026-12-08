@@ -223,7 +223,7 @@ const editorial = {
     ],
     "armarouge": [
         "Armor Cannon e Expanding Force aproveitam seu alto Ataque Especial; Wide Guard protege aliados.",
-        "Tera amplifica seus ataques especiais; Dynamax pode aproveitar a boa resistência."
+        "Tera Psíquico reforça Expanding Force; Tera defensivo ajuda Armarouge a resistir e usar Wide Guard."
     ],
     "gallade": [
         "Sharpness fortalece Sacred Sword e Psycho Cut, que aproveitam seu alto Ataque.",

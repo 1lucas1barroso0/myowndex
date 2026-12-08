@@ -240,14 +240,14 @@ html .app-root .sl-bars button.room-secondary-button {
 .sl-data-heading h3, .sl-data-heading p { margin: 0; }
 .sl-record-heading { align-items: end; }
 .sl-record-heading .sl-data-heading { flex: 1 1 18rem; }
-.sl-record-heading .sl-field { flex: 0 1 13rem; }
+.sl-record-heading .sl-field { flex: 0 1 17rem; max-width: 100%; }
 .sl-type-tier-scroll { overflow-x: auto; min-width: 0; border: 1px solid var(--ui-line); border-radius: .45rem; }
-.sl-type-tier-table { width: 100%; min-width: 25rem; border-collapse: separate; border-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.sl-type-tier-table { width: 100%; min-width: 27rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: center; font-variant-numeric: tabular-nums; }
 .sl-type-tier-table th, .sl-type-tier-table td { padding: .2rem .25rem; border-bottom: 1px solid var(--ui-line); }
 .sl-type-tier-table th { font-size: .84rem; font-weight: 750; }
 .sl-type-tier-table thead th { background: var(--ui-raised); }
 .sl-type-tier-table thead th:not(:first-child) { border-top: 3px solid var(--sl-tier-accent); }
-.sl-type-tier-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; text-align: left; background: var(--ui-panel); padding-inline-start: .55rem; }
+.sl-type-tier-table th:first-child { width: 6rem; position: sticky; inset-inline-start: 0; z-index: 1; text-align: left; background: var(--ui-panel); padding-inline-start: .55rem; }
 .sl-type-tier-table tbody tr:last-child :is(th,td) { border-bottom: 0; }
 html .app-root .sl-type-tier-table .sl-type { min-width: 4.75rem; justify-content: center; font-size: .78rem; padding: .2rem .35rem; }
 html .app-root .sl-type-tier-value {
@@ -279,7 +279,7 @@ html .app-root .sl-type-tier-value:hover { background: color-mix(in srgb, var(--
   text-align: left;
 }
 .sl-record-link:hover { text-decoration: underline; }
-.sl-combo-grid, .sl-team-roster { display: flex; flex-wrap: wrap; gap: .55rem; }
+.sl-combo-grid { display: flex; flex-wrap: wrap; gap: .55rem; }
 .sl-combo-grid .sl-combo { flex: 1 1 10rem; min-width: 0; }
 
 .sl-picking-banner {
@@ -297,15 +297,14 @@ html .app-root .sl-type-tier-value:hover { background: color-mix(in srgb, var(--
 }
 html .app-root .sl-picking-banner > button { width: auto; }
 .sl-signature { padding: .6rem .7rem; border: 1px solid var(--ui-line); border-radius: .45rem; background: var(--ui-raised); }
-.sl-team-roster { list-style: none; padding: 0; }
+html .app-root .sl-team-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: .55rem; list-style: none; padding: 0; margin: 0; }
 .sl-team-partner {
   position: relative;
   display: grid;
   align-content: start;
   justify-items: center;
   gap: .4rem;
-  flex: 1 1 10rem;
-  max-width: 14rem;
+  width: 100%;
   min-width: 0;
   padding: .65rem;
   border: 1px solid var(--ui-line);
@@ -437,7 +436,7 @@ html .app-root.game-edition.handheld-edition .sl-filter-panel .dex-generations {
 .sl-combo:hover { border-color: var(--ui-blue); }
 @media (max-width: 480px) {
   .sl-combo-grid .sl-combo { flex-basis: 8rem; }
-  .sl-team-partner { flex-basis: 8rem; }
+  html .app-root .sl-team-roster { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); }
 }
 @media (max-width: 370px) {
   .sl-bars[aria-label="Quantidade por tipo"] { grid-template-columns: minmax(0, 1fr); }

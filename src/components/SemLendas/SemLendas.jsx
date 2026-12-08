@@ -85,11 +85,12 @@ function SectionNav({ options, icons, label, value, onChange }) {
 }
 
 const RULES = [
-    ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. Antes da luta, a mesa combina quantos começam em campo."],
-    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo, além de suas linhas evolutivas."],
-    ["Com ou sem gimmicks", "Transformações como a forma Hero de Palafin valem nos dois modos. No modo com gimmicks, cada treinador tem quatro permissões independentes por batalha: Mega Evolução (incluindo Mega Z), um Z-Move, Dynamax ou Gigantamax, e Terastalização (incluindo Stellar). As permissões usadas não voltam após trocas ou nocautes."],
-    ["Regras das gimmicks", "Todo Pokémon elegível pode preparar Tera, Dynamax e Z-Move com cristal e golpe compatíveis (dano ou status com efeito implementado). Mega Evolução e Gigantamax exigem forma compatível. É possível combinar Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o único espaço de item e a janela de Max Moves."],
-    ["Battle Bond", "Somente Com gimmicks, qualquer Pokémon elegível pode escolher Battle Bond no lugar da habilidade natural. Sem gimmicks usa apenas as habilidades próprias da forma. No primeiro nocaute direto, se sobreviver, recebe +1 estágio de Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
+    ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
+    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
+    ["Sem gimmicks", "Apenas habilidades e formas naturais. Transformações próprias da espécie, como Palafin Hero, valem nos dois modos."],
+    ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
+    ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status com efeito implementado, cristal e golpe compatíveis. Mega e Gigantamax exigem forma compatível. Combine Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o item e a janela de Max Moves."],
+    ["Battle Bond", "Só com gimmicks. Pode substituir a habilidade natural de qualquer Pokémon elegível. Se sobreviver ao primeiro nocaute direto que causar, ganha +1 em Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
 ];
 
 function Rules() {
@@ -126,8 +127,8 @@ function ProfileMoves({ entry, mode }) {
         <div className="sl-move-catalog">{moves.map(move => {
             const [type, category] = semLendasMoveClass(move, pool.version) || [];
             return <MoveAccordion key={`${pool.version}:${move}`} moveData={{ move: { name: move, url: `https://pokeapi.co/api/v2/move/${move}/` } }}
-                versionGroup={game} preview={type && <><Type type={type} /><span>{formatDamageClass(category)}</span></>}
-                verifiedOnly />;
+                versionGroup={game} preview={type && <><Type type={type} /><span className="sl-move-category">{formatDamageClass(category)}</span></>}
+                previewType={type} verifiedOnly />;
         })}</div>
         {!moves.length && <p className="sl-muted">Nenhum golpe com esse nome.</p>}
     </>;
@@ -183,7 +184,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                         {forms.length > 1 && <Choice label="Forma" value={shown.pokemonId} onChange={setAppearance}
                             options={forms.map(form => [form.pokemonId, form.name])} />}
                         {section === "overview" && <>
-                            <section className="sl-tier-reading" aria-label="Classificação competitiva">
+                            <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>Tier {ranking.tier}{shown !== entry && <span> de {entry.name}</span>}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
                                 <p>{semLendasTierExplanation(entry, mode, shown)}</p>
                             </section>
@@ -289,11 +290,11 @@ function TypeCombinations({ onFilter }) {
     </section>;
 }
 
-function TeamPreview({ name, onName, members, onPick, onRemove, onSave, saving, error }) {
+function TeamPreview({ mode, name, onName, members, onPick, onRemove, onSave, saving, error }) {
     const count = members.length;
     return <section className="game-panel sl-panel sl-team" aria-label="Sua equipe">
         <div className="sl-section-head sl-team-heading">
-            <h3>Sua equipe <span className="sl-tally">{count}/{SEM_LENDAS_TEAM_LIMIT}</span></h3>
+            <div className="sl-team-title"><h3>Sua equipe <span className="sl-tally">{count}/{SEM_LENDAS_TEAM_LIMIT}</span></h3><span className="sl-team-mode">{SEM_LENDAS_MODES[mode]}</span></div>
             {count < SEM_LENDAS_TEAM_LIMIT && <button type="button" className="room-secondary-button" onClick={onPick} disabled={saving}>Adicionar Pokémon</button>}
         </div>
         {count ? <ul className="sl-team-roster" aria-label="Pokémon escolhidos">
@@ -486,7 +487,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
             })}
         </section>}
         {tab === "data" && <MetaData mode={mode} onFilter={jumpToGallery} onRecord={showRecord} />}
-        {tab === "team" && <TeamPreview name={name} onName={setName} members={roster} saving={saving} error={error} onSave={saveBox}
+        {tab === "team" && <TeamPreview mode={mode} name={name} onName={setName} members={roster} saving={saving} error={error} onSave={saveBox}
             onPick={() => { setPicking(true); changeTab("pokemon"); }}
             onRemove={id => { setError(""); setMembers(current => current.filter(member => member.id !== id)); }} />}
         <ProfileDialog selected={selected} mode={mode} onClose={() => setSelected(null)} onAdd={addEntry} teamFull={teamFull || saving} />

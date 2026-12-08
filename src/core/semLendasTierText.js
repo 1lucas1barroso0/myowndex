@@ -1,6 +1,6 @@
 // Short tactical readings of the estimated tier. These are editorial descriptions
 // of verifiable characteristics, not inferred contributions to the numerical model.
-import { semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMoves, semLendasRanking, semLendasData, semLendasItems } from "./semLendas.js";
+import { semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMoves, semLendasRanking, semLendasData } from "./semLendas.js";
 import { formatEnglishName } from "./names.js";
 
 const types = { normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico", grass: "Planta",
@@ -13,214 +13,658 @@ const typeList = values => join(values.map(t => types[t]));
 
 // Signature mechanics and exceptional cases that cannot be explained by base stats alone.
 const editorial = {
-    incineroar: [
-        "Intimidate enfraquece o ataque físico dos rivais, Fake Out interrompe uma ação e Parting Shot permite sair de campo enfraquecendo o alvo. É especialmente útil ao lado de aliados.",
-        "Tera pode protegê-lo de Água ou Terra enquanto Intimidate e Parting Shot continuam ajudando a equipe. Seu valor não depende de gastar Dynamax nele.",
+    "incineroar": [
+        "Intimidate, Fake Out e Parting Shot enfraquecem os rivais e dão espaço aos aliados.",
+        "Tera prolonga sua presença em campo; Intimidate e Parting Shot continuam valiosos contra Pokémon transformados."
     ],
-    scizor: [
-        "Technician fortalece Bullet Punch, que aproveita os 130 de Ataque e ataca com prioridade. Swords Dance permite aumentar ainda mais o dano, mas Fogo é uma fraqueza grave.",
-        "Mega Scizor melhora Ataque e Defesa e mantém Technician para Bullet Punch; Tera pode protegê-lo de Fogo. A pedra da Mega ocupa o espaço do item.",
+    "scizor": [
+        "Technician e Swords Dance fazem de Bullet Punch um ataque prioritário muito forte.",
+        "Mega Scizor melhora a força e a resistência de Bullet Punch; Tera pode evitar a fraqueza a Fogo."
     ],
-    pinsir: [
-        "Com 125 de Ataque e Swords Dance, Pinsir é um atacante físico forte. Não tem a mesma facilidade para receber golpes especiais.",
-        "Mega Pinsir ganha o tipo Voador e Aerilate, que converte golpes Normais em Voadores. A nova combinação traz uma fraqueza quádrupla a Pedra.",
+    "pinsir": [
+        "Ataque alto e Swords Dance dão força aos golpes físicos, mas falta resistência especial.",
+        "Mega Pinsir ganha Aerilate, que transforma seus golpes Normais em ataques Voadores muito fortes."
     ],
-    gardevoir: [
-        "Moonblast e Psychic aproveitam o Ataque Especial alto; Trace também pode copiar uma habilidade útil do rival. Sua Defesa Física é muito menor que a Especial.",
-        "Mega Gardevoir ganha força especial, e Pixilate transforma Hyper Voice em um ataque de Fada. A Defesa Física continua sendo um ponto a proteger.",
+    "gardevoir": [
+        "Moonblast e Psychic aproveitam o alto Ataque Especial. Também protege e fortalece aliados.",
+        "Mega Gardevoir usa Pixilate para transformar Hyper Voice em um forte ataque de Fada."
     ],
-    rhyperior: [
-        "Com 140 de Ataque e 130 de Defesa, Rhyperior bate forte com Earthquake e Stone Edge. Solid Rock reduz dano supereficaz, mas Água e Planta ainda exigem muita atenção.",
-        "Tera pode reduzir suas fraquezas a Água e Planta, enquanto Max Quake ajuda a reforçar a Defesa Especial da equipe. Precisa de apoio para compensar a Velocidade baixa.",
+    "rhyperior": [
+        "Ataque e Defesa altos; Solid Rock reduz o dano das fraquezas, mas Água e Planta ainda ameaçam.",
+        "Tera pode eliminar as fraquezas quádruplas; Dynamax amplia sua resistência e força física."
     ],
-    milotic: [
-        "Tem boa Defesa Especial, Recover para recuperar HP e Scald para tentar queimar atacantes físicos. Competitive pode punir quem reduz seus atributos.",
-        "Dynamax aumenta o HP de Milotic e Max Geyser coloca chuva em campo. Tera pode ajudar contra Elétrico ou Planta, sem mudar seu papel de resistência e apoio.",
+    "milotic": [
+        "Recover e a alta Defesa Especial ajudam a resistir; Competitive pune reduções de atributos.",
+        "Tera melhora suas resistências sem abrir mão de Recover e Competitive."
     ],
-    flygon: [
-        "Levitate dá imunidade a Terra e Earthquake aproveita seu Ataque. A boa Velocidade permite agir cedo, mas Gelo é uma fraqueza quádrupla pelos tipos.",
-        "Tera Aço pode transformar a fraqueza a Gelo em resistência e Levitate ajuda contra Terra. Pode pressionar com Earthquake sem depender de Mega.",
+    "flygon": [
+        "Boa Velocidade, Earthquake e Levitate permitem atacar e entrar em campo contra Terra.",
+        "Tera Aço cobre Gelo, e Levitate mantém a imunidade a Terra."
     ],
-    decidueye: [
-        "Spirit Shackle prende o alvo em campo e seu Ataque favorece golpes físicos. Sua Velocidade mediana dificulta enfrentar rivais rápidos sem apoio.",
-        "Pode usar Tera Fantasma para fortalecer Spirit Shackle ou escolher um tipo defensivo. A Velocidade mediana ainda dificulta disputar o primeiro golpe.",
+    "decidueye": [
+        "Spirit Shackle prende o alvo; combina boa força ofensiva e golpes de apoio.",
+        "Tera Fantasma reforça Spirit Shackle e pode ajudá-lo a sobreviver aos confrontos."
     ],
-    glaceon: [
-        "Tem 130 de Ataque Especial e boa Defesa Física; Ice Beam aproveita essa força. Seu tipo tem poucas resistências, e a Velocidade é baixa.",
-        "Tera pode trocar as fraquezas do tipo Gelo por resistências mais úteis. Dynamax oferece mais HP para aproveitar o Ataque Especial, mas custa um recurso da equipe.",
+    "glaceon": [
+        "Ice Beam causa muito dano, mas a lentidão e as poucas resistências dificultam atacar.",
+        "Tera melhora sua defesa, mas Glaceon continua lento."
     ],
-    mimikyu: [
-        "Disguise ajuda Mimikyu a ter uma oportunidade de usar Swords Dance. Play Rough e Shadow Sneak oferecem dano e prioridade, mas o Ataque inicial não é tão alto.",
-        "Disguise dá espaço para preparar Swords Dance; Tera Fantasma reforça Shadow Sneak e Mimikium Z oferece um golpe forte. É preciso escolher a melhor oportunidade para cada recurso.",
+    "mimikyu": [
+        "Disguise abre espaço para Swords Dance; Shadow Sneak ajuda a finalizar rivais.",
+        "Disguise facilita a preparação de Swords Dance e o Mimikium Z concentra muito dano."
     ],
-    meowscarada: [
-        "Flower Trick acerta criticamente e Knock Off retira itens. Com Velocidade alta, Meowscarada pode atacar e sair com U-turn, mas não gosta de receber golpes.",
-        "Tera Planta reforça Flower Trick e Tera defensivo pode aliviar a fraqueza quádrupla a Inseto. Sua Velocidade ajuda, mas não garante agir antes de rivais que aumentaram atributos.",
+    "meowscarada": [
+        "Flower Trick sempre acerta criticamente; Knock Off e U-turn aproveitam sua Velocidade.",
+        "Tera Planta reforça Flower Trick, mas Meowscarada continua frágil."
     ],
-    lucario: [
-        "Pode atacar pelo lado físico ou especial, com Close Combat ou Aura Sphere. Extreme Speed e outros golpes com prioridade ajudam, mas Lucario tem HP e Defesas modestos.",
-        "Mega Lucario ganha força e Velocidade, e Adaptability fortalece seus golpes de Lutador e Aço. Continua precisando cuidar dos golpes supereficazes.",
+    "lucario": [
+        "Ataca bem pelos dois lados e conta com Extreme Speed, mas é frágil.",
+        "Mega Lucario ganha Velocidade e Adaptability, tornando seus golpes ainda mais fortes."
     ],
-    empoleon: [
-        "Água e Aço dão várias resistências; Surf e Flash Cannon aproveitam o Ataque Especial. Roost ajuda a sustentar a defesa, mas sua Velocidade é baixa.",
-        "Tera Voador pode dar imunidade a Terra, enquanto Max Steelspike reforça a Defesa da equipe. Precisa de planejamento para não expor Empoleon a Elétrico.",
+    "empoleon": [
+        "Água e Aço dão muitas resistências; combina ataque especial forte e recuperação.",
+        "Tera pode proteger de Terra, e Max Steelspike reforça a Defesa dos aliados."
     ],
-    greninja: [
-        "Protean permite adaptar o tipo ao golpe, e sua Velocidade elevada ajuda a escolher quando atacar ou trocar com U-turn. As Defesas são baixas.",
-        "Pode manter Protean para adaptar os tipos ou escolher Battle Bond para tentar ganhar força após um nocaute. A Mega é outra opção, mas fora dessas vantagens Greninja é frágil.",
+    "greninja": [
+        "Velocidade alta e Protean permitem explorar fraquezas rapidamente, mas é frágil.",
+        "Mega Greninja e Battle Bond oferecem alternativas ofensivas à Protean."
     ],
-    breloom: [
-        "Spore permite colocar o adversário para dormir e Technician fortalece Mach Punch. Tem Ataque alto, mas é vulnerável a Voador e não é muito rápido.",
-        "Tera pode aliviar a fraqueza quádrupla a Voador, criando mais chances de usar Spore e Mach Punch. Ainda depende de escolher bem quando entrar em campo.",
+    "breloom": [
+        "Spore abre espaço para atacar; Technician fortalece Mach Punch.",
+        "Tera pode eliminar a fraqueza quádrupla a Voador, facilitando Spore e Mach Punch."
     ],
-    blissey: [
-        "Seu HP e sua Defesa Especial enormes permitem aguentar ataques especiais e se recuperar com Soft-Boiled. Ataques físicos são perigosos para sua Defesa muito baixa.",
-        "Tera Fantasma pode dar imunidade a Lutador e Dynamax amplia seu HP, mas não corrige a Defesa Física baixa. É melhor usar os recursos para sustentar sua função defensiva.",
+    "blissey": [
+        "Resiste muito bem a ataques especiais e se cura com Soft-Boiled; golpes físicos são seu ponto fraco.",
+        "Tera Fantasma evita golpes Lutadores, mas a Defesa Física continua baixa."
     ],
-    chansey: [
-        "HP e Defesa Especial altos, com Eviolite e Soft-Boiled, permitem resistir a muitos golpes especiais. O Ataque e a Defesa Física são muito baixos.",
-        "Tera Fantasma pode proteger de Lutador sem perder Eviolite. Ainda precisa evitar ataques físicos fortes e não costuma ser a melhor escolha para gastar Dynamax.",
+    "chansey": [
+        "Eviolite e Soft-Boiled tornam Chansey difícil de derrotar com ataques especiais.",
+        "Tera Fantasma protege de Lutador sem perder Eviolite; golpes físicos ainda ameaçam."
     ],
-    snorlax: [
-        "Tem muito HP, bom Ataque e Defesa Especial. Rest permite recuperar HP, mas sua Velocidade baixa e Defesa Física mais modesta exigem cuidado.",
-        "Gigantamax dá acesso a G-Max Replenish e aumenta seu HP por pouco tempo. Com seu Ataque elevado, pode aproveitar bem esse recurso, mas rivais rápidos ainda agem antes.",
+    "snorlax": [
+        "HP e Defesa Especial enormes sustentam seu alto Ataque, mesmo sendo lento.",
+        "Gigantamax amplia seu HP e G-Max Replenish pode recuperar Berries usadas."
     ],
-    clefable: [
-        "Magic Guard evita dano indireto, enquanto Unaware é uma alternativa contra rivais que aumentam atributos. Moonblast e recuperação permitem atacar e defender por bastante tempo.",
-        "Mega Clefable ganha o tipo Voador e melhora o Ataque Especial; a forma regular ainda tem Magic Guard e Unaware como alternativas. É preciso escolher a forma e a habilidade adequadas.",
+    "clefable": [
+        "Magic Guard ou Unaware, recuperação e Moonblast fazem dele um parceiro resistente e versátil.",
+        "Mega Clefable amplia a força especial; Tera pode preservar Magic Guard ou Unaware com melhores resistências."
     ],
-    tyrantrum: [
-        "Rock Head permite usar Head Smash sem dano de recuo. Seu Ataque alto ameaça bastante, mas a Velocidade e a Defesa Especial são mais baixas.",
-        "Tera Pedra reforça Head Smash, enquanto Tera defensivo pode reduzir suas muitas fraquezas. Dynamax também oferece mais HP para aproveitar seus golpes físicos.",
+    "tyrantrum": [
+        "Rock Head permite usar Head Smash sem recuo, aproveitando seu alto Ataque.",
+        "Tera defensivo cobre fraquezas ou Tera Pedra reforça Head Smash."
     ],
-    garganacl: [
-        "Salt Cure desgasta o rival ao longo da batalha; Purifying Salt protege de condições e Recover ajuda a resistir. A baixa Velocidade não incomoda tanto quando o plano é defender.",
-        "Tera pode mudar as resistências de Garganacl sem perder Purifying Salt; isso facilita permanecer em campo com Salt Cure e Recover. Não precisa gastar Dynamax para cumprir esse papel.",
+    "garganacl": [
+        "Purifying Salt, Salt Cure e Recover permitem resistir e desgastar rivais.",
+        "Tera melhora suas resistências, deixando Salt Cure e Recover ainda mais difíceis de superar."
     ],
-    tinkaton: [
-        "Gigaton Hammer causa muito dano, e Knock Off e Thunder Wave oferecem apoio. O Ataque base é modesto e Gigaton Hammer não pode ser repetido logo depois.",
-        "Tera pode proteger Tinkaton de Terra ou Fogo, e Max Steelspike oferece apoio à Defesa da equipe. Ainda precisa escolher outros golpes quando não pode usar Gigaton Hammer.",
+    "tinkaton": [
+        "Gigaton Hammer causa muito dano; Knock Off e Thunder Wave ajudam a equipe.",
+        "Tera cobre Fogo ou Terra, mas a força limitada dos demais golpes pesa contra rivais transformados."
     ],
-    gholdengo: [
-        "Good as Gold bloqueia muitos golpes de Status, e Make It Rain aproveita o Ataque Especial alto. Recover ajuda a permanecer em campo, mas Make It Rain reduz sua própria força especial.",
-        "Tera pode mudar suas resistências e um Z-Move de Aço concentra dano em uma ação. Good as Gold continua útil contra rivais que tentam atrapalhá-lo com Status.",
+    "gholdengo": [
+        "Good as Gold bloqueia golpes de Status e Make It Rain causa muito dano.",
+        "Tera melhora suas resistências ou reforça Make It Rain sem perder Good as Gold."
     ],
-    kingambit: [
-        "Supreme Overlord fortalece Kingambit conforme aliados caem; Sucker Punch ajuda a compensar a Velocidade baixa. Sua fraqueza quádrupla a Lutador exige cuidado.",
-        "Tera Fantasma pode tornar a fraqueza a Lutador uma imunidade. Assim, Kingambit ganha mais oportunidades para usar Sucker Punch e aproveitar Supreme Overlord no fim da luta.",
+    "kingambit": [
+        "Supreme Overlord e Sucker Punch fazem dele uma ameaça no fim da luta.",
+        "Tera Fantasma elimina a fraqueza a Lutador e abre espaço para Supreme Overlord."
     ],
-    clodsire: [
-        "HP e Defesa Especial altos, Toxic e Spikes permitem desgastar adversários. Pode escolher Water Absorb contra Água ou Unaware contra aumentos de atributos; a Defesa Física é menor.",
-        "Tera pode ajudar contra Terra ou Psíquico enquanto Clodsire mantém Water Absorb ou Unaware. Seu papel de resistência e desgaste costuma valer mais que gastar uma transformação ofensiva.",
+    "clodsire": [
+        "Recuperação, Toxic e Water Absorb ou Unaware fazem dele uma boa defesa especial.",
+        "Tera cobre fraquezas sem perder Water Absorb ou Unaware; seu dano continua limitado."
     ],
-    annihilape: [
-        "Rage Fist fica mais forte conforme Annihilape recebe golpes, e Drain Punch ajuda a recuperar HP. Precisa sobreviver o suficiente para aproveitar esse aumento de dano.",
-        "Tera pode melhorar a defesa de Annihilape enquanto Rage Fist fica mais forte. Dynamax aumenta o HP temporariamente, mas os Max Moves não preservam todos os efeitos do golpe regular.",
+    "annihilape": [
+        "Rage Fist cresce a cada golpe recebido, enquanto Drain Punch recupera HP.",
+        "Tera melhora sua defesa e dá mais tempo para fortalecer Rage Fist."
     ],
-    maushold: [
-        "Technician fortalece Population Bomb, que pode acertar muitas vezes, e Tidy Up ajuda a preparar o ataque. Sem acertar os vários golpes, seu Ataque base é modesto.",
-        "Tera Normal fortalece Population Bomb, mas o adversário pode mudar para Fantasma. É preciso proteger Maushold e escolher o momento em que vale a pena investir no ataque.",
+    "maushold": [
+        "Technician e Population Bomb causam muito dano; Friend Guard também ajuda aliados.",
+        "Tera Normal amplia Population Bomb, mas Fantasmas e sua fragilidade limitam o ataque."
     ],
-    skeledirge: [
-        "Torch Song aumenta o Ataque Especial a cada uso; Unaware ajuda a conter rivais que aumentam atributos. Slack Off permite recuperar HP, mas Skeledirge é lento.",
-        "Tera pode proteger Skeledirge de Água ou Terra, dando mais tempo para usar Torch Song e Slack Off. Unaware continua valendo contra os aumentos relevantes dos rivais.",
+    "skeledirge": [
+        "Torch Song aumenta seu ataque enquanto Unaware e Slack Off sustentam a defesa.",
+        "Tera cobre fraquezas e dá mais tempo para acumular força com Torch Song."
     ],
-    quaquaval: [
-        "Aqua Step aumenta a Velocidade enquanto ataca, e Moxie fortalece o Ataque após um nocaute. Precisa encontrar uma abertura para começar essa sequência.",
-        "Tera Água fortalece Aqua Step; Dynamax oferece outra forma de atacar e apoiar, mas troca os efeitos de Aqua Step pelos Max Moves. O primeiro nocaute continua importante para Moxie.",
+    "quaquaval": [
+        "Aqua Step aumenta a Velocidade e Moxie aumenta o Ataque após nocautes.",
+        "Tera Água fortalece Aqua Step, ajudando a conseguir o primeiro nocaute e ativar Moxie."
     ],
-    corviknight: [
-        "Aço e Voador oferecem muitas resistências e imunidade a Terra. Roost ajuda a permanecer em campo, e Body Press aproveita a Defesa alta para causar dano.",
-        "Gigantamax dá acesso a G-Max Wind Rage; também pode usar Tera para enfrentar Fogo ou Elétrico. Sua resistência e utilidade continuam sendo mais importantes do que o dano direto.",
+    "corviknight": [
+        "Aço e Voador, Defesa alta e Roost tornam Corviknight um defensor resistente.",
+        "Gigantamax oferece G-Max Wind Rage; Tera pode cobrir Fogo ou Elétrico."
     ],
-    magikarp: [
-        "Tem boa Velocidade para um Pokémon tão frágil, mas quase não tem golpes úteis nem força para aproveitar isso.",
-        "Dynamax aumenta seu HP por pouco tempo e Hydro Pump pode virar um Max Move. Mesmo assim, faltam atributos ofensivos e opções para enfrentar rivais mais fortes.",
+    "magikarp": [
+        "Ataque muito baixo e poucos golpes úteis.",
+        "Dynamax aumenta o HP, mas não resolve o Ataque muito baixo."
     ],
-    ditto: [
-        "Imposter copia a forma do adversário e pode virar o jogo contra quem já aumentou seus atributos. O próprio HP é baixo e seu desempenho depende de quem está do outro lado.",
-        "Imposter continua sendo sua principal arma contra rivais preparados. Transformar-se não garante acesso às gimmicks do alvo, então é uma escolha bastante dependente do confronto.",
+    "ditto": [
+        "Imposter copia o rival e pode virar o jogo contra quem aumentou os próprios atributos.",
+        "Imposter continua útil contra rivais fortalecidos, mas não garante acesso às gimmicks copiadas."
     ],
-    smeargle: [
-        "Sketch dá acesso a um repertório enorme, inclusive golpes de sono, proteção e apoio. Os atributos ofensivos são baixos; seu valor está em preparar a vitória, não em causar muito dano.",
-        "O repertório de Sketch permite preparar aliados e explorar Z-Moves compatíveis. Ainda é frágil e precisa de proteção contra adversários que podem usar gimmicks para atacar cedo.",
+    "smeargle": [
+        "Sketch oferece enorme variedade de golpes de apoio, mas seus atributos são baixos.",
+        "Sketch oferece opções de apoio e Z-Moves, mas Smeargle continua muito frágil."
     ],
-    shedinja: [
-        "Wonder Guard bloqueia muitos golpes, mas seu único ponto de HP torna qualquer fraqueza ou dano indireto decisivo. Precisa de confrontos escolhidos com cuidado.",
-        "Tera pode reduzir as fraquezas que atravessam Wonder Guard, mas o único ponto de HP continua um risco. Condições e dano indireto ainda podem derrubá-lo.",
+    "shedinja": [
+        "Wonder Guard bloqueia muitos ataques, mas qualquer dano que passe derruba seu único HP.",
+        "Tera pode reduzir fraquezas de Wonder Guard, mas o dano indireto continua fatal."
     ],
-    shuckle: [
-        "As duas Defesas são enormes, e Sticky Web e Stealth Rock ajudam a equipe. Com pouco HP, Ataque e Velocidade, precisa de tempo e aliados para tirar proveito disso.",
-        "Tera pode melhorar suas resistências, mas gastar esse recurso não resolve a falta de força ofensiva. Sticky Web e Stealth Rock continuam sendo suas contribuições mais claras.",
+    "shuckle": [
+        "Defesas enormes, Sticky Web e Stealth Rock ajudam a equipe; quase não causa dano.",
+        "Tera melhora resistências, mas não corrige a falta de força ofensiva."
     ],
-    slaking: [
-        "Tem 160 de Ataque e 150 de HP, mas Truant limita a frequência das ações. Seu poder e sua resistência são muito altos quando consegue atacar.",
-        "Battle Bond personalizada permite trocar Truant por uma habilidade que recompensa o primeiro nocaute direto. Com seu Ataque e HP enormes, ainda pode aproveitar Dynamax e Tera.",
+    "slaking": [
+        "Ataque e HP enormes, limitados por Truant, que impede agir a cada vez.",
+        "Battle Bond substitui Truant e ainda aumenta a força após o primeiro nocaute."
     ],
-    palafin: [
-        "Zero to Hero recompensa a troca: ao voltar como Hero, Palafin tem grande força física e Jet Punch para atacar com prioridade. Precisa sair de campo primeiro.",
-        "A forma Hero pode aproveitar Tera Água e Dynamax com seu Ataque elevado. Para chegar a ela, precisa manter Zero to Hero e fazer a troca; Battle Bond não substitui essa transformação.",
+    "palafin": [
+        "Zero to Hero libera uma forma muito forte após a troca; Jet Punch ataca com prioridade.",
+        "Tera Água reforça Jet Punch da forma Hero, que já tem Ataque enorme."
     ],
-    wishiwashi: [
-        "Schooling torna a forma School muito mais forte e resistente. Quando o HP fica baixo, Wishiwashi volta à forma Solo e perde boa parte dessa força.",
-        "Pode reforçar os ataques de Água com Tera Água e usar Dynamax, mas Schooling continua ligado à condição de HP. A forma Solo tem atributos muito inferiores.",
+    "wishiwashi": [
+        "Schooling dá grande força e resistência, perdidas quando seu HP cai demais.",
+        "Tera fortalece seus ataques de Água, mas é preciso preservar o HP para manter Schooling."
     ],
-    pikachu: [
-        "Light Ball aumenta sua força ofensiva e sua Velocidade ajuda a agir cedo. Nuzzle também serve de apoio, mas Pikachu é frágil e depende bastante do item.",
-        "Gigantamax dá acesso a G-Max Volt Crash, que pode paralisar adversários. Light Ball ainda ajuda a causar dano, mas fora da transformação Pikachu continua frágil.",
+    "pikachu": [
+        "Light Ball dá força aos ataques e Nuzzle paralisa; Pikachu é bastante frágil.",
+        "Gigantamax paralisa rivais com G-Max Volt Crash, mas Pikachu continua dependente de Light Ball."
     ],
-    gengar: [
-        "Com 130 de Ataque Especial e 110 de Velocidade, Shadow Ball e Sludge Bomb ameaçam antes de muitos rivais reagirem. A baixa Defesa exige cuidado.",
-        "Mega Gengar fica ainda mais rápido e forte no ataque especial; Gigantamax oferece G-Max Terror como outra opção. É perigoso, mas não pode usar todos os recursos sem planejamento.",
+    "gengar": [
+        "Ataque Especial e Velocidade altos fazem Shadow Ball e Sludge Bomb ameaças imediatas.",
+        "Mega Gengar ganha ainda mais força e Velocidade; Gigantamax também pode prender rivais."
     ],
-    aerodactyl: [
-        "A Velocidade de 130 ajuda Aerodactyl a agir cedo, seja atacando com Rock Slide ou preparando Stealth Rock. Sua Defesa não é tão alta quanto a Velocidade.",
-        "Mega Aerodactyl ganha Ataque e Velocidade, com Tough Claws para golpes de contato como Dual Wingbeat. Pode iniciar com Battle Bond e aproveitar os aumentos se conseguir o nocaute antes da Mega.",
+    "aerodactyl": [
+        "Velocidade altíssima, Rock Slide e Stealth Rock dão controle desde o início da luta.",
+        "Mega Aerodactyl soma Tough Claws à ótima Velocidade; Battle Bond pode fortalecê-lo antes da Mega."
     ],
-    dracovish: [
-        "Strong Jaw fortalece Fishious Rend, que causa muito mais dano quando Dracovish age primeiro. Sua Velocidade mediana torna o controle da ordem das ações importante.",
-        "Tera Água pode reforçar Fishious Rend, mas rivais também podem usar Tera para resistir a Água. Dracovish depende bastante de conseguir atacar primeiro com seu golpe principal.",
+    "dracovish": [
+        "Strong Jaw torna Fishious Rend devastador quando Dracovish age primeiro.",
+        "Tera Água amplia Fishious Rend, mas o controle de Velocidade continua decisivo."
     ],
-    ursalunabloodmoon: [
-        "Blood Moon aproveita os 135 de Ataque Especial, e Mind's Eye permite acertar Fantasmas com ataques Normais. Tem ótima Defesa Física, mas é lento e mais vulnerável a ataques especiais.",
-        "Tera Normal fortalece Blood Moon, e Normalium Z oferece outra forma de concentrar força em um golpe. A baixa Velocidade e a Defesa Especial continuam pesando.",
+    "ursalunabloodmoon": [
+        "Blood Moon e Mind's Eye causam dano até em Fantasmas; é forte, mas lento.",
+        "Tera Normal ou Normalium Z amplia o poder de Blood Moon, apesar da baixa Velocidade."
     ],
-    sneasler: [
-        "Com 130 de Ataque e 120 de Velocidade, Close Combat e Dire Claw fazem Sneasler ameaçar cedo. Unburden pode acelerar ainda mais, mas sua Defesa Física é baixa.",
-        "Tera Voador pode transformar a fraqueza a Terra em imunidade e fortalecer Acrobatics. Unburden e o alto Ataque ajudam a aproveitar a abertura, mas precisam de boa preparação.",
+    "sneasler": [
+        "Ataque e Velocidade altos, Dire Claw e Unburden permitem finalizar rivais rapidamente.",
+        "Tera Voador cobre Terra e reforça Acrobatics, que combina bem com Unburden."
     ],
-    samurotthisui: [
-        "Sharpness fortalece Ceaseless Edge, que também espalha Spikes. Razor Shell e Sacred Sword aproveitam a mesma habilidade; sua Defesa Especial mais baixa pede cuidado.",
-        "Pode usar Tera Veneno para resistir a Fada e Planta enquanto mantém Sharpness para os golpes cortantes. Isso abre mais oportunidades para espalhar Spikes com Ceaseless Edge.",
+    "samurotthisui": [
+        "Sharpness fortalece Ceaseless Edge, que causa dano e espalha Spikes.",
+        "Tera Veneno cobre Fada e Planta sem perder a força de Sharpness."
     ],
-    basculegion: [
-        "Adaptability fortalece os ataques dos próprios tipos, e Last Respects cresce conforme aliados caem. Wave Crash também ameaça, mas pode custar HP.",
-        "Tera Fantasma reforça Last Respects, sobretudo no fim da batalha. Dynamax oferece outra forma de aproveitar seu HP alto, mas nem sempre é melhor do que preservar o golpe regular.",
+    "basculegion": [
+        "Adaptability e Last Respects fazem dele um grande finalizador quando aliados caem.",
+        "Tera Fantasma amplia ainda mais Last Respects no fim da luta."
     ],
-    chandelure: [
-        "Com 145 de Ataque Especial, Shadow Ball e Flamethrower causam muito dano. Flash Fire oferece uma entrada segura contra Fogo, mas a Velocidade mediana dificulta agir primeiro.",
-        "Mega Chandelure chega a 175 de Ataque Especial e melhora as duas Defesas. A transformação ajuda a pressionar rivais, sem eliminar a necessidade de cuidar das fraquezas de tipo.",
+    "chandelure": [
+        "Ataque Especial enorme e Flash Fire fazem dele um atacante forte, embora não muito rápido.",
+        "Mega Chandelure chega a 175 de Ataque Especial e melhora as duas Defesas."
     ],
-    ceruledge: [
-        "Bitter Blade permite atacar e recuperar HP, enquanto Shadow Sneak ajuda a finalizar rivais mais rápidos. Weak Armor pode acelerar Ceruledge à custa da Defesa.",
-        "Tera pode proteger Ceruledge de Água ou Terra e facilitar o uso de Bitter Blade. A recuperação ajuda, mas adversários transformados podem resistir aos golpes de Fogo e Fantasma.",
+    "ceruledge": [
+        "Bitter Blade recupera HP enquanto ataca; Shadow Sneak finaliza rivais rápidos.",
+        "Mesmo com Tera, rivais transformados podem resistir a Bitter Blade e Shadow Sneak."
     ],
-    aegislash: [
-        "Stance Change alterna entre a defesa da forma Shield e o ataque da forma Blade. King's Shield ajuda a controlar esse ritmo; atacar no momento errado pode deixá-lo exposto.",
-        "Tera pode melhorar as resistências de Aegislash sem abandonar Stance Change. Usar as duas formas no momento certo continua mais importante do que apenas aumentar o dano.",
+    "aegislash": [
+        "Stance Change alterna altas Defesas e alto poder ofensivo; King's Shield ajuda a controlar a troca.",
+        "Tera melhora as resistências sem perder a alternância de Stance Change."
     ],
-    unown: [
-        "Hidden Power é praticamente sua única opção de ataque. Pouca resistência e um repertório tão curto dificultam encontrar respostas para diferentes adversários.",
-        "Mesmo com Tera ou Dynamax, o repertório continua restrito a Hidden Power. É difícil justificar um recurso da equipe quando outros Pokémon oferecem mais alternativas.",
+    "unown": [
+        "Hidden Power é sua única opção de ataque, e seus atributos são baixos.",
+        "Nem Tera nem Dynamax resolvem o repertório limitado a Hidden Power."
     ],
-    eiscue: [
-        "Ice Face protege de um golpe físico e a forma Noice ganha Velocidade quando o gelo quebra. Ataques especiais conseguem contornar essa proteção.",
-        "Tera pode aliviar fraquezas do tipo Gelo, e Belly Drum pode preparar ataques fortes. Ice Face ajuda contra golpes físicos, mas não protege de ataques especiais.",
+    "eiscue": [
+        "Ice Face protege do primeiro golpe físico, mas não de ataques especiais.",
+        "Tera facilita a preparação de Belly Drum, mas ataques especiais contornam Ice Face."
     ],
-    minior: [
-        "Shields Down protege enquanto mantém a carapaça; a forma Core fica mais rápida e ofensiva. Precisa controlar o próprio HP para aproveitar os dois estados.",
-        "Tera pode proteger Minior durante a preparação de Shell Smash. Shields Down ainda depende do HP, e perder a carapaça cedo demais deixa a forma Core vulnerável.",
+    "minior": [
+        "Shields Down libera uma forma veloz e ofensiva; Shell Smash reforça essa vantagem.",
+        "Tera pode proteger Minior durante Shell Smash, antes de aproveitar a forma Core."
     ],
+    "armarouge": [
+        "Armor Cannon e Expanding Force aproveitam seu alto Ataque Especial; Wide Guard protege aliados.",
+        "Tera amplifica seus ataques especiais; Dynamax pode aproveitar a boa resistência."
+    ],
+    "gallade": [
+        "Sharpness fortalece Sacred Sword e Psycho Cut, que aproveitam seu alto Ataque.",
+        "Mega Gallade ganha força e Velocidade; a forma regular pode manter Sharpness com Tera."
+    ],
+    "toucannon": [
+        "Skill Link garante todos os acertos de Bullet Seed e Rock Blast; Beak Blast pune contato físico.",
+        "Tera reforça seus ataques, mas a baixa Velocidade pesa contra rivais transformados."
+    ],
+    "venusaur": [
+        "Chlorophyll, Sleep Powder e Giga Drain fazem dele um bom atacante e parceiro de apoio.",
+        "Mega Venusaur reduz o dano de Fogo e Gelo com Thick Fat e ganha resistência."
+    ],
+    "blastoise": [
+        "Shell Smash transforma sua boa resistência em uma ameaça ofensiva veloz.",
+        "Mega Blastoise fortalece seus golpes de pulso com Mega Launcher."
+    ],
+    "arcanine": [
+        "Intimidate e Will-O-Wisp enfraquecem atacantes físicos; Flare Blitz e Extreme Speed ameaçam.",
+        "Tera melhora as resistências de um atacante que também protege a equipe com Intimidate."
+    ],
+    "arcaninehisui": [
+        "Rock Head permite usar Head Smash e Flare Blitz sem recuo, mas Água e Terra ameaçam muito.",
+        "Tera pode eliminar as fraquezas quádruplas de um atacante capaz de usar Head Smash sem recuo."
+    ],
+    "machamp": [
+        "Guts ou No Guard tornam seus golpes físicos muito perigosos; Wide Guard ajuda aliados.",
+        "Dynamax dá resistência, mas Machamp ainda depende de apoio para agir antes de rivais rápidos."
+    ],
+    "slowbro": [
+        "Regenerator, boa Defesa e Trick Room fazem dele um ótimo parceiro para equipes lentas.",
+        "Mega Slowbro amplia muito a Defesa; Tera preserva Regenerator para trocas."
+    ],
+    "slowbrogalar": [
+        "Regenerator e Trick Room sustentam um atacante que pode usar golpes físicos ou especiais.",
+        "Tera cobre suas fraquezas e mantém a recuperação de Regenerator."
+    ],
+    "mukalola": [
+        "Bom HP, Defesa Especial e Knock Off; Poison Touch pode desgastar quem recebe seus ataques.",
+        "Tera pode cobrir Terra e preservar sua boa resistência especial."
+    ],
+    "exeggutor": [
+        "Ataque Especial alto; Chlorophyll ou Trick Room compensam a lentidão.",
+        "Tera cobre a fraqueza a Inseto e ajuda os fortes ataques especiais de Exeggutor."
+    ],
+    "exeggutoralola": [
+        "Ataque Especial alto e Trick Room aproveitam a lentidão; Gelo é uma grande ameaça.",
+        "Tera elimina a fraqueza quádrupla a Gelo e abre espaço para atacar."
+    ],
+    "starmie": [
+        "Velocidade, Recover e ampla variedade de ataques especiais permitem enfrentar muitos tipos.",
+        "Mega Starmie ganha atributos e Tera é uma alternativa para mudar suas resistências."
+    ],
+    "lapras": [
+        "HP alto e Freeze-Dry permitem resistir e ameaçar até outros Pokémon de Água.",
+        "Gigantamax cria proteção para a equipe com G-Max Resonance."
+    ],
+    "slowking": [
+        "Regenerator e boa Defesa Especial sustentam Trick Room e ataques especiais.",
+        "Tera ajuda a manter Regenerator e sua função de controle por mais tempo."
+    ],
+    "slowkinggalar": [
+        "Regenerator, boa Defesa Especial e forte ataque especial sustentam trocas e Trick Room.",
+        "Tera pode cobrir fraquezas sem abrir mão da recuperação de Regenerator."
+    ],
+    "skarmory": [
+        "Defesa alta, imunidade a Terra e Spikes ajudam a proteger a equipe e desgastar rivais.",
+        "Tera pode cobrir Fogo ou Elétrico enquanto mantém sua ótima Defesa."
+    ],
+    "porygon2": [
+        "Eviolite e Recover fazem dele um defensor difícil de derrubar; Icy Wind ajuda a equipe.",
+        "Tera melhora suas resistências, mas rivais transformados podem forçar mais recuperação."
+    ],
+    "hariyama": [
+        "Muito HP, Guts e Fake Out permitem atacar forte e abrir espaço aos aliados.",
+        "Dynamax amplia o HP, mas a baixa Velocidade e as Defesas pesam contra rivais transformados."
+    ],
+    "medicham": [
+        "Pure Power dobra o Ataque; Fake Out e golpes prioritários ajudam a aproveitar essa força.",
+        "Mega Medicham combina Pure Power com Ataque e Velocidade maiores."
+    ],
+    "grumpig": [
+        "Thick Fat, boa Defesa Especial e golpes de controle ajudam a equipe a resistir.",
+        "Tera melhora resistências, mas seu ataque é menos ameaçador contra rivais transformados."
+    ],
+    "altaria": [
+        "Boa defesa e Roost sustentam Tailwind, mas Gelo é uma fraqueza grave.",
+        "Mega Altaria elimina a fraqueza quádrupla a Gelo e ganha Pixilate."
+    ],
+    "chimecho": [
+        "Levitate, recuperação e Trick Room dão utilidade aos aliados, mas falta força física.",
+        "Mega Chimecho melhora os atributos e ganha novas resistências."
+    ],
+    "torterra": [
+        "Shell Smash aproveita seu alto Ataque; a boa Defesa dá espaço para se preparar.",
+        "Tera cobre a fraqueza quádrupla a Gelo e facilita Shell Smash."
+    ],
+    "infernape": [
+        "Velocidade, boa força dos dois lados e Fake Out oferecem ataque e apoio rápidos.",
+        "Tera reforça seus ataques fortes, e Dynamax dá mais resistência ao atacante veloz."
+    ],
+    "staraptor": [
+        "Intimidate ou Reckless combinam com Brave Bird e seu alto Ataque.",
+        "Tera Voador reforça Brave Bird; Dynamax pode aumentar a Velocidade da equipe."
+    ],
+    "luxray": [
+        "Intimidate e alto Ataque permitem enfraquecer rivais e ameaçar com golpes físicos.",
+        "Tera cobre Terra, mas Luxray continua mais lento que muitos rivais transformados."
+    ],
+    "bronzong": [
+        "Defesas altas, Levitate ou Heatproof e Trick Room sustentam equipes lentas.",
+        "Tera amplia suas opções defensivas, mas o dano limitado pesa contra rivais transformados."
+    ],
+    "electivire": [
+        "Ataque alto e variedade de golpes físicos permitem explorar várias fraquezas.",
+        "Tera reforça o ataque ou cobre Terra; Dynamax aproveita sua variedade de golpes."
+    ],
+    "mamoswine": [
+        "Ataque alto, Earthquake e Ice Shard ameaçam rivais rápidos e Dragões.",
+        "Tera pode cobrir fraquezas enquanto mantém a força de Earthquake e Ice Shard."
+    ],
+    "porygonz": [
+        "Adaptability e alto Ataque Especial tornam os ataques Normais muito fortes.",
+        "Tera Normal amplia a força de Adaptability e Z-Move oferece dano concentrado."
+    ],
+    "emboar": [
+        "Reckless fortalece golpes com recuo; muito HP e alto Ataque sustentam o dano.",
+        "Mega Emboar ganha força e resistência para aproveitar seus golpes físicos."
+    ],
+    "musharna": [
+        "Muito HP, Ataque Especial alto e Trick Room favorecem batalhas com parceiros lentos.",
+        "Tera melhora as resistências e Dynamax aproveita seu alto HP."
+    ],
+    "audino": [
+        "Regenerator, muito HP e golpes de cura ajudam aliados, mas causa pouco dano.",
+        "Mega Audino ganha Defesas altas e o tipo Fada, reforçando seu papel de apoio."
+    ],
+    "conkeldurr": [
+        "Guts e Ataque enorme tornam Drain Punch e Mach Punch muito fortes.",
+        "Tera Lutador reforça seus ataques, ou Tera defensivo ajuda a manter Guts em campo."
+    ],
+    "darmanitangalar": [
+        "Gorilla Tactics e Ataque enorme causam dano imediato; fica preso ao golpe escolhido.",
+        "Battle Bond permite trocar Gorilla Tactics, mas perde sua força imediata e continua frágil."
+    ],
+    "sigilyph": [
+        "Magic Guard evita dano indireto e permite aproveitar Calm Mind e recuperação.",
+        "Tera melhora suas resistências sem abandonar Magic Guard."
+    ],
+    "archeops": [
+        "Ataque e Velocidade altos, mas Defeatist reduz sua força quando perde muito HP.",
+        "Battle Bond substitui Defeatist, permitindo manter o alto Ataque mesmo com HP baixo."
+    ],
+    "reuniclus": [
+        "Muito HP e Ataque Especial; Magic Guard e Trick Room ajudam a atacar por mais tempo.",
+        "Tera cobre fraquezas e preserva Magic Guard durante sua preparação."
+    ],
+    "jellicent": [
+        "Water Absorb, Recover e Trick Room ajudam a controlar a luta com boa Defesa Especial.",
+        "Tera cobre fraquezas enquanto mantém a recuperação e o controle de Trick Room."
+    ],
+    "eelektross": [
+        "Levitate elimina sua fraqueza natural a Terra; ataca bem pelos dois lados.",
+        "Tera pode combinar novas resistências com Levitate, mantendo ataques variados."
+    ],
+    "beheeyem": [
+        "Analytic recompensa agir depois, e Trick Room aproveita sua lentidão e alto Ataque Especial.",
+        "Tera fortalece seu ataque especial ou cobre fraquezas durante Trick Room."
+    ],
+    "golurk": [
+        "Iron Fist e alto Ataque fazem seus socos fortes; tem duas imunidades pelos tipos.",
+        "Tera melhora a defesa, mas a lentidão pode pesar contra rivais transformados."
+    ],
+    "braviary": [
+        "Defiant pune redução de atributos e Brave Bird aproveita o alto Ataque.",
+        "Tera Voador reforça Brave Bird; Max Airstream acelera a equipe."
+    ],
+    "braviaryhisui": [
+        "Tinted Lens torna seus ataques especiais difíceis de resistir; Tailwind apoia aliados.",
+        "Dynamax pode melhorar a Velocidade, mas sua defesa limita o tempo em campo."
+    ],
+    "volcarona": [
+        "Quiver Dance aumenta força especial, resistência especial e Velocidade de uma vez.",
+        "Tera elimina a fraqueza quádrupla a Pedra e facilita Quiver Dance."
+    ],
+    "chesnaught": [
+        "Defesa alta, Spiky Shield e ataques de recuperação sustentam o combate físico.",
+        "Tera cobre a fraqueza quádrupla a Voador; sua Defesa segue valiosa."
+    ],
+    "delphox": [
+        "Ataque Especial e Velocidade altos, com Nasty Plot e bons golpes de Fogo e Psíquico.",
+        "Mega Delphox aumenta sua força especial e Velocidade."
+    ],
+    "gogoat": [
+        "HP enorme, Sap Sipper e Horn Leech sustentam ataques físicos e recuperação.",
+        "Tera melhora as resistências, mas Gogoat tem dificuldade contra ataques físicos muito fortes."
+    ],
+    "hawlucha": [
+        "Unburden e Swords Dance permitem atacar muito rápido após consumir o item.",
+        "Tera Voador fortalece Acrobatics e facilita aproveitar Unburden."
+    ],
+    "trevenant": [
+        "Harvest e recuperação sustentam o combate prolongado; Trick Room aproveita a lentidão.",
+        "Tera cobre fraquezas enquanto Harvest pode recuperar Berries usadas."
+    ],
+    "noivern": [
+        "Velocidade alta e Tailwind ajudam a equipe; Gelo ameaça bastante.",
+        "Tera cobre a fraqueza quádrupla a Gelo, permitindo aproveitar sua Velocidade."
+    ],
+    "decidueyehisui": [
+        "Triple Arrows enfraquece defesas e aproveita seu alto Ataque; Voador ameaça muito.",
+        "Tera pode cobrir a fraqueza quádrupla a Voador, dando espaço para Triple Arrows."
+    ],
+    "primarina": [
+        "Ataque e Defesa Especiais altos, com bons golpes de Água e Fada.",
+        "Tera reforça seus ataques especiais ou protege suas Defesas; Dynamax aproveita o bom HP."
+    ],
+    "oricoriopompom": [
+        "Dancer copia golpes de dança, e Revelation Dance aproveita seu ataque especial; Tailwind apoia aliados.",
+        "Tera muda suas resistências e pode reforçar Revelation Dance, mas sua Defesa é modesta."
+    ],
+    "tsareena": [
+        "Queenly Majesty bloqueia golpes prioritários contra a equipe; alto Ataque e recuperação ajudam.",
+        "Tera cobre fraquezas, mas a Velocidade mediana dificulta enfrentar rivais transformados."
+    ],
+    "oranguru": [
+        "Instruct permite ao aliado repetir um golpe, e Trick Room favorece equipes lentas.",
+        "Tera ajuda a resistir, mas seu maior valor continua no apoio, não na transformação."
+    ],
+    "golisopod": [
+        "First Impression aproveita o alto Ataque e a Defesa é ótima; Emergency Exit força trocas.",
+        "Mega Golisopod melhora seus atributos; Battle Bond pode substituir Emergency Exit na forma regular."
+    ],
+    "turtonator": [
+        "Boa Defesa e Shell Smash permitem preparar ataques especiais fortes.",
+        "Tera ajuda na preparação, mas precisa de tempo para superar rivais transformados."
+    ],
+    "drampa": [
+        "Ataque Especial enorme e Berserk recompensam sobreviver a golpes; é muito lento.",
+        "Tera cobre fraquezas e Dynamax amplia o HP para aproveitar seu Ataque Especial."
+    ],
+    "cinderace": [
+        "Velocidade e Ataque altos, com Libero e Pyro Ball para pressionar rivais.",
+        "Gigantamax oferece G-Max Fireball, mas a resistência limitada pesa contra rivais transformados."
+    ],
+    "hatterene": [
+        "Magic Bounce devolve vários golpes de Status; Trick Room aproveita o alto Ataque Especial.",
+        "Gigantamax pode confundir rivais com G-Max Smite; Tera cobre fraquezas."
+    ],
+    "grimmsnarl": [
+        "Prankster dá prioridade a barreiras e outros golpes de apoio; também tem alto Ataque.",
+        "Tera ajuda a manter barreiras em campo; Gigantamax oferece G-Max Snooze."
+    ],
+    "mrrime": [
+        "Bom Ataque Especial, Fake Out e controle de Velocidade ajudam a equipe.",
+        "Tera melhora resistências do tipo Gelo e mantém suas opções de apoio."
+    ],
+    "indeedeef": [
+        "Psychic Surge bloqueia prioridades contra alvos no chão, e Follow Me protege aliados.",
+        "Tera melhora a defesa enquanto Psychic Surge protege parceiros de golpes prioritários."
+    ],
+    "wyrdeer": [
+        "Intimidate, bom HP e Trick Room ajudam parceiros lentos, com força dos dois lados.",
+        "Tera melhora resistências sem perder Intimidate e Trick Room."
+    ],
+    "kleavor": [
+        "Sharpness fortalece Stone Axe, que causa dano e prepara Stealth Rock.",
+        "Tera reforça Stone Axe ou cobre fraquezas, mantendo a pressão de Sharpness."
+    ],
+    "overqwil": [
+        "Intimidate, alto Ataque e Spikes combinam pressão física e apoio.",
+        "Tera pode cobrir Terra enquanto mantém Intimidate ou reforçar seus ataques."
+    ],
+    "bellibolt": [
+        "Electromorphosis fortalece ataques Elétricos após receber golpes; tem bastante HP.",
+        "Dynamax aumenta a resistência, mas a lentidão pesa contra rivais transformados."
+    ],
+    "bombirdier": [
+        "Rocky Payload fortalece golpes de Pedra; Knock Off e Tailwind oferecem apoio.",
+        "Tera Pedra reforça Rocky Payload, ou Tera defensivo ajuda a manter Tailwind."
+    ],
+    "flamigo": [
+        "Scrappy permite acertar Fantasmas com golpes Lutadores; Ataque alto e boa Velocidade.",
+        "Tera Lutador fortalece Close Combat, e Max Airstream acelera a equipe."
+    ],
+    "farigiraf": [
+        "Armor Tail bloqueia prioridades contra aliados; Trick Room e bom HP sustentam o apoio.",
+        "Tera melhora a resistência sem perder a proteção de Armor Tail."
+    ],
+    "dudunsparce": [
+        "Muito HP, Serene Grace e recuperação ajudam a durar e atrapalhar rivais.",
+        "Tera melhora suas resistências e mantém Serene Grace; Dynamax aproveita seu HP."
+    ],
+    "dudunsparcethreesegment": [
+        "Muito HP, Serene Grace e recuperação ajudam a durar e atrapalhar rivais.",
+        "Tera melhora suas resistências e mantém Serene Grace; Dynamax aproveita seu HP."
+    ],
+    "archaludon": [
+        "Stamina aumenta a Defesa ao receber golpes; Electro Shot pode elevar o Ataque Especial.",
+        "Tera cobre fraquezas sem perder Stamina; Dynamax aproveita a força física e especial."
+    ],
+    "bulbasaur": [
+        "Chlorophyll e Leech Seed dão apoio, mas os atributos ainda são baixos.",
+        "Tera cobre fraquezas, mas o baixo poder de ataque limita seu impacto."
+    ],
+    "ivysaur": [
+        "Eviolite melhora a resistência e Leech Seed desgasta os rivais; ainda falta Velocidade.",
+        "Tera protege de Fogo ou Gelo sem abrir mão de Eviolite."
+    ],
+    "caterpie": [
+        "String Shot atrapalha a Velocidade dos rivais, mas quase não causa dano.",
+        "Dynamax não resolve os atributos baixos nem o repertório reduzido."
+    ],
+    "metapod": [
+        "Harden aumenta a Defesa, mas Metapod quase não tem como atacar.",
+        "Mesmo com Dynamax, faltam golpes para aproveitar a resistência."
+    ],
+    "weedle": [
+        "Tem poucos golpes e pouca força; pode desacelerar rivais com String Shot.",
+        "Dynamax não corrige o repertório reduzido nem a fragilidade."
+    ],
+    "kakuna": [
+        "Tem alguma Defesa, mas quase nenhuma força ofensiva.",
+        "Dynamax melhora o HP, mas faltam ataques fortes."
+    ],
+    "rattata": [
+        "Guts fortalece seus golpes físicos, mas o HP é muito baixo.",
+        "Tera reforça seus ataques, mas a baixa resistência dificulta sobreviver aos rivais."
+    ],
+    "raticate": [
+        "Guts aumenta bastante o dano de Facade, mas Raticate é frágil.",
+        "Tera Normal reforça Facade; a pouca resistência limita seu tempo em campo."
+    ],
+    "azumarill": [
+        "Huge Power dobra o Ataque e Aqua Jet ajuda a finalizar rivais rápidos.",
+        "Tera Água amplia a força de Aqua Jet sem perder Huge Power."
+    ],
+    "marill": [
+        "Huge Power compensa o Ataque baixo, mas Marill ainda é lento e frágil.",
+        "Tera reforça seus golpes, mas os atributos modestos limitam o dano."
+    ],
+    "azurill": [
+        "Huge Power dá alguma força a seus golpes, mas os atributos são muito baixos.",
+        "Dynamax ajuda a resistir, mas o baixo poder de ataque ainda pesa."
+    ],
+    "cubone": [
+        "Thick Club dobra o Ataque, mas Cubone tem pouca Velocidade e HP.",
+        "Tera pode cobrir fraquezas sem abrir mão de Thick Club."
+    ],
+    "marowak": [
+        "Thick Club dobra o Ataque; sua Defesa é boa, mas é lento.",
+        "Tera pode cobrir fraquezas enquanto Thick Club mantém o alto Ataque."
+    ],
+    "marowakalola": [
+        "Thick Club e Rock Head permitem ataques muito fortes sem o recuo de Flare Blitz.",
+        "Tera muda suas resistências sem perder Thick Club; a baixa Velocidade ainda limita."
+    ],
+    "comfey": [
+        "Triage dá prioridade aos golpes de recuperação e ajuda Comfey a sustentar aliados.",
+        "Tera pode proteger Comfey enquanto Triage mantém a prioridade de cura."
+    ],
+    "raichualola": [
+        "Surge Surfer dobra a Velocidade no Electric Terrain; fora dele, Raichu é frágil.",
+        "Dynamax pode criar Electric Terrain com Max Lightning e ativar Surge Surfer."
+    ],
+    "raichu": [
+        "Velocidade, Fake Out e Lightning Rod permitem atacar cedo e proteger aliados.",
+        "Tera melhora a defesa enquanto Lightning Rod protege de golpes Elétricos."
+    ],
+    "eevee": [
+        "Adaptability fortalece golpes Normais, mas os atributos baixos limitam seu dano.",
+        "Extreme Evoboost aumenta seus atributos, mas Eevee precisa de tempo para aproveitar o Z-Move."
+    ],
+    "pidgeot": [
+        "Boa Velocidade e Tailwind ajudam a equipe, embora o Ataque seja modesto.",
+        "Mega Pidgeot ganha força especial e No Guard garante a precisão de Hurricane."
+    ],
+    "volbeat": [
+        "Prankster permite usar golpes de apoio antes de muitos rivais, mas causa pouco dano.",
+        "Tera pode ajudar a resistir enquanto Prankster mantém o valor de seus golpes de apoio."
+    ],
+    "illumise": [
+        "Prankster dá prioridade aos golpes de apoio, mas falta força ofensiva.",
+        "Tera melhora suas resistências, mas o maior valor continua no apoio de Prankster."
+    ],
+    "slurpuff": [
+        "Unburden aumenta a Velocidade após consumir o item, abrindo espaço para ataques fortes.",
+        "Tera facilita aproveitar Unburden, mas exige preparação."
+    ],
+    "wobbuffet": [
+        "Shadow Tag prende rivais; Counter e Mirror Coat devolvem dano, mas depende dos ataques recebidos.",
+        "Tera pode mudar suas resistências, mas Wobbuffet continua dependente dos golpes do rival."
+    ],
+    "wynaut": [
+        "Shadow Tag e golpes que devolvem dano ajudam em confrontos específicos, mas tem atributos baixos.",
+        "Tera melhora resistências, mas Wynaut depende demais dos ataques do rival."
+    ],
+    "linoone": [
+        "Belly Drum aumenta muito o Ataque, mas custa HP e exige uma abertura.",
+        "Tera Normal fortalece seus golpes físicos após Belly Drum."
+    ],
+    "zangoose": [
+        "Toxic Boost aumenta a força física quando envenenado, mas o dano do veneno encurta sua luta.",
+        "Tera Normal reforça Facade sem perder Toxic Boost."
+    ],
+    "seviper": [
+        "Ataque e Ataque Especial bons, mas a baixa Velocidade e resistência dificultam agir.",
+        "Tera melhora suas resistências, mas Seviper continua lento."
+    ],
+    "ledian": [
+        "Boa Defesa Especial, mas o Ataque muito baixo limita seu papel ao apoio.",
+        "Dynamax amplia o HP, mas Ledian continua com pouco poder ofensivo."
+    ],
+    "gligar": [
+        "Eviolite e boa Defesa ajudam a resistir; imunidade a Terra facilita entrar em campo.",
+        "Tera pode cobrir Gelo sem perder Eviolite."
+    ],
+    "gliscor": [
+        "Poison Heal recupera HP todo turno se estiver envenenado; ótima Defesa física.",
+        "Tera cobre a fraqueza quádrupla a Gelo, mantendo Poison Heal."
+    ],
+    "scyther": [
+        "Technician fortalece golpes de baixa potência; boa Velocidade e Eviolite ajudam a resistir.",
+        "Tera pode cobrir a fraqueza quádrupla a Pedra sem abrir mão de Technician."
+    ],
+    "maractus": [
+        "Chlorophyll acelera sob sol; Spikes e golpes de Planta oferecem apoio.",
+        "Tera cobre suas fraquezas, mas Maractus ainda depende de apoio para agir cedo."
+    ],
+    "lopunny": [
+        "Boa Velocidade e golpes de apoio, mas o Ataque da forma regular é modesto.",
+        "Mega Lopunny ganha Ataque, Velocidade e Scrappy para acertar Fantasmas."
+    ],
+    "persian": [
+        "Boa Velocidade e Technician ajudam a usar Fake Out e golpes rápidos.",
+        "Tera reforça seus ataques, mas Persian continua frágil."
+    ],
+    "persianalola": [
+        "Fur Coat reduz o dano físico recebido; boa Velocidade e Parting Shot ajudam aliados.",
+        "Tera pode melhorar a defesa especial sem perder Fur Coat."
+    ]
 };
 
 // Only describe mechanics present in the actual regular learnset or ability list.
@@ -389,68 +833,70 @@ function traits(entry) {
     const primary = findAttack(preferred) || findAttack(damage.filter(([,t])=>entry.types.includes(t))) || findAttack(damage);
     const specific = techniques.filter(([m])=>moves.includes(m));
     const ability = Object.keys(abilityFacts).find(a=>entry.abilities.includes(a));
-    const utility = specific.filter(([m])=>m!=="trick-room" || speed<=65);
-    const useful = utility.find(([m])=>["spore","sticky-web","follow-me","rage-powder","tailwind","trick-room","fake-out","nuzzle","parting-shot","recover","shell-smash","quiver-dance","dragon-dance","swords-dance","nasty-plot","body-press"].includes(m)) || utility[0];
+    const utility = specific.filter(([m])=>(m!=="trick-room" || speed<=65) && (!["swords-dance","dragon-dance","bulk-up"].includes(m) || atk>=spa-10) && (!["nasty-plot","calm-mind","quiver-dance"].includes(m) || spa>=atk-10));
+    const priority = ["spore","shell-smash","quiver-dance","dragon-dance","sticky-web","follow-me","rage-powder","trick-room","tailwind","fake-out","parting-shot","recover","roost","slack-off","nasty-plot","swords-dance","knock-off","rapid-spin","stealth-rock","nuzzle","wide-guard"];
+    const useful = priority.map(id=>utility.find(([m])=>m===id)).find(Boolean) || utility[0];
     const bestOffense = Math.max(atk,spa);
+    const powerAbility = entry.abilities.some(a=>["huge-power","pure-power","gorilla-tactics"].includes(a));
+    const effectiveOffense = powerAbility ? Math.max(atk * (entry.abilities.includes("gorilla-tactics")?1.5:2),spa) : bestOffense;
     const bulk = Math.sqrt(hp*Math.min(def,spd));
     const lowDef = def<=spd ? "Defesa Física" : "Defesa Especial";
     let weakness;
-    if (severe.length) weakness = `Pelos tipos, recebe dano quádruplo de ${typeList(severe)}.`;
-    else if (bestOffense<65 && bulk<65) weakness = `Com ${bestOffense} no melhor atributo de ataque, tem dificuldade para causar muito dano.`;
-    else if (bulk<58) weakness = `O HP de ${hp} e a ${lowDef} de ${Math.min(def,spd)} deixam pouca margem para receber golpes.`;
-    else if (speed<65) weakness = `Com ${speed} de Velocidade, costuma precisar de ajuda para agir primeiro.`;
-    else if (Math.min(def,spd)<75) weakness = `A ${lowDef} de ${Math.min(def,spd)} pede cuidado.`;
-    else if (weak.length>=4) weakness = `Precisa ter cuidado com ataques de ${typeList(weak.slice(0,2))}, entre outras fraquezas.`;
-    else if (bestOffense<85) weakness = `Seu maior atributo ofensivo é ${bestOffense}, o que limita a pressão direta.`;
-    else if (speed<95) weakness = `A Velocidade de ${speed} pode dificultar agir antes de rivais rápidos.`;
-    else if (hp<85) weakness = `Com ${hp} de HP, precisa evitar receber golpes desnecessários.`;
-    else if (weak.length) weakness = `Ainda precisa respeitar ataques de ${typeList(weak.slice(0,2))}.`;
-    else weakness = "Precisa saber escolher o golpe certo para cada rival.";
+    if (effectiveOffense<65 && bulk<65) weakness = "Causa pouco dano e cai com facilidade.";
+    else if (severe.length) weakness = `Tem fraqueza quádrupla a ${typeList(severe)}.`;
+    else if (bulk<58) weakness = "É muito frágil.";
+    else if (effectiveOffense<75) weakness = "Causa pouco dano.";
+    else if (speed<65 && !moves.includes("trick-room")) weakness = "É lento.";
+    else if (Math.min(def,spd)<65) weakness = `Tem baixa ${lowDef.toLowerCase()}.`;
+    else if (weak.length>=5) weakness = "Tem muitas fraquezas.";
+    else if (effectiveOffense<90) weakness = "Seu dano é limitado.";
+    else if (bulk<75) weakness = "Não resiste bem a golpes fortes.";
+    else if (speed<85 && !moves.includes("trick-room")) weakness = "Tem Velocidade mediana.";
+    else if (weak.length) weakness = `É vulnerável a ${typeList(weak.slice(0,2))}.`;
+    else weakness = "";
+    const stat = role==="physical"?"Ataque":"Ataque Especial";
+    const main = primary && formatEnglishName(primary);
+    const attack = main && preferred.some(([m])=>m===primary) && bestOffense>=80
+        ? `${main} aproveita seu ${bestOffense>=115?"alto":"bom"} ${stat}` : "";
+    const specialAbility = ability && ["huge-power","pure-power","gorilla-tactics","speed-boost","prankster","regenerator","magic-guard","unaware","adaptability","fur-coat","ice-scales","good-as-gold","supreme-overlord","drought","drizzle","intimidate","technician","contrary","strong-jaw","sharpness","skill-link","guts","swift-swim","chlorophyll","grassy-surge","electric-surge","psychic-surge","friend-guard","disguise","poison-heal"].includes(ability);
+    const signature = specific.find(([m])=>techniques.findIndex(([id])=>id===m)<18);
     let strength;
-    if (ability && ["huge-power","pure-power","gorilla-tactics","speed-boost","prankster","regenerator","magic-guard","unaware","adaptability","fur-coat","ice-scales","good-as-gold","supreme-overlord","drought","drizzle","intimidate","technician","contrary","strong-jaw","sharpness","skill-link","guts","swift-swim","chlorophyll","grassy-surge","electric-surge","psychic-surge","friend-guard","disguise","poison-heal"].includes(ability)) {
-        strength = abilityFacts[ability] + "." + (useful ? ` ${useful[1]}.` : "");
-    } else if (specific.length && techniques.indexOf(specific[0])<19) strength = specific[0][1] + ".";
-    else if (speed>=105 && primary && bestOffense>=75) strength = `A Velocidade de ${speed} ajuda a agir cedo com ${formatEnglishName(primary)}.`;
-    else if (bestOffense>=95 && primary && damage.some(([m,,category])=>m===primary&&category===role)) strength = `Com ${bestOffense} de ${atk>=spa?"Ataque":"Ataque Especial"}, pode pressionar usando ${formatEnglishName(primary)}.`;
-    else if (bulk>=88) strength = `Com ${hp} de HP e ${def}/${spd} nas Defesas, tem boa resistência${useful?` e pode ajudar com ${formatEnglishName(useful[0])}`:""}.`;
-    else if (useful) strength = useful[1] + ".";
-    else if (ability) strength = abilityFacts[ability] + ".";
-    else if (immune.length) strength = `O tipo ${typeList(entry.types)} dá imunidade a ${typeList(immune)}.`;
-    else if (primary) {
-        const category = damage.find(([m])=>m===primary)?.[2];
-        strength = `Pode atacar com ${formatEnglishName(primary)}, usando seus ${category==="physical"?atk:spa} de ${category==="physical"?"Ataque":"Ataque Especial"}.`;
-    }
-    else strength = `Tem ${hp} de HP e ${speed} de Velocidade, mas poucas opções de ataque.`;
-    return { moves, damage, preferred, primary, useful, ability, severe, weak, strength, weakness, bulk, bestOffense, role, speed };
+    if (signature) strength = signature[1];
+    else if (specialAbility) strength = abilityFacts[ability];
+    else if (speed>=105 && attack) strength = `Alta Velocidade e ${main} permitem atacar cedo`;
+    else if (bulk>=88 && useful) strength = `Boa resistência facilita o uso de ${formatEnglishName(useful[0])}`;
+    else if (attack) strength = attack;
+    else if (useful) strength = useful[1];
+    else if (ability) strength = abilityFacts[ability];
+    else if (bulk>=75) strength = "Tem boa resistência";
+    else if (speed>=95) strength = "Tem boa Velocidade";
+    else if (immune.length) strength = `Tem imunidade a ${typeList(immune)} pelos tipos`;
+    else if (main && bestOffense>=65) strength = `Pode causar dano com ${main}`;
+    else strength = "";
+    return { moves, damage, preferred, primary, useful, ability, severe, weak, strength, weakness, bulk, bestOffense, effectiveOffense, role, speed };
 }
 
 function maxReading(entry, t) {
-    const choices = Object.keys(maxEffects).filter(type=>t.damage.some(([,mt,c])=>mt===type&&c===t.role));
+    // Keep the reading tied to an available attacking type.
+    const dyna = entry.routes.find(([kind])=>kind==="dyna");
+    if (!dyna) return "";
+    const damage = [...t.damage, ...dyna[2].map(id=>semLendasData.moves[id]).map(m=>[m,...(semLendasMoveClass(m,dyna[1])||[])])];
+    const choices = Object.keys(maxEffects).filter(type=>damage.some(([,mt,c])=>mt===type&&c===t.role));
     const type = choices.find(type=>type==="flying" && t.speed>=55 && t.speed<=100 && t.bestOffense>=90)
         || choices.find(type=>entry.types.includes(type) && type===(t.role==="physical"?"fighting":"poison"))
-        || choices.find(type=>entry.types.includes(type))
-        || choices.find(type=>type===(t.role==="physical"?"fighting":"poison")) || choices[0];
-    if (type) {
-        const move = attacks.find(m=>t.damage.some(([id,mt,c])=>id===m&&mt===type&&c===t.role))
-            || t.damage.find(([,mt,c])=>mt===type&&c===t.role)?.[0];
-        const [max,effect]=maxEffects[type];
-        return `Com Dynamax, ${formatEnglishName(move)} pode virar ${max} e ${effect}.`;
-    }
-    return "";
+        || choices.find(type=>entry.types.includes(type));
+    if (!type) return "";
+    const [max,effect]=maxEffects[type];
+    return `Dynamax permite ${effect} com ${max}`;
 }
 
 function teraReading(entry, t) {
     const vulnerability = t.severe[0] || t.weak[0];
-    if (!vulnerability) return "";
-    const candidates = Object.keys(types).filter(type=>semLendasMatchup(vulnerability,[type])<1);
-    const chosen = candidates.sort((a,b)=>{
-        const risk = type=>Object.keys(types).filter(x=>semLendasMatchup(x,[type])>1).length - (entry.types.includes(type)?1:0);
-        return risk(a)-risk(b);
-    })[0];
-    if (!chosen) return "";
-    const immunity = semLendasMatchup(vulnerability,[chosen])===0;
-    return `Tera ${types[chosen]} pode ${immunity?"dar imunidade":"dar resistência"} a ${types[vulnerability]}, uma fraqueza pelos tipos da forma regular.`;
+    return vulnerability ? `Tera pode cobrir a fraqueza a ${types[vulnerability]}` : "";
 }
+
+const sentence = text => text ? text.replace(/[.;]$/, "") + "." : "";
+const combined = (first, second) => [sentence(first), sentence(second)].filter(Boolean).join(" ");
 
 export function semLendasTierExplanation(entry, mode, shown = entry) {
     const rank = semLendasRanking(entry,mode);
@@ -458,40 +904,48 @@ export function semLendasTierExplanation(entry, mode, shown = entry) {
     if (manual && (mode!=="with" || shown===entry)) return manual;
     const t=traits(entry);
     const low = ["C","D","E"].includes(rank.tier);
+    const good = ["S","A"].includes(rank.tier);
     if (mode==="without") {
-        const other = t.useful && !t.strength.includes(t.useful[1]) && !t.strength.includes(formatEnglishName(t.useful[0]))
-            && !low ? ` ${t.useful[1]}.` : "";
-        const note = low && entry.evolves && t.bulk<65 && semLendasItems(entry,"without").includes("eviolite") ? " Eviolite pode ajudar a resistir." : "";
-        return low ? `${t.weakness} ${t.strength}${note}` : `${t.strength}${other} ${t.weakness}`;
+        const useful = t.useful && !t.strength.includes(formatEnglishName(t.useful[0])) ? t.useful[1] : "";
+        if (rank.tier==="E" && t.effectiveOffense<65 && t.bulk<65) return useful
+            ? `Pouca força e resistência. Ainda pode ajudar com ${formatEnglishName(t.useful[0])}.`
+            : `Com ${t.effectiveOffense} de ${t.role==="physical"?"Ataque":"Ataque Especial"}, causa pouco dano e cai com facilidade.`;
+        if (low) {
+            const limit = t.effectiveOffense<70 && t.bulk<75 ? `Causa pouco dano com ${t.effectiveOffense} de ${t.role==="physical"?"Ataque":"Ataque Especial"} e tem pouca resistência` : t.weakness.replace(/\.$/,"");
+            return combined(limit || "Tem dificuldade contra adversários mais fortes", t.strength || useful);
+        }
+        if (good && useful) return combined(t.strength, useful);
+        return combined(t.strength || useful || "Tem atributos equilibrados", t.weakness);
     }
     const forms = semLendasBattleForms(entry);
     const mega = (shown.gimmick==="mega" ? [shown] : shown.gimmick==="gmax" ? [] : forms.filter(f=>f.gimmick==="mega")).sort((a,b)=>Math.max(b.stats[1],b.stats[3])-Math.max(a.stats[1],a.stats[3]))[0];
     if (mega) {
         const boosts = [1,2,3,4,5].filter(i=>mega.stats[i]>entry.stats[i]).sort((a,b)=>(mega.stats[b]-entry.stats[b])-(mega.stats[a]-entry.stats[a])).slice(0,2);
-        const change = boosts.map(i=>`${mega.stats[i]} de ${statNames[i]}`).join(" e ");
+        const change = boosts.map(i=>statNames[i]).join(" e ");
         const ability = Object.keys(abilityFacts).find(a=>mega.abilities.includes(a));
-        const limitation = traits({...entry,stats:mega.stats,types:mega.types,abilities:mega.abilities,moves:mega.moves,version:mega.version}).weakness;
-        return `${mega.name} ${change?`chega a ${change}`:"oferece outra combinação de atributos"}.${ability ? ` ${abilityFacts[ability]}.` : mega.types.join("/")!==entry.types.join("/")?` Com os tipos ${typeList(mega.types)}, muda também as resistências.`:""} ${limitation}`;
+        return combined(`${mega.name} ${change?`ganha ${change}`:"muda seus atributos"}`, ability?abilityFacts[ability]:"");
     }
-    const gmax = (shown.gimmick==="gmax" ? [shown] : forms).find(f=>f.gimmick==="gmax"&&f.signature && t.damage.some(([,type])=>type===f.signature[0]));
-    if (gmax) return `${gmax.name} oferece ${gmax.signature[1]} além do aumento temporário de HP. ${t.weakness}`;
+    const gmax = (shown.gimmick==="gmax" ? [shown] : forms).find(f=>f.gimmick==="gmax"&&f.signature);
+    if (gmax) return sentence(`${gmax.name} aumenta o HP e libera ${gmax.signature[1]}`);
     const tera = teraReading(entry,t);
     const max = maxReading(entry,t);
-    // Different resources matter to different Pokémon; the selected mode's own tier
-    // determines whether the short reading emphasizes an opportunity or its cost.
     if (low) {
-        const resource = t.severe.length ? tera : (t.bestOffense<65 && tera) || max || tera;
-        const limit = t.bestOffense<65 ? (t.useful ? `Mesmo assim, ${formatEnglishName(t.useful[0])} costuma ser mais útil do que tentar causar muito dano com seus atributos baixos.` : `Ainda conta com apenas ${t.bestOffense} no maior atributo ofensivo.`) : t.weakness;
-        return `${resource || "Tera e Dynamax dão novas opções de defesa."} ${limit}`;
+        const [hp,atk,def,spa,spd,speed] = entry.stats;
+        const limit = t.effectiveOffense<75 ? `o ${t.role==="physical"?"Ataque":"Ataque Especial"} de ${t.bestOffense} limita o dano`
+            : t.bulk<65 ? `o HP de ${hp} e a ${def<=spd?"Defesa":"Defesa Especial"} de ${Math.min(def,spd)} ainda limitam sua resistência`
+            : speed<70 ? `a Velocidade de ${speed} dificulta agir primeiro`
+            : `a ${def<=spd?"Defesa":"Defesa Especial"} de ${Math.min(def,spd)} limita sua resistência`;
+        const benefit = t.useful && t.effectiveOffense<75 ? `Pode ajudar com ${formatEnglishName(t.useful[0])}` : "";
+        if (tera && (t.severe.length || t.bulk>=65)) return sentence(`${tera}, mas ${limit}`);
+        if (benefit) return combined(benefit, `Mesmo com Dynamax, ${limit}`);
+        return sentence(`Dynamax dá mais resistência por pouco tempo, mas ${limit}`);
     }
-    if (t.speed>=105 && t.bestOffense>=105 && t.primary && !t.ability) return `Pode buscar o primeiro nocaute com ${formatEnglishName(t.primary)} e ativar Battle Bond; a habilidade ocupa o lugar da natural. ${t.weakness}`;
-    if (tera && (t.severe.length || t.weak.length>=4)) return `${tera} ${t.strength}`;
-    const ownAttack = t.damage.find(([move,type])=>move===t.primary && entry.types.includes(type));
-    if (ownAttack && t.bestOffense>=100 && !t.severe.length) {
-        const [,type] = ownAttack;
-        return `Tera ${types[type]} reforça ${formatEnglishName(t.primary)}, que aproveita os ${t.bestOffense} de ${t.role==="physical"?"Ataque":"Ataque Especial"}.${t.ability && !t.strength.includes(abilityFacts[t.ability]) ? ` ${abilityFacts[t.ability]}.` : t.useful && t.useful[0]!==t.primary ? ` ${t.useful[1]}.` : ` ${t.weakness}`}`;
-    }
-    if (max) return `${max} ${rank.tier==="S" || rank.tier==="A" ? t.strength : t.weakness}`;
-    if (t.primary) return `Um Z-Move a partir de ${formatEnglishName(t.primary)} oferece uma oportunidade de causar mais dano. ${t.weakness}`;
-    return `${tera || "Tera pode alterar suas resistências."} ${t.strength}`;
+    const ownAttack = t.damage.find(([move,type,category])=>move===t.primary && entry.types.includes(type) && category===t.role);
+    const offensive = ownAttack && t.bestOffense>=85 ? `Tera ${types[ownAttack[1]]} reforça ${formatEnglishName(t.primary)}` : "";
+    if (t.severe.length && tera) return combined(tera, t.strength);
+    if (t.speed>=105 && t.bestOffense>=105 && t.primary && !t.ability) return sentence(`Battle Bond pode aumentar sua força e Velocidade após um nocaute com ${formatEnglishName(t.primary)}`);
+    if (rank.tier==="B" && t.weakness) return combined(offensive || tera || max || "Dynamax aumenta seu HP", t.strength || t.weakness);
+    if (offensive) return combined(offensive, t.strength && !t.strength.includes(formatEnglishName(t.primary)) ? t.strength : t.useful && !t.strength.includes(formatEnglishName(t.useful[0])) ? t.useful[1] : "");
+    if (tera && t.bulk>=75) return combined(tera, t.strength);
+    return combined(max || tera || "Dynamax aumenta seu HP", t.strength);
 }

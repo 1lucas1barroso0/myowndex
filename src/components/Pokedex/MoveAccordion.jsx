@@ -6,7 +6,7 @@ import { getMoveReferenceForMode } from "../../core/referenceGames.js";
 import ReferenceText from "../Shared/ReferenceText.jsx";
 import { moveLearnMethodLabel } from "../../core/moveLearnMethods.js";
 
-export default function MoveAccordion({ moveData, isTTRPG, versionGroup, preview, verifiedOnly = false }) {
+export default function MoveAccordion({ moveData, isTTRPG, versionGroup, preview, previewType, verifiedOnly = false }) {
     const [isOpen, setIsOpen] = useState(false);
     const [data, setData] = useState(null);
     const [loadError, setLoadError] = useState(false);
@@ -65,7 +65,7 @@ export default function MoveAccordion({ moveData, isTTRPG, versionGroup, preview
     const fallbackText = getFallbackMoveText(!verifiedOnly || battleValues ? versionData : null, { historical });
     const shownReference = retainedReference?.original || retainedReference?.portuguese ? retainedReference
         : fallbackText.original ? fallbackText : null;
-    const moveColor = TYPE_COLORS[versionData?.type?.name] || 'var(--ui-blue)';
+    const moveColor = TYPE_COLORS[previewType || versionData?.type?.name] || 'var(--ui-blue)';
 
     return (
         <article className={`record-move-card ${isOpen ? "is-open" : ""}`} style={{ "--move-type": moveColor }}>

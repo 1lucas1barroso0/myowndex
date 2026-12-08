@@ -8,7 +8,7 @@ test("each of the 955 representatives has a concise distinct reading for either 
         const without = semLendasTierExplanation(entry, "without");
         const withGimmicks = semLendasTierExplanation(entry, "with");
         for (const text of [without, withGimmicks]) {
-            assert.ok(text.length > 35 && text.length <= 350, entry.name + ": " + text);
+            assert.ok(text.length >= 24 && text.length <= 165, entry.name + ": " + text);
             assert.ok(!/undefined|NaN|Sem registro/.test(text), entry.name);
         }
         assert.notEqual(without, withGimmicks, entry.name);
@@ -28,4 +28,13 @@ test("recognizable exceptions reflect the relevant mechanic rather than generic 
     assert.match(explain("palafin","without"),/Zero to Hero/);
     assert.match(explain("ceruledge","without"),/Bitter Blade/);
     assert.match(explain("chandelure","with"),/175 de Ataque Especial/);
+});
+
+test("the examples describe the strong interaction rather than isolated attributes", () => {
+    const explain = id => semLendasTierExplanation(semLendasEntry(id), "without");
+    assert.match(explain("armarouge"), /Armor Cannon.*Wide Guard/);
+    assert.match(explain("gallade"), /Sharpness.*Sacred Sword/);
+    assert.match(explain("toucannon"), /Skill Link.*Bullet Seed.*Rock Blast/);
+    assert.match(explain("porygon2"), /Eviolite.*Recover/);
+    assert.match(explain("medicham"), /Pure Power/);
 });

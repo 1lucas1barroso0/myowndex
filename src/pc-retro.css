@@ -11,6 +11,8 @@ html .app-root .pc-box-button.is-selected { background:var(--ui-selected); borde
 html .app-root .pc-box-button-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; font-size:.95rem; }
 html .app-root .pc-box-button-heading > span:first-child { min-width:0; overflow-wrap:normal; word-break:normal; hyphens:none; text-wrap:pretty; }
 html .app-root .pc-box-cursor { font-size:.65rem; margin-right:.35rem; }
+html .app-root .pc-box-mode { display:block; color:var(--ui-muted); font-size:.82rem; margin-top:.3rem; padding-inline-start:1rem; }
+html .app-root .pc-team-mode { margin:0 0 .65rem; color:var(--ui-muted); font-size:.875rem; font-weight:650; }
 html .app-root .pc-box-capacity { flex:0 0 auto; color:var(--ui-muted); font-size:.875rem; }
 html .app-root :is(.pc-create-box-button,.pc-import-button) { width:100%; }
 html .app-root .pc-import-region { margin-top:.75rem; }

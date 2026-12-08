@@ -251,10 +251,17 @@ test("battle galleries resolve each eligible transformation with its own 2D spri
     }
 });
 
-test("revised rankings keep the complete roster and use the selected modality", () => {
-    const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p, mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), { S:82,A:274,B:246,C:256,D:75,E:22 });
-    assert.deepEqual(counts("with"), { S:81,A:277,B:246,C:254,D:75,E:22 });
+test("rankings are complete and explicitly keyed by the selected modality", () => {
+    const cuts = [["S",86],["A",76],["B",65],["C",54],["D",43],["E",0]];
+    for (const mode of ["without","with"]) {
+        const ranks = semLendasData.profiles.map(p => semLendasRanking(p, mode));
+        assert.equal(ranks.length,955);
+        assert.ok(ranks.every(p => Number.isFinite(p.score) && p.score > 0 && p.score <= 100
+            && p.tier === cuts.find(([,min]) => p.score >= min)[0]));
+    }
+    assert.ok(semLendasData.profiles.some(p => semLendasRanking(p,"without").tier !== semLendasRanking(p,"with").tier));
+    assert.throws(() => semLendasRanking(semLendasData.profiles[0], "invalid"), /Modalidade/);
+    assert.throws(() => semLendasRanking({ id:"absent" }, "without"), /ausente/);
     assert.equal(completeTierRows(5), 10);
     assert.equal(completeTierRows(4, 10), 12);
     assert.equal(completeTierRows(3, 20), 21);

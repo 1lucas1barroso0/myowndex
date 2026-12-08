@@ -17,7 +17,12 @@ import { SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
 export const semLendasData = data;
-export const semLendasRanking = (entry, mode) => modeRankings[entry.id]?.[mode] || entry;
+export function semLendasRanking(entry, mode) {
+    if (mode !== "without" && mode !== "with") throw new Error("Modalidade Sem Lendas inválida.");
+    const ranking = modeRankings[entry.id]?.[mode];
+    if (!ranking) throw new Error(`Classificação ausente: ${entry.id} · ${mode}.`);
+    return ranking;
+}
 export const completeTierRows = (columns, count = 0) => Math.max(2, Math.ceil(count / Math.max(1, columns))) * Math.max(1, columns);
 const excludedDex = new Set(data.excluded.excluded_dex);
 const excludedLines = new Set(data.excluded.excluded_families);

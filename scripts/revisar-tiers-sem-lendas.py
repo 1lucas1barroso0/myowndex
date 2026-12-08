@@ -16,10 +16,8 @@ TIPOS = tuple(DATA['chart'])
 TIPO = {t:i for i,t in enumerate(TIPOS)}
 N = len(ELENCO)
 CORTES = (('S',86),('A',76),('B',65),('C',54),('D',43),('E',0))
-ROLES = ('duelo','equipe','recurso')
-SCORES = np.array([p['score'] for p in ELENCO])
-DIST = SCORES[:,None]-SCORES[None,:]
-WEIGHTS = .15+.85*np.exp(-.5*(DIST/16)**2)
+ROLES = ('duelo','dupla','grupo','equipe')
+WEIGHTS = np.ones((N,N))  # no previous rating or other modality in the opponent weights
 np.fill_diagonal(WEIGHTS,0)
 WEIGHTS /= WEIGHTS.sum(axis=1,keepdims=True)
 assert N==955 and np.all((WEIGHTS>0).sum(axis=1)==N-1)
@@ -39,9 +37,21 @@ ALLY_ROLES = {"proteção de equipe","barreira","pivô","redirecionamento","cont
 SETUP_MOVES = {"swordsdance","nastyplot","dragondance","quiverdance","calmmind","bulkup",
                "shellsmash","irondefense","geomancy","curse","agility","coil","shiftgear"}
 FIELD_TYPES = {"soak":"Water","magicpowder":"Psychic","forestscurse":"+Grass","trickortreat":"+Ghost"}
+# Relevant item and ability effects represented in the tactical model.
+TYPE_BOOST_ITEMS=dict(zip(
+    "silkscarf blackbelt sharpbeak poisonbarb softsand hardstone silverpowder spelltag metalcoat charcoal mysticwater miracleseed magnet twistedspoon nevermeltice dragonfang blackglasses pixieplate".split(),
+    "Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Fire Water Grass Electric Psychic Ice Dragon Dark Fairy".split()))
 ITEMS = ("leftovers","lifeorb","choiceband","choicespecs","choicescarf","assaultvest",
          "eviolite","focussash","airballoon","heavydutyboots","lightball","thickclub",
-         "sitrusberry","flameorb","toxicorb","expertbelt","rockyhelmet","lightclay")
+         "sitrusberry","flameorb","toxicorb","expertbelt","rockyhelmet","lightclay",
+         "blacksludge","lumberry","covertcloak","muscleband","wiseglasses","widelens",
+         "weaknesspolicy","loadeddice","shellbell","whiteherb","mirrorherb",*TYPE_BOOST_ITEMS)
+GMAX_TYPES=dict(zip(
+    "venusaur charizard blastoise butterfree pikachu meowth machamp gengar kingler lapras eevee snorlax garbodor rillaboom cinderace inteleon corviknight orbeetle drednaw coalossal flapple appletun sandaconda toxtricity toxtricitylowkey centiskorch hatterene grimmsnarl alcremie copperajah duraludon".split(),
+    "Grass Fire Water Bug Electric Normal Fighting Ghost Water Ice Normal Normal Poison Grass Fire Water Flying Psychic Water Rock Grass Grass Ground Electric Electric Fire Fairy Dark Fairy Steel Dragon".split()))
+Z_STATUS=json.loads((ROOT.parent/'src/data/sem-lendas-z-status.json').read_text())
+Z_STATUS={k.replace('-',''):v for k,v in Z_STATUS.items()}
+ITEM_REGISTRY=json.loads((ROOT.parent/'src/data/sem-lendas-held-items.json').read_text())['versions']
 UNAVAILABLE = set(DATA["unavailable_champions_items"])
 UNAVAILABLE_ABILITIES = set(DATA["unavailable_champions_abilities"])
 USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENCO])
@@ -97,10 +107,16 @@ class Perfil:
     preferred_types: tuple = ()
     states: tuple = ()
     key: str = ''
+    max_layer: bool = False
+    bond: bool = False
+    context: str = 'duelo'
+    z_type: str = ''
+    gmax: bool = False
+    gmax_type: str = ''
 
     @property
     def is_max(self):
-        return self.kind in ('Dynamax','Gigantamax')
+        return self.max_layer or self.kind in ('Dynamax','Gigantamax')
 
     def defense(self):
         return self.tipos if not self.tera or self.tera=='Stellar' else (self.tera,)
@@ -123,24 +139,20 @@ class Perfil:
             sd=sd*(1-chance)+stats[4]*chance
         if self.item=='eviolite': df*=1.5; sd*=1.5
         if self.item=='assaultvest': sd*=1.5
+        if self.ability in ('Multiscale','Shadow Shield','Sturdy','Disguise','Ice Face'): df*=1.12; sd*=1.12
         if self.ability=='Fur Coat': df*=2
         if self.ability=='Ice Scales': sd*=2
         if self.item=='deepseascale': sd*=2
         factor=1.21 if self.is_max and hp!=1 else 1
         factor *= {"leftovers":1.075,"sitrusberry":1.06,"lifeorb":.93,
-                   "heavydutyboots":1.07,"focussash":1.06}.get(self.item,1.)
+                   "heavydutyboots":1.07,"focussash":1.06,"blacksludge":1.075,
+                   "shellbell":1.05,"lumberry":1.03,"covertcloak":1.04}.get(self.item,1.)
         return np.array([max(43,math.sqrt(hp*df)),max(43,math.sqrt(hp*sd))])*factor
 
 def row_profile(kind, values, key, card_version=None):
     ts,stats,a,w,v,ms=values
     return Perfil(kind,tuple(ts),tuple(stats),a,w,v,tuple(ms),card_version or v,key=key)
 
-# Sem Lendas: regular moves are canonical; every eligible form can prepare the generic mechanics.
-for row in ELENCO:
-    types, stats, ability, weight, version, moves = row['kit']
-    old = [(r, cv) for r, cv in zip(row['routes'],row['card_versions']) if r[0] in ('Mega','Mega Z','Gigantamax')]
-    row['routes'] = [r for r, _ in old] + [[kind, types, stats, ability, weight, version, moves] for kind in ('Tera','Stellar','Dynamax','Z-Move')]
-    row['card_versions'] = [cv for _,cv in old] + [version]*4
 BASE = [row_profile('regular',p['kit'],p['id']) for p in ELENCO]
 
 @dataclass(frozen=True)
@@ -217,6 +229,9 @@ def golpes(p, pool, target):
         _,stats,chance,_=p.states
         atk=atk*(1-chance)+stats[1]*chance
         spa=spa*(1-chance)+stats[3]*chance
+    if p.ability=='Battle Bond' or p.bond:
+        factor={'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context]
+        atk*=factor; spa*=factor
     if p.ability in ('Huge Power','Pure Power'): atk*=2
     if p.ability in ('Gorilla Tactics','Hustle') and not p.is_max:
         atk*=1.5 if p.ability=='Gorilla Tactics' else 1.2
@@ -231,9 +246,9 @@ def golpes(p, pool, target):
     if item=='thickclub': atk*=2
     if item=='deepseatooth': spa*=2
     crystal = max(
-        (m for m in pool if card(p,m)[0]!='Status' and m not in PESO_REL|PESO_ALVO),
+        (m for m in pool if card(p,m)[0]!='Status' and (not p.z_type or card(p,m)[1]==p.z_type) and m not in PESO_REL|PESO_ALVO),
         key=lambda m: (card(p,m)[2],m), default=None,
-    ) if p.kind=='Z-Move' else None
+    ) if p.kind=='Z-Move' and not p.is_max else None
     field = [target.changed[typ] for m,typ in FIELD_TYPES.items() if m in p.pool and typ in target.changed]
     own_weather = TYPE_WEATHER.get(p.ability)
     for m in pool:
@@ -254,9 +269,21 @@ def golpes(p, pool, target):
             power=peso_potencia(m,p.effective_mass(),target.mass)*~target.maxed
         elif p.is_max:
             power=max(75,min(145,power*.75+44))
+            if p.gmax_type==t and p.key in ('rillaboom','cinderace','inteleon'): power=160
         elif m in CONDITIONS and not (m in ('solarbeam','solarblade') and own_weather=='Fire'):
             power*=CONDITIONS[m]
         if m=='blizzard' and own_weather=='Ice' and not p.is_max: power /= .7
+        flags=MECHANICS.get(m,())
+        if not p.is_max:
+            if p.ability=='Strong Jaw' and 'bite' in flags: power=np.asarray(power)*1.5
+            if p.ability=='Sharpness' and 'slicing' in flags: power=np.asarray(power)*1.5
+            if p.ability=='Tough Claws' and 'contact' in flags: power=np.asarray(power)*1.3
+            if p.ability=='Iron Fist' and 'punch' in flags: power=np.asarray(power)*1.2
+            if p.ability=='Mega Launcher' and 'pulse' in flags: power=np.asarray(power)*1.5
+            if p.ability=='Punk Rock' and 'sound' in flags: power=np.asarray(power)*1.3
+            if p.ability=='Sheer Force' and card(p,m)[3]>0 and cat!='Status': power=np.asarray(power)*1.18
+            if m=='lastrespects': power=np.asarray(power)*{'duelo':.59,'dupla':1.,'grupo':1.45,'equipe':1.8}[p.context]
+            if m in ('fishiousrend','boltbeak'): power=np.asarray(power)*(1+.65*np.clip((p.stats[5]-40)/90,0,1))
         if p.ability=='Technician': power=np.where(np.asarray(power)<=60,np.asarray(power)*1.22,power)
         boost=(1.46 if p.ability=='Adaptability' else 1.32) if t in p.tipos else 1.
         if p.ability in ('Protean','Libero') and not p.tera and t not in p.tipos:
@@ -267,9 +294,13 @@ def golpes(p, pool, target):
         if m=='bodypress': metric=de
         if m in ('foulplay','nightshade','seismictoss','superfang','ruination','naturesmadness'):
             metric=max(metric,85)
-        if m==crystal: power=np.asarray(power)*1.13
+        if m==crystal: power=np.asarray(power)*1.25
         if p.kind=='Mega Z': power=np.asarray(power)*.90
         if item=='lifeorb': power=np.asarray(power)*1.24
+        if TYPE_BOOST_ITEMS.get(item)==t: power=np.asarray(power)*1.2
+        if (item=='muscleband' and not c) or (item=='wiseglasses' and c): power=np.asarray(power)*1.1
+        if p.ability=='Water Bubble' and t=='Water': power=np.asarray(power)*2
+        if item=='widelens' or p.ability=='Compound Eyes': power=np.asarray(power)*1.05
         contact='contact' in MECHANICS.get(m,()) and not p.is_max and p.kind!='Z-Move'
         if p.ability in BYPASS or p.ability=='Neutralizing Gas': effectiveness=target.suppressed[:,j]
         elif p.ability in GHOST_BYPASS and t in ('Normal','Fighting'): effectiveness=target.spectral[:,j]
@@ -308,10 +339,12 @@ def item_options(p, evolves):
     if not evolves: forbidden=forbidden|{'eviolite'}
     if p.key!='pikachu': forbidden=forbidden|{'lightball'}
     if p.key not in ('marowak','marowakalola','cubone'): forbidden=forbidden|{'thickclub'}
-    if p.ability!='Guts': forbidden=forbidden|{'flameorb','toxicorb'}
-    if p.kind in ('Dynamax','Gigantamax'):
+    if p.ability not in ('Guts','Poison Heal','Quick Feet','Toxic Boost','Flare Boost','Magic Guard'): forbidden=forbidden|{'flameorb','toxicorb'}
+    if 'Poison' not in p.tipos: forbidden=forbidden|{'blacksludge'}
+    if p.is_max:
         forbidden=forbidden|{'choiceband','choicespecs','choicescarf'}
-    return ('',*(item for item in kinds if item not in forbidden))
+    valid={re.sub('[^a-z]','',k.lower()) for k in ITEM_REGISTRY[str(p.version)]}
+    return ('',*(item for item in kinds if item not in forbidden and item in valid))
 
 
 def repertoire_utility(p, context):
@@ -332,8 +365,13 @@ def repertoire_utility(p, context):
     if p.item in ('choiceband','choicespecs','choicescarf'): value*=.58
     if p.item=='lightclay' and 'barreira' in benefits: value+=1.4
     if p.item=='rockyhelmet': value+=.65
+    if p.item in ('lumberry','covertcloak','whiteherb','mirrorherb'): value+=.6
     if p.ability in ('Friend Guard','Armor Tail','Regenerator','Prankster','Intimidate','Drizzle','Drought','Snow Warning'):
         value+=.8
+    if p.kind=='Z-Move' and not p.is_max:
+        status=[Z_STATUS[m] for m in p.pool if m in Z_STATUS and card(p,m)[1]==p.z_type]
+        if status: value+=1.1
+    if p.gmax and any(card(p,m)[1]==p.gmax_type and card(p,m)[0]!='Status' for m in p.pool): value+=.7
     if p.ability=='Truant': value*=.6
     return value
 
@@ -362,6 +400,7 @@ def possible_types(p):
 
 def selecionar(i,p,context):
     raw=ELENCO[i]
+    p=replace(p,context=context)
     if raw['states'] and p.kind not in ('Mega','Mega Z'):
         state=raw['states']
         if p.ability==state[3]:
@@ -389,6 +428,11 @@ def selecionar(i,p,context):
         'expertbelt':.07, 'rockyhelmet':.11 if context!='duelo' and p.stats[2]>=110 else .045,
         'lightclay':.18 if context!='duelo' and set(p.pool)&{'reflect','lightscreen','auroraveil'} else 0,
     }
+    score.update({item:.09 if t in p.tipos else .045 for item,t in TYPE_BOOST_ITEMS.items()})
+    score.update({'blacksludge':score['leftovers'],'lumberry':.075,'covertcloak':.07,
+        'muscleband':.12*phys/total,'wiseglasses':.12*spec/total,'widelens':.05,
+        'weaknesspolicy':.10,'loadeddice':.14 if set(p.pool)&{'bulletseed','rockblast','iciclespear','scaleshot','armthrust','pinmissile','tailslap'} else 0.,
+        'shellbell':.065,'whiteherb':.14 if set(p.pool)&{'shellsmash','closecombat','overheat','dracometeor'} else .02,'mirrorherb':.06})
     support = .016 if context=='duelo' else .026
     best=max((replace(p,item=item) for item in item_options(p,raw['evolves'])),
              key=lambda option: score.get(option.item,0.)+support*repertoire_utility(option,context)/3)
@@ -397,7 +441,7 @@ def selecionar(i,p,context):
 
 def best_legal_profile(i,p,context):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
-    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities']]))
+    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities'],'Battle Bond']))
     if 32 in (p.version,p.cards_version):
         current=tuple(a for a in abilities if re.sub('[^a-z]','',a.lower()) not in UNAVAILABLE_ABILITIES)
         abilities=current or (p.ability,)
@@ -409,45 +453,81 @@ def best_legal_profile(i,p,context):
         durability=float(option.bulk().mean())
         return average-.14*susceptibility+.0016*durability+.015*option.util+.018*(option.ability==p.ability)
     options=[selecionar(i,replace(p,ability=a),context) for a in abilities]
+    if 'Imposter' in abilities and not any(card(p,m)[0]!='Status' for m in p.pool):
+        return next(r for r in options if r.ability=='Imposter')
     return max(options,key=quality)
 
 
 def route_profiles(i, context, baseline, threats):
-    candidates=[]
+    """Every compatible persistent layer, every type, and both attack windows.
+    Screen configurations against a neutral opponent ensemble, then use finalists
+    from separate resource categories in the mode-specific confrontation matrix.
+    """
     raw=ELENCO[i]
-    for route, mv in zip(raw['routes'], raw['card_versions'], strict=True):
-        kind=route[0]
-        p=row_profile(kind,route[1:],raw['id'],mv)
-        if kind not in ('Mega','Mega Z') and baseline.ability in raw['abilities']:
-            p=replace(p,ability=baseline.ability)
-        p=selecionar(i,p,context)
-        if kind=='Tera':
-            potential={}
-            for m in p.pool:
-                cat,t,power,_,_,_=card(p,m)
-                if cat!='Status': potential[t]=max(power,potential.get(t,0))
-            def tera_screen(t):
-                defense=defesa((t,),p.ability,p.item)
-                offense=max(potential.get(t,0),70 if 'terablast' in p.pool else 0)
-                return float(-.115*(threats[i]@defense))+.00053*offense+(.018 if t in p.tipos else 0.)
-            types=sorted(TIPOS,key=lambda t:(-tera_screen(t),t))
-            for t in types[:3]: candidates.append(replace(p,tera=t))
-        elif kind=='Stellar': candidates.append(replace(p,tera='Stellar'))
-        else: candidates.append(p)
+    candidates=[]
+    regular=baseline
+    # Canonical forms and move intersections from the frozen published data.
+    for r,mv in zip(raw['routes'],raw['card_versions'],strict=True):
+        if r[0] in ('Mega','Mega Z'):
+            p=row_profile(r[0],r[1:],raw['id'],mv)
+            candidates.append(selecionar(i,p,context))
+    candidates.append(regular)
+    options=[]
+    for p in candidates:
+        meg=p.kind in ('Mega','Mega Z')
+        for tera in ('',*TIPOS,'Stellar'):
+            for max_layer in (False,True):
+                if not (meg or tera or max_layer): continue
+                kind=p.kind if meg else 'Dynamax' if max_layer else 'Tera'
+                options.append(replace(p,kind=kind,tera=tera,max_layer=max_layer,
+                    preferred_types=(),bond=meg and baseline.ability=='Battle Bond'))
+                if max_layer and not meg and any(r[0]=='Gigantamax' for r in raw['routes']):
+                    signature=GMAX_TYPES.get(raw['id'],p.tipos[0])
+                    g=replace(p,kind='Gigantamax',tera=tera,max_layer=True,preferred_types=(),gmax=True,gmax_type=signature)
+                    options.append(replace(g,util=repertoire_utility(g,context)*.62))
+    # Z consumes the item slot: a stone and crystal cannot coexist. A crystal
+    # can remain equipped through the Max window but is used only outside it.
+    types={card(regular,m)[1] for m in regular.pool if card(regular,m)[1] in TIPO}
+    for t in types:
+        z=replace(regular,kind='Z-Move',item='',z_type=t,preferred_types=())
+        base_z=replace(z,util=repertoire_utility(z,context)*.62)
+        max_z=replace(z,max_layer=True)
+        max_z=replace(max_z,util=repertoire_utility(max_z,context)*.62)
+        for tera in ('',*TIPOS,'Stellar'):
+            options.append(replace(base_z,tera=tera))
+            # A crystal remains equipped during Max; Z is spent before or after.
+            options.append(replace(max_z,tera=tera))
+    # Cheap screening uses the complete repertoire, preserving each resource
+    # combination independently before the full opponent comparisons.
+    def category(p):
+        return ('mega' if p.kind in ('Mega','Mega Z') else 'z' if p.kind=='Z-Move' else 'gmax' if p.gmax else 'regular',bool(p.tera),p.is_max)
+    def screen(p):
+        hit=float(threats[i]@defesa(p.defense(),p.ability,p.item))/max(.65,min(1.8,float(p.bulk().mean()/85)))
+        potential=0.
+        for m in p.pool:
+            cat,t,power,_,_,_=card(p,m)
+            if cat=='Status' or t not in TIPO: continue
+            if m=='terablast' and p.tera in TIPO: t=p.tera
+            stat=p.stats[1 if cat=='Physical' else 3]
+            boost=(1.32 if t in p.tipos else 1)*(1.12 if p.tera==t or p.tera=='Stellar' else 1)
+            power=max(75,min(145,power*.75+44)) if p.is_max else power*1.25 if p.z_type==t else power
+            potential=max(potential,power*boost*math.sqrt(max(1,stat)/90))
+        return .004*potential-.115*hit+.01*p.util
+    screened={}
+    for p in options:
+        k=category(p)
+        v=screen(p)
+        if k not in screened or v>screened[k][0]: screened[k]=(v,p)
     def merit(p):
         lane=golpes(p,p.pool,NORMAL)
-        weighted=sum(WEIGHTS[i]*np.maximum.reduce([x for _,x in lane])) if lane else 0
+        weighted=float(WEIGHTS[i]@np.maximum.reduce([x for _,x in lane])) if lane else 0
         hit=float(threats[i]@defesa(p.defense(),p.ability,p.item))/max(.65,min(1.8,float(p.bulk().mean()/85)))
-        fee=.025 if p.kind in ('Dynamax','Gigantamax','Z-Move','Mega Z') else .012
-        trapping=.14 if p.ability=='Shadow Tag' else .06 if p.ability in ('Arena Trap','Magnet Pull') else 0
-        return weighted-.115*hit+(.010 if context=='duelo' else .022)*p.util-fee+trapping
-    choices=sorted(((merit(p),p) for p in candidates),key=lambda a:(-a[0],a[1].kind,a[1].tera,a[1].pool))
-    if not choices: return baseline,baseline,0
-    high=choices[0][1]
-    alternative=next((p for m,p in choices[1:] if p.kind!=high.kind),None)
-    if alternative is None:
-        alternative=choices[1][1] if len(choices)>1 else high
-    return high,alternative,len(candidates)
+        fee=.025 if p.is_max or p.kind=='Z-Move' else .012
+        return weighted-.115*hit+(.010 if context=='duelo' else .022)*p.util-fee
+    choices=sorted(((merit(p),p) for _,p in screened.values()),key=lambda a:-a[0])
+    high=choices[0][1] if choices else baseline
+    alternative=next((p for _,p in choices[1:] if category(p)!=category(high)),high)
+    return high,alternative,len(options)
 
 def press(att,defenders):
     tgt=alvo(defenders)
@@ -460,13 +540,17 @@ def press(att,defenders):
             raw[i,tgt.wonder]=np.maximum(raw[i,tgt.wonder],.48)
     for i,p in enumerate(att):
         if p.ability=='Imposter':
-            raw[i]=np.maximum(raw[i],.63*raw[:,i]+.17)
+            # A copied opponent attacks its own typing, not Ditto's HP/type.
+            raw[i]=np.maximum(raw[i],.80*np.diag(raw)+.12)
     return raw
 
 def velocidade(sets):
     return np.asarray([
         ((1-p.states[2])*p.stats[5]+p.states[2]*p.states[1][5] if p.states else p.stats[5])
-        *(1.28 if p.item=='choicescarf' else 1)
+        *(1.28 if p.item=='choicescarf' and not p.is_max else 1)
+        *({'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context] if p.ability=='Battle Bond' or p.bond else 1)
+        *(1.35 if p.ability=='Unburden' and p.item in ('focussash','sitrusberry') else 1)
+        *(1.18 if p.ability=='Speed Boost' and p.context!='duelo' else 1)
         *(.7 if p.ability=='Slow Start' else 1)
         for p in sets
     ])
@@ -476,13 +560,27 @@ def margin(a,b,press_a,press_b,group_weight):
     init=.115*np.tanh((av[:,None]-bv[None,:])/42)
     support=np.array([p.util for p in a])[:,None]-np.array([p.util for p in b])[None,:]
     clash=np.tanh(1.10*(press_a-press_b.T+init+group_weight*support))
+    ai=np.array([p.ability=='Imposter' for p in a])
+    bi=np.array([p.ability=='Imposter' for p in b])
+    if ai.any() or bi.any():
+        ahp=np.array([p.stats[0] for p in a]); bhp=np.array([p.stats[0] for p in b])
+        copied_hp=np.clip((ahp[:,None]-bhp[None,:])/150,-.55,.55)
+        ai_scarf=np.array([p.item=='choicescarf' and not p.is_max for p in a])
+        bi_scarf=np.array([p.item=='choicescarf' and not p.is_max for p in b])
+        transform=np.tanh(copied_hp+.20*(ai_scarf[:,None].astype(float)-bi_scarf[None,:].astype(float)))
+        clash=np.where(ai[:,None]|bi[None,:],transform,clash)
     if group_weight < .02: return clash
     # An ally can convert a free action from redirection, sleep or protection into damage.
     # Model contribution in those openings independently of the supporter's attack.
     return .69*clash+.31*np.tanh(.17*support)
 
-def read_scenario(context):
+def read_scenario(context, mode):
     regular=[best_legal_profile(i,p,context) for i,p in enumerate(BASE)]
+    w={'duelo':.012,'dupla':.028,'grupo':.04,'equipe':.04}[context]
+    p0=press(regular,regular)
+    m0=margin(regular,regular,p0,p0,w)
+    if mode=='without':
+        return (m0*WEIGHTS).sum(axis=1)
     freq=np.zeros((N,len(TIPOS)))
     for i,p in enumerate(regular):
         for m in p.pool:
@@ -493,46 +591,46 @@ def read_scenario(context):
     tries=[route_profiles(i,context,p,threat) for i,p in enumerate(regular)]
     plus=[saved[0] for saved in tries]
     second=[saved[1] for saved in tries]
-    w=.012 if context=='duelo' else .04
-    p0=press(regular,regular)
     p1=press(plus,plus)
     p2=press(regular,plus); p3=press(plus,regular)
     p4=press(second,second)
-    m0=margin(regular,regular,p0,p0,w)
     m1=margin(plus,plus,p1,p1,w)
     m2=margin(regular,plus,p2,p3,w)
     m3=margin(plus,regular,p3,p2,w)
     m4=margin(second,second,p4,p4,w)
-    factors={'duelo':(.48,.27,.10,.06,.09),'equipe':(.39,.26,.13,.10,.12),
-             'recurso':(.34,.23,.24,.06,.13)}[context]
+    factors={'duelo':(.24,.40,.13,.13,.10),'dupla':(.30,.30,.15,.15,.10),
+             'grupo':(.36,.26,.14,.14,.10),'equipe':(.43,.23,.12,.12,.10)}[context]
     mix=sum(x*z for x,z in zip((m0,m1,m2,m3,m4),factors))
-    net=(mix*WEIGHTS).sum(axis=1)
-    comparable=np.abs(DIST)<=7
-    np.fill_diagonal(comparable,False)
-    peer=np.array([np.median(net[mask]) if mask.any() else np.median(net) for mask in comparable])
-    return [(m0*WEIGHTS).sum(axis=1), (mix*WEIGHTS).sum(axis=1)]
+    print(f'{context}: {sum(s[2] for s in tries)} candidate configurations',flush=True)
+    return (mix*WEIGHTS).sum(axis=1)
 
 def label(v):
     return next(l for l,c in CORTES if v>=c)
 
-def main():
-    published=json.loads(Path(sys.argv[1]).read_text())['profiles']
-    previous={p['id']:p for p in published}
-    base=np.array([previous[p['id']]['score'] for p in ELENCO])
-    results=[[],[]]
+def evaluate(mode):
+    results=[]
     for context in ROLES:
-        print(context,flush=True)
-        for i,net in enumerate(read_scenario(context)):
-            comparable=np.abs(DIST)<=7
-            np.fill_diagonal(comparable,False)
-            peer=np.array([np.median(net[mask]) if mask.any() else np.median(net) for mask in comparable])
-            results[i].append(np.clip(base+np.clip(8*(net-peer),-2.6,2.6),1,100))
-    out={}
-    for idx,p in enumerate(ELENCO):
-        out[p['id']]={}
-        for mode,values in zip(('without','with'),results):
-            observations=[round(float(v[idx]),1) for v in values]
-            score=round(float(np.median(observations)),1) if len({label(v) for v in observations})==1 else float(base[idx])
-            out[p['id']][mode]={'score':score,'tier':label(score)}
+        print(mode,context,flush=True)
+        results.append(read_scenario(context,mode))
+    # Fixed absolute transformation of the average matchup margin; no
+    # published note, no other mode score, no target tier quota.
+    vals=np.mean(results,axis=0)
+    print(mode,'net range',np.min(vals),np.quantile(vals,[.05,.25,.5,.75,.95]),np.max(vals),flush=True)
+    scores=np.clip(70+48*vals,1,100)
+    return {p['id']:{'score':round(float(scores[i]),1),'tier':label(round(float(scores[i]),1))} for i,p in enumerate(ELENCO)}
+
+def main():
+    published=json.loads(Path(sys.argv[1]).read_text())
+    by_id={p['id']:p for p in published['profiles']}
+    assert set(by_id)=={p['id'] for p in ELENCO}
+    for p in ELENCO:
+        q=by_id[p['id']]
+        normalize=lambda m:m.replace('-','').replace('visegrip','vicegrip')
+        assert {normalize(published['moves'][i]) for i in q['moves']}=={normalize(m) for m in p['kit'][-1]},p['id']
+    mode=sys.argv[4] if len(sys.argv)>4 else 'both'
+    modes=('without','with') if mode=='both' else (mode,)
+    assert all(m in ('without','with') for m in modes)
+    results={m:evaluate(m) for m in modes}
+    out={p['id']:{m:results[m][p['id']] for m in modes} for p in ELENCO}
     Path(sys.argv[2]).write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
 if __name__=='__main__': main()

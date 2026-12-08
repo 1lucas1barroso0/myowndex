@@ -1,8 +1,8 @@
 # Estado atual — MyOwnDex 2.3.0
 
-**Versão atual: 2.3.15.**
+**Versão atual: 2.3.16.**
 
-Revisão Sem Lendas: consulte `SEM-LENDAS-2.3.15.md` para escopo, tiers por modalidade e limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
+Revisão Sem Lendas: consulte `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
 
 ## Revisão anterior — 2.2.1
 

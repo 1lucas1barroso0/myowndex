@@ -193,7 +193,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                             <div className="sl-stat-total"><span>Total dos atributos base</span><strong>{displayNumber(shown.stats.reduce((sum, value) => sum + value, 0))}</strong></div>
                             </section>
                             {shown.gimmick === "gmax" && <p className="sl-muted">O HP máximo aumenta durante o Gigantamax.</p>}
-                            <details className="sl-disclosure"><summary>Defesa por tipo</summary>
+                            <details className="sl-disclosure"><summary>Características da tipagem</summary>
                                 <div className="sl-match-groups">
                                     {[
                                         ["Fraquezas", value => value > 1],

@@ -86,7 +86,7 @@ function SectionNav({ options, icons, label, value, onChange }) {
 
 const RULES = [
     ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
-    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultracriaturas, Pokémon Paradoxo e suas linhas evolutivas."],
+    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
     ["Sem gimmicks", "Apenas habilidades e formas naturais. Transformações independentes de gimmicks, como Palafin Hero, valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
     ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. Combine Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o item e a janela de Max Moves."],

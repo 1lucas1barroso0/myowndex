@@ -1,4 +1,3 @@
-import { semLendasTeamModeLabel } from "../../core/semLendasFormat.js";
 import { revealInScrollArea } from "../../core/scroll.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatCanonicalItemName, formatCount, formatPartnerArrival } from "../../core/copy.js";
@@ -391,7 +390,7 @@ export default function Teambuilder({ envProps }) {
                         type="button"
                         key={team.id}
                         aria-pressed={activeTeamId === team.id}
-                        aria-label={`${team.name}, ${team.pokemon?.length || 0} de 6 Pokémon${semLendasTeamModeLabel(team) ? ", " + semLendasTeamModeLabel(team) : ""}`}
+                        aria-label={`${team.name}, ${team.pokemon?.length || 0} de 6 Pokémon`}
                         onClick={() => {
                             dismissKeyboard();
                             setActiveTeamId(team.id);
@@ -404,7 +403,6 @@ export default function Teambuilder({ envProps }) {
                             <span><span className="pc-box-cursor" aria-hidden="true">{activeTeamId === team.id ? "▶" : "▸"}</span>{team.name}</span>
                             <span className="pc-box-capacity">{team.pokemon?.length || 0} de 6</span>
                         </span>
-                        {semLendasTeamModeLabel(team) && <span className="pc-box-mode">{semLendasTeamModeLabel(team)}</span>}
                     </button>
                 ))}
                 </div>
@@ -448,7 +446,6 @@ export default function Teambuilder({ envProps }) {
                                 <button type="button" onClick={() => setPendingDelete(active)} title="Apagar Box" className="pc-action-button is-delete"><span aria-hidden="true">⌫</span><span className="pc-action-label">Apagar</span></button>
                             </div>
                         </div>
-                        {semLendasTeamModeLabel(active) && <p className="pc-team-mode">Sem Lendas · {semLendasTeamModeLabel(active)}</p>}
 
                         {(envLoading || envError) && (
                             <div className={envLoading && !envError ? "sr-only" : "pc-catalog-status"} role="status">

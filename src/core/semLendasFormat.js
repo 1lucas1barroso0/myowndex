@@ -1,17 +1,6 @@
 export const SEM_LENDAS_EDITION = "2026-12-06";
 export const SEM_LENDAS_MODES = Object.freeze({ without: "Sem gimmicks", with: "Com gimmicks" });
 
-// A mixed or pre-modality Box must not be advertised as a pure or gimmick team.
-export function semLendasTeamModeLabel(team) {
-    const partners = team?.pokemon || [];
-    const registered = partners.filter(p => p.semLendasEntry);
-    if (!registered.length) return "";
-    const modes = new Set(registered.map(p => p.semLendasMode).filter(mode => Object.hasOwn(SEM_LENDAS_MODES, mode)));
-    if (modes.size > 1) return "Modalidades mistas";
-    if (registered.length !== partners.length || registered.some(p => !Object.hasOwn(SEM_LENDAS_MODES, p.semLendasMode))) return "Modalidade não definida";
-    return SEM_LENDAS_MODES[[...modes][0]] || "Modalidade não definida";
-}
-
 export const SEM_LENDAS_CURRENT_RULES = 3;
 export const semLendasCustomBond = (mode, rules = SEM_LENDAS_CURRENT_RULES) => rules === 2 || (rules === 3 && mode === "with");
 

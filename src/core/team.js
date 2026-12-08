@@ -193,8 +193,6 @@ export const normalizePokemon = input => {
     return {
         id: asText(source.id) || createId("partner"),
         species,
-        ...(source.semLendasEntry ? { semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
-            ...(["with", "without"].includes(source.semLendasMode) ? { semLendasMode: source.semLendasMode } : {}) } : {}),
         nickname: asText(source.nickname),
         ...(editRevision ? { editRevision } : {}),
         ...(source.sceneEditBase ? { sceneEditBase: normalizeSceneEditBase(source.sceneEditBase) } : {}),

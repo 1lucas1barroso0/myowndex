@@ -86,20 +86,16 @@ function SectionNav({ options, icons, label, value, onChange }) {
 
 const RULES = [
     ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
-    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
-    ["Sem gimmicks", "Apenas habilidades e formas naturais. Transformações próprias da espécie, como Palafin Hero, valem nos dois modos."],
+    ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultracriaturas, Pokémon Paradoxo e suas linhas evolutivas."],
+    ["Sem gimmicks", "Apenas habilidades e formas naturais. Transformações independentes de gimmicks, como Palafin Hero, valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
-    ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status com efeito implementado, cristal e golpe compatíveis. Mega e Gigantamax exigem forma compatível. Combine Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o item e a janela de Max Moves."],
-    ["Battle Bond", "Só com gimmicks. Pode substituir a habilidade natural de qualquer Pokémon elegível. Se sobreviver ao primeiro nocaute direto que causar, ganha +1 em Ataque, Ataque Especial e Velocidade, uma vez por batalha. A Mega aplica a habilidade da nova forma."],
+    ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. Combine Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o item e a janela de Max Moves."],
+    ["Battle Bond", "Só com gimmicks. Pode substituir a habilidade natural de qualquer Pokémon sob autorização explícita. Se sobreviver ao primeiro nocaute direto que causar, ganha +1 em Ataque, Ataque Especial e Velocidade, uma vez por batalha. A habilidade pode ser substituída em batalha, como por exemplo mediante uma megaevolução."],
 ];
 
 function Rules() {
     return <section className="game-panel sl-panel sl-rules" aria-label="Regras do campeonato">
         <ol>{RULES.map(([heading, body]) => <li key={heading}><h3>{heading}</h3><p>{body}</p></li>)}</ol>
-        <details className="sl-disclosure"><summary>Como contamos as formas</summary>
-            <p>O elenco reúne {pokemonCount(profiles.length)} nos dois modos. Formas regionais e outras variantes que já entram em campo com tipos, atributos, golpes ou peso diferentes contam à parte.</p>
-            <p>Cores, habilidades alternativas e formas que surgem durante a luta contam junto com a forma de origem.</p>
-        </details>
     </section>;
 }
 
@@ -434,7 +430,7 @@ export default function SemLendas({ draft, setDraft, onCreateBox }) {
         setSaving(true);
         setError("");
         try {
-            const pokemon = await Promise.all(roster.map(({ entry, id, shown }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, semLendasEntry: entry.id, semLendasMode: mode, ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
+            const pokemon = await Promise.all(roster.map(({ entry, id, shown }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
             if (controller.signal.aborted) return;
             if (!await onCreateBox({ name: name.trim() || "Minha equipe", pokemon })) throw new Error("Não foi possível criar a Box agora.");
             setDraft({ tab: "team", mode, name: "Minha equipe", members: [], filters });

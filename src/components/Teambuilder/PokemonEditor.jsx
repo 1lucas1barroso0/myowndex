@@ -203,28 +203,26 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
         return [...new Set(names)].sort((a, b) => a.localeCompare(b));
     }, [allItems]);
 
-    const customBond = Boolean(pk.semLendasEntry && pk.semLendasMode !== "without");
     const validAbs = useMemo(() => {
         if (isHackmon) return allAbilities;
         const map = new Map();
         pk.species?.abilities?.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
         if (map.size === 0 && baseForm?.abilities) baseForm.abilities.forEach(a => { if (a?.ability?.name) map.set(a.ability.name, a.ability) });
-        if (pk.semLendasEntry) map.delete("battle-bond");
         return Array.from(map.values()).sort((a,b) => (a.name || "").localeCompare(b.name || ""));
-    }, [isHackmon, allAbilities, pk.species?.abilities, baseForm, pk.semLendasEntry]);
+    }, [isHackmon, allAbilities, pk.species?.abilities, baseForm]);
     const itemOptions = useMemo(() => validItems.map(value => ({ value, label: formatCanonicalItemName(value) })), [validItems]);
     const abilityOptions = useMemo(() => validAbs.map(ability => typeof ability === "string" ? ability : ability?.name)
         .filter(Boolean).map(value => ({ value, label: formatName(value) })), [validAbs]);
     const validAbilityNames = useMemo(
-        () => new Set([...validAbs.map(ability => typeof ability === "string" ? ability : ability?.name).filter(Boolean), ...(customBond ? ["battle-bond"] : [])]),
-        [validAbs, customBond],
+        () => new Set([...validAbs.map(ability => typeof ability === "string" ? ability : ability?.name).filter(Boolean)]),
+        [validAbs],
     );
     const forms = useMemo(() => getSamePokemonForms(speciesProfile?.varieties, {
         name: pk.species?.name,
         speciesId: speciesProfile?.id,
     }), [speciesProfile, pk.species?.name]);
 
-    const mechanics = pk.semLendasEntry ? { mega: true, z: true, tera: true, dynamax: true } : getReferenceBattleMechanics(referenceVersion, experienceMode);
+    const mechanics = getReferenceBattleMechanics(referenceVersion, experienceMode);
     const battleForms = forms.filter(entry => isSharedBattleForm(entry.pokemon?.name) && (entry.pokemon.name === pk.species?.name || (entry.pokemon.name.includes("-mega") ? mechanics.mega : mechanics.dynamax)));
     const displayForms = forms.filter(entry => !isSharedBattleForm(entry.pokemon?.name) || battleForms.some(battle => battle.pokemon.name === entry.pokemon.name));
     const megaItems = useMemo(() => validItems.filter(item => megaFormFor({ speciesName: pk.species?.name, speciesId: speciesProfile?.id || pk.species?.id, formName: pk.formKey, item, moves: pk.moves })),
@@ -473,13 +471,12 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                     </>}
                 </div>
                 <div className="editor-field">
-                    <label htmlFor={`${fieldId}-ability`} className="editor-label">{pk.semLendasEntry ? "Habilidade oficial" : "Habilidade"}</label>
+                    <label htmlFor={`${fieldId}-ability`} className="editor-label">Habilidade</label>
                     <div className="editor-choice-control">
-                        <CatalogInput id={`${fieldId}-ability`} value={customBond && pk.ability === "battle-bond" ? "" : pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => updatePk({ ...pk, ability: value.toLowerCase() })} className="editor-input" />
+                        <CatalogInput id={`${fieldId}-ability`} value={pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => updatePk({ ...pk, ability: value.toLowerCase() })} className="editor-input" />
                         {validAbs.length > 1 && <button type="button" aria-label="Sortear habilidade" title="Sortear habilidade" onClick={() => randomize("ability")} className="editor-random-button">⚄</button>}
                     </div>
-                    {customBond && <div className="editor-field"><span className="editor-label">Habilidade personalizada</span><button type="button" className="room-secondary-button" aria-pressed={pk.ability === "battle-bond"} onClick={() => updatePk({ ...pk, ability: "battle-bond" })}>Battle Bond</button></div>}
-                    {pk.semLendasMode === "without" && pk.ability === "battle-bond" ? <span className="editor-field-note">Escolha uma habilidade oficial para Sem gimmicks.</span> : abilityException && <span className="editor-field-note">Escolha livre mantida</span>}
+                    {abilityException && <span className="editor-field-note">Escolha livre mantida</span>}
                 </div>
                 <div className="editor-field">
                     <label htmlFor={`${fieldId}-nature`} className="editor-label">Natureza</label>
@@ -546,7 +543,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                         <strong className="editor-mechanic-name">Terastalização</strong>
                         <p className="editor-mechanic-status">Durante a batalha, muda o tipo defensivo do Pokémon para o Tipo Tera e fortalece movimentos desse tipo. O treinador ativa a técnica na batalha, uma vez por combate.</p>
                         <label className="editor-mechanic-toggle"><input type="checkbox" checked={pk.canTerastallize !== false} onChange={event => updatePk({ ...pk, canTerastallize: event.target.checked })} />Permitir Terastalização</label>
-                        <label className="editor-field"><span className="editor-label">Tipo Tera</span><RoomSelect aria-label="Tipo Tera" disabled={pk.canTerastallize === false} value={pk.teraType || ""} onChange={event => updatePk({ ...pk, teraType: event.target.value })} className="editor-input">{!pk.teraType && <option value="">Usar o tipo principal</option>}{teraException && <option value={pk.teraType}>{formatName(pk.teraType)} · escolha livre</option>}{pk.semLendasEntry && pk.teraType !== "stellar" && <option value="stellar">Stellar</option>}{TYPES.map(type => <option key={type} value={type}>{formatType(type)}</option>)}</RoomSelect></label>
+                        <label className="editor-field"><span className="editor-label">Tipo Tera</span><RoomSelect aria-label="Tipo Tera" disabled={pk.canTerastallize === false} value={pk.teraType || ""} onChange={event => updatePk({ ...pk, teraType: event.target.value })} className="editor-input">{!pk.teraType && <option value="">Usar o tipo principal</option>}{teraException && <option value={pk.teraType}>{formatName(pk.teraType)} · escolha livre</option>}{TYPES.map(type => <option key={type} value={type}>{formatType(type)}</option>)}</RoomSelect></label>
                         {pk.canTerastallize === false && <p className="editor-mechanic-status">Desativada para este Pokémon. O Tipo Tera escolhido fica guardado.</p>}
                     </div>}
                     {mechanics.dynamax && <div className="editor-mechanic-group">

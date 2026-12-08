@@ -365,11 +365,11 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
     assert.deepEqual(getGimmickChoices(joined.tokens[0], { snapshot: joined }), []);
 });
 
-test("the current counts use the pure pool and preserve the with-gimmicks distribution", () => {
+test("the revised counts are independent and retain the Battle Bond distinction", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:80,A:304,B:232,C:231,D:79,E:29});
-    assert.deepEqual(counts("with"), {S:76,A:324,B:213,C:237,D:80,E:25});
-    assert.equal(semLendasRanking(semLendasEntry("slaking"),"without").tier,"A");
+    assert.deepEqual(counts("without"), {S:24,A:327,B:292,C:241,D:54,E:17});
+    assert.deepEqual(counts("with"), {S:15,A:340,B:274,C:259,D:53,E:14});
+    assert.equal(semLendasRanking(semLendasEntry("slaking"),"without").tier,"B");
     assert.equal(semLendasRanking(semLendasEntry("slaking"),"with").tier,"S");
 });
 

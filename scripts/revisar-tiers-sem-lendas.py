@@ -3,6 +3,8 @@ import json
 import math
 import re
 import sys
+import os
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -34,6 +36,15 @@ TYPED_ABILITIES = {"Aerilate":"Flying", "Pixilate":"Fairy", "Refrigerate":"Ice",
                    "Galvanize":"Electric", "Dragonize":"Dragon"}
 TYPE_WEATHER = {"Drought":"Fire", "Drizzle":"Water", "Sand Stream":"Rock", "Snow Warning":"Ice"}
 ALLY_ROLES = {"proteção de equipe","barreira","pivô","redirecionamento","controle de velocidade"}
+# One-turn setup; a separate action, not an always-active stat boost.
+SETUP_STAGES = {
+    'swordsdance':(2,0,0),'nastyplot':(0,2,0),'dragondance':(1,0,1),
+    'quiverdance':(0,1,1),'calmmind':(0,1,0),'bulkup':(1,0,0),
+    'shellsmash':(2,2,2),'agility':(0,0,2),'coil':(1,0,0),
+    'shiftgear':(1,0,2),'growth':(1,1,0),'workup':(1,1,0),
+    'honeclaws':(1,0,0),'rockpolish':(0,0,2),'autotomize':(0,0,2),
+    'flamecharge':(0,0,1),
+}
 SETUP_MOVES = {"swordsdance","nastyplot","dragondance","quiverdance","calmmind","bulkup",
                "shellsmash","irondefense","geomancy","curse","agility","coil","shiftgear"}
 FIELD_TYPES = {"soak":"Water","magicpowder":"Psychic","forestscurse":"+Grass","trickortreat":"+Ghost"}
@@ -56,6 +67,25 @@ UNAVAILABLE = set(DATA["unavailable_champions_items"])
 UNAVAILABLE_ABILITIES = set(DATA["unavailable_champions_abilities"])
 USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENCO])
 MECHANICS = {m: set(flags) for m,flags in DATA["mechanics"].items()}
+MULTI_HIT = set("armthrust barrage bonesrush bonerush bulletseed cometpunch doubleslap furyattack furyswipes iciclespear pinmissile rockblast scaleshot spikecannon tailslap watershuriken".split())
+def raw_move_powers():
+    catalog=json.loads((ROOT.parent/'public/catalog/v1/move.json').read_text())['entries']
+    patch=json.loads((ROOT.parent/'src/data/champions-patch-1-3-0.json').read_text())['moves']
+    by_move={k.replace('-',''): (k,v.get('battleData',{})) for k,v in catalog.items()}
+    result={}
+    for k in CARTAS:
+        v,m=k.split(':',1)
+        version=DATA['versions'].get(v,{})
+        name,meta=by_move.get(m,('',{}))
+        if not meta.get('base') or version.get('name') in ('legends-arceus','legends-za','mega-dimension'): continue
+        details=dict(meta['base'])
+        for gen in range(8,version.get('generation',9)-1,-1): details.update(meta.get(f'gen{gen}',{}))
+        special={'champions':'champions','lets-go-pikachu-lets-go-eevee':'letsgo','brilliant-diamond-shining-pearl':'bdsp'}.get(version.get('name'))
+        if special: details.update(meta.get(special,{}))
+        if special=='champions': details.update(patch.get(name,{}))
+        if details.get('basePower'): result[k]=details['basePower']
+    return result
+RAW_POWER=raw_move_powers()
 DANO_INDIRETO={'willowisp','toxic','leechseed','sandstorm','stealthrock','spikes','toxicspikes','saltcure'}
 PESO_ALVO={'lowkick','grassknot'}
 PESO_REL={'heavyslam','heatcrash'}
@@ -102,6 +132,8 @@ class Perfil:
     pool: tuple
     cards_version: int
     util: float = 0.
+    utility_slots: int = 0
+    preparation: tuple = (0.,0.,0.)  # expected Attack, Sp. Atk, Speed stage gains
     tera: str = ''
     item: str = ''
     preferred_types: tuple = ()
@@ -232,13 +264,18 @@ def golpes(p, pool, target):
     if p.ability=='Battle Bond' or p.bond:
         factor={'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context]
         atk*=factor; spa*=factor
+    atk*=1+.5*p.preparation[0]; spa*=1+.5*p.preparation[1]
     if p.ability in ('Huge Power','Pure Power'): atk*=2
     if p.ability in ('Gorilla Tactics','Hustle') and not p.is_max:
         atk*=1.5 if p.ability=='Gorilla Tactics' else 1.2
     if p.ability=='Guts': atk*=1.36 if p.item in ('flameorb','toxicorb') else 1.10
     if p.ability=='Defeatist': atk*=.82; spa*=.82
     if p.ability=='Slow Start': atk*=.65
-    availability=.54 if p.ability=='Truant' else 1.
+    # Expected fallen allies are a scenario assumption, not a permanent boost.
+    if p.ability=='Supreme Overlord':
+        factor=1+.10*{'duelo':0.,'dupla':.5,'grupo':1.,'equipe':2.5}[p.context]
+        atk*=factor; spa*=factor
+    availability={'Truant':.54,'Emergency Exit':.88,'Wimp Out':.88}.get(p.ability,1.)
     item = p.item if not p.is_max or p.item not in ('choiceband','choicespecs','choicescarf') else ''
     if item=='choiceband': atk*=1.29
     if item=='choicespecs': spa*=1.29
@@ -284,7 +321,27 @@ def golpes(p, pool, target):
             if p.ability=='Sheer Force' and card(p,m)[3]>0 and cat!='Status': power=np.asarray(power)*1.18
             if m=='lastrespects': power=np.asarray(power)*{'duelo':.59,'dupla':1.,'grupo':1.45,'equipe':1.8}[p.context]
             if m in ('fishiousrend','boltbeak'): power=np.asarray(power)*(1+.65*np.clip((p.stats[5]-40)/90,0,1))
-        if p.ability=='Technician': power=np.where(np.asarray(power)<=60,np.asarray(power)*1.22,power)
+        # Multi-hit cards already encode the unassisted mean (2.96 hits).
+        # Skill Link / Loaded Dice increase that mean, not the per-hit power.
+        if not p.is_max and m!=crystal and m in MULTI_HIT:
+            power=np.asarray(power)*(5/2.96 if p.ability=='Skill Link' else 4.5/2.96 if item=='loadeddice' else 1.)
+        # Eligibility comes from per-hit base power, not accuracy-discounted
+        # total damage. Variable-power moves still need an estimated threshold.
+        if p.ability=='Technician' and not p.is_max and m!=crystal:
+            base=RAW_POWER.get(f'{p.cards_version}:{m}')
+            if m in PESO_REL|PESO_ALVO: power=np.where(np.asarray(power)<=60,np.asarray(power)*1.5,power)
+            elif base is not None and 0<base<=60: power=np.asarray(power)*1.5
+        if p.ability=='Grassy Surge' and t=='Grass':
+            power=np.asarray(power)*1.3
+            if m=='grassyglide' and not p.is_max: prio=max(prio,1.)
+        if p.ability=='Psychic Surge' and t=='Psychic':
+            power=np.asarray(power)*1.3
+            if m=='expandingforce' and not p.is_max: power*=1.5
+        if p.ability=='Electric Surge' and t=='Electric':
+            power=np.asarray(power)*1.3
+        if p.ability=='Analytic':
+            # Expected effect in slower matchups; not unconditional 30%.
+            power=np.asarray(power)*(1+.3*np.clip((90-p.stats[5])/90,0,1))
         boost=(1.46 if p.ability=='Adaptability' else 1.32) if t in p.tipos else 1.
         if p.ability in ('Protean','Libero') and not p.tera and t not in p.tipos:
             boost=1.12
@@ -318,7 +375,11 @@ def golpes(p, pool, target):
             effectiveness=np.maximum(effectiveness,.64*shifted)
         if p.ability=='Gale Wings' and t=='Flying' and not p.is_max:
             prio+=.45
-        value=availability*power*boost*math.sqrt(max(1,metric)/90)*(1+.055*min(2,max(0,prio)))
+        # Priority helps slow attackers actually land a hit; Max attacks lose
+        # the base move's priority. Conditional move availability is in cards.
+        if p.is_max: prio=0.
+        priority_bonus=(.07+.10*np.clip((95-p.stats[5])/75,0,1))*min(2,max(0,prio))
+        value=availability*power*boost*math.sqrt(max(1,metric)/90)*(1+priority_bonus)
         bulk = target.bulk_suppressed if p.ability in BYPASS or p.ability=='Neutralizing Gas' else target.bulk
         result.append((m,np.log1p(value*effectiveness/bulk[:,c])))
     return result
@@ -347,26 +408,43 @@ def item_options(p, evolves):
     return ('',*(item for item in kinds if item not in forbidden and item in valid))
 
 
-def repertoire_utility(p, context):
+def utility_roles(p, context):
     benefits={}
     for m in p.pool:
         cat,_,_,q,role,_=card(p,m)
-        if role in ('pressão','utilidade') and q<1: continue
-        if p.item=='assaultvest' and cat=='Status': continue
+        if cat!='Status' or q<1: continue
+        if p.item in ('assaultvest','choiceband','choicespecs','choicescarf'): continue
         if m in CLIMA: q*=.40
         if m=='auroraveil' and p.ability!='Snow Warning': q*=.57
         if m in ('wonderroom','magicroom','watersport','mudsport'): q*=.42
         if context!='duelo' and role in ALLY_ROLES: q*=1.18
         if role=='controle de preparo' and m in ('haze','clearsmog'):
             q*=.68+.70*USE_SETUP
-        benefits[role]=max(q,benefits.get(role,0.))
-    # Count alternatives by their tactical role, with diminishing returns for breadth.
-    value=sum(q/(1+.30*i) for i,q in enumerate(sorted(benefits.values(),reverse=True)))
-    if p.item in ('choiceband','choicespecs','choicescarf'): value*=.58
-    if p.item=='lightclay' and 'barreira' in benefits: value+=1.4
+        if m in SETUP_STAGES:
+            a,b,v=SETUP_STAGES[m]
+            atk,spa,speed=p.stats[1],p.stats[3],p.stats[5]
+            useful=(a*atk+b*spa)/max(atk,spa,1)+.65*v
+            if useful<.8: continue
+            # Avoid confusing boosts to the unused attacking stat with real setup.
+            q=max(q,1.25+.9*useful)
+        if m=='trickroom' and p.stats[5]>80: q*=.45
+        if m=='tailwind' and context=='duelo' and p.stats[5]>=100: q*=.55
+        if m=='protect' and context=='duelo': q*=.55
+        if q>benefits.get(role,(0.,''))[0]: benefits[role]=(q,m)
+    # Reserve at most two of the four move slots for distinct status roles.
+    # Damage is already scored by press(); never count it as a second role.
+    return sorted(benefits.items(),key=lambda entry:(-entry[1][0],entry[0]))[:2]
+
+
+def repertoire_utility(p, context):
+    roles=utility_roles(p,context)
+    value=sum(q*(.55 if m in SETUP_STAGES else 1.)/(1+.30*i) for i,(_,(q,m)) in enumerate(roles))
+    if p.item=='lightclay' and any(role=='barreira' for role,_ in roles): value+=1.4
     if p.item=='rockyhelmet': value+=.65
     if p.item in ('lumberry','covertcloak','whiteherb','mirrorherb'): value+=.6
     if p.ability in ('Friend Guard','Armor Tail','Regenerator','Prankster','Intimidate','Drizzle','Drought','Snow Warning'):
+        value+=.8
+    if p.ability in ('Grassy Surge','Psychic Surge','Electric Surge','Misty Surge') and context!='duelo':
         value+=.8
     if p.kind=='Z-Move' and not p.is_max:
         status=[Z_STATUS[m] for m in p.pool if m in Z_STATUS and card(p,m)[1]==p.z_type]
@@ -374,6 +452,17 @@ def repertoire_utility(p, context):
     if p.gmax and any(card(p,m)[1]==p.gmax_type and card(p,m)[0]!='Status' for m in p.pool): value+=.7
     if p.ability=='Truant': value*=.6
     return value
+
+
+def prepare_profile(p,context):
+    roles=utility_roles(p,context)
+    prep=next((SETUP_STAGES[m] for _,(_,m) in roles if m in SETUP_STAGES),(0,0,0))
+    # One action to prepare is never assumed to succeed. Bulk and team openings
+    # affect the estimated opportunity, independent of type or previous tier.
+    chance=float(np.clip(.25+.003*(p.bulk().min()-65),.15,.50))
+    if context!='duelo': chance=min(.60,chance+.08)
+    return replace(p,util=repertoire_utility(p,context)*.62,
+                   utility_slots=len(roles),preparation=tuple(chance*k for k in prep))
 
 
 def possible_types(p):
@@ -431,12 +520,12 @@ def selecionar(i,p,context):
     score.update({item:.09 if t in p.tipos else .045 for item,t in TYPE_BOOST_ITEMS.items()})
     score.update({'blacksludge':score['leftovers'],'lumberry':.075,'covertcloak':.07,
         'muscleband':.12*phys/total,'wiseglasses':.12*spec/total,'widelens':.05,
-        'weaknesspolicy':.10,'loadeddice':.14 if set(p.pool)&{'bulletseed','rockblast','iciclespear','scaleshot','armthrust','pinmissile','tailslap'} else 0.,
+        'weaknesspolicy':.10,'loadeddice':.24 if p.ability!='Skill Link' and set(p.pool)&MULTI_HIT else 0.,
         'shellbell':.065,'whiteherb':.14 if set(p.pool)&{'shellsmash','closecombat','overheat','dracometeor'} else .02,'mirrorherb':.06})
     support = .016 if context=='duelo' else .026
     best=max((replace(p,item=item) for item in item_options(p,raw['evolves'])),
              key=lambda option: score.get(option.item,0.)+support*repertoire_utility(option,context)/3)
-    return replace(best,util=repertoire_utility(best,context)*.62,preferred_types=possible_types(best))
+    return replace(prepare_profile(best,context),preferred_types=possible_types(best))
 
 
 def best_legal_profile(i,p,context,mode):
@@ -490,9 +579,9 @@ def route_profiles(i, context, baseline, threats):
     types={card(regular,m)[1] for m in regular.pool if card(regular,m)[1] in TIPO}
     for t in types:
         z=replace(regular,kind='Z-Move',item='',z_type=t,preferred_types=())
-        base_z=replace(z,util=repertoire_utility(z,context)*.62)
+        base_z=prepare_profile(z,context)
         max_z=replace(z,max_layer=True)
-        max_z=replace(max_z,util=repertoire_utility(max_z,context)*.62)
+        max_z=prepare_profile(max_z,context)
         for tera in ('',*TIPOS,'Stellar'):
             options.append(replace(base_z,tera=tera))
             # A crystal remains equipped during Max; Z is spent before or after.
@@ -529,15 +618,31 @@ def route_profiles(i, context, baseline, threats):
     alternative=next((p for _,p in choices[1:] if category(p)!=category(high)),high)
     return high,alternative,len(options)
 
+def limited_pressure(parts, slots, weights):
+    # Select a single coherent offensive repertoire against the whole roster,
+    # rather than inventing a different unlimited moveset for every opponent.
+    matrix=np.stack([q for _,q in parts])
+    best=np.zeros(matrix.shape[1])
+    chosen=set()
+    for _ in range(min(slots,len(parts))):
+        gains=np.maximum(matrix-best,0.)@weights
+        if chosen: gains[list(chosen)]=-1
+        k=int(np.argmax(gains))
+        if gains[k]<=1e-10: break
+        chosen.add(k)
+        best=np.maximum(best,matrix[k])
+    return best
+
+
 def press(att,defenders):
     tgt=alvo(defenders)
     raw=np.zeros((N,N))
     for i,p in enumerate(att):
         parts=golpes(p,p.pool,tgt)
-        if parts: raw[i]=np.maximum.reduce([q for _,q in parts])
+        if parts: raw[i]=limited_pressure(parts,4-p.utility_slots,WEIGHTS[i])
         indirect = not p.is_max and p.item not in ('assaultvest','choiceband','choicespecs','choicescarf')
         if (indirect and set(p.pool)&DANO_INDIRETO) or p.ability in ('Sand Stream','Iron Barbs','Rough Skin'):
-            raw[i,tgt.wonder]=np.maximum(raw[i,tgt.wonder],.48)
+            raw[i,tgt.wonder]=np.maximum(raw[i,tgt.wonder],.85)
     for i,p in enumerate(att):
         if p.ability=='Imposter':
             # A copied opponent attacks its own typing, not Ditto's HP/type.
@@ -547,6 +652,7 @@ def press(att,defenders):
 def velocidade(sets):
     return np.asarray([
         ((1-p.states[2])*p.stats[5]+p.states[2]*p.states[1][5] if p.states else p.stats[5])
+        *(1+.5*p.preparation[2])
         *(1.28 if p.item=='choicescarf' and not p.is_max else 1)
         *({'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context] if p.ability=='Battle Bond' or p.bond else 1)
         *(1.35 if p.ability=='Unburden' and p.item in ('focussash','sitrusberry') else 1)
@@ -607,11 +713,19 @@ def read_scenario(context, mode):
 def label(v):
     return next(l for l,c in CORTES if v>=c)
 
+def evaluate_context(args):
+    context,mode=args
+    print(mode,context,flush=True)
+    return read_scenario(context,mode)
+
+
 def evaluate(mode):
-    results=[]
-    for context in ROLES:
-        print(mode,context,flush=True)
-        results.append(read_scenario(context,mode))
+    workers=min(len(ROLES),max(1,int(os.environ.get('AUDIT_WORKERS','1'))))
+    if workers==1:
+        results=[evaluate_context((context,mode)) for context in ROLES]
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            results=list(pool.map(evaluate_context,[(context,mode) for context in ROLES]))
     # Fixed absolute transformation of the average matchup margin; no
     # published note, no other mode score, no target tier quota.
     vals=np.mean(results,axis=0)

@@ -16,22 +16,22 @@ export const GUIDE_WORKED_SCENES_3_4 = Object.freeze({
     "cena": "Eevee usa Sand Attack em Pikachu e consegue reduzir sua Precisão. Mais tarde, Pikachu tenta usar Thunder Shock em Eevee, que normalmente apresenta precisão de 100%.",
     "como": [
       "Na vez de Eevee, aplique Sand Attack e anote o estágio de Precisão reduzido de Pikachu. Sand Attack não causa dano direto.",
-      "Quando chegar a vez de Pikachu, verifique sua condição e PP. Use a precisão de Thunder Shock ajustada pelos estágios de Precisão e Evasão. Role de 1 a 100 quando o movimento exigir essa verificação.",
-      "Se o resultado superar a chance, Thunder Shock errou e não causa dano; uma tentativa válida ainda gastou a ação e os PP. Se acertar, continue com disputa, tipos e consequências cabíveis."
+      "Quando chegar a vez de Pikachu, verifique sua condição e PP. Resolva primeiro a disputa especial. Depois use a precisão de Thunder Shock ajustada pelos estágios de Precisão e Evasão. Role de 1 a 100 quando o movimento exigir essa verificação.",
+      "Se o resultado superar a chance, Thunder Shock errou e não causa dano; uma tentativa válida ainda gastou a ação e os PP. Se passar na precisão e não houver imunidade ou bloqueio, o dano ainda depende da disputa já resolvida; a chance de paralisia é verificada à parte."
     ],
     "resultado": "Mesmo um movimento que normalmente tem precisão completa pode falhar por efeito de Sand Attack. Uma imunidade é outra causa de dano zero.",
-    "porQue": "Primeiro é preciso que um golpe possa alcançar o alvo; depois se decide se ele pode causar dano ou condições."
+    "porQue": "Alcançar o alvo não garante vencer a disputa. A precisão, a disputa de dano e os efeitos extras são verificações diferentes."
   },
   "3.3": {
     "quando": "Na vez do Pokémon que declarou um movimento e depois de verificar que sua ação é válida. O movimento dita a categoria, o alvo e o efeito.",
     "cena": "Scyther usa Swords Dance. É um movimento da categoria Status que aumenta o Ataque do próprio Scyther em dois estágios, não uma tentativa de cortar o adversário. Mais tarde, Scyther usa Quick Attack, físico.",
     "como": [
       "Na vez de Scyther, confirme que Swords Dance tem PP e não está bloqueado. Gaste seu uso válido e aumente apenas seu próprio Ataque; não role disputa física nem retire HP de Eevee por Swords Dance.",
-      "Ao chegar a nova vez de Scyther, se escolher Quick Attack, confira a prioridade e faça a disputa de Ataque de Scyther contra Defesa do alvo. O aumento de Ataque de Swords Dance é aplicado aqui.",
+      "Ao chegar a nova vez de Scyther, se escolher Quick Attack, confira a prioridade e faça a disputa de Ataque de Scyther contra Defesa do alvo. O aumento de Ataque de Swords Dance melhora o resultado dos dados da disputa e pode elevar o limite de dano.",
       "Se Quick Attack vencer e o ataque for permitido, calcule seu Poder, bônus legítimos, tipos, variação e limite do RPG. Se fosse um movimento especial, usaria Ataque Especial em vez de aproveitar Swords Dance."
     ],
-    "resultado": "Swords Dance fortalece Scyther sem causar dano no próprio turno; Quick Attack poderá se beneficiar depois, se Scyther conseguir atacar.",
-    "porQue": "Movimentos de apoio, físicos e especiais seguem suas descrições. Um fortalecimento não é um segundo ataque disfarçado."
+    "resultado": "Swords Dance fortalece Scyther sem tirar HP nessa vez. Quick Attack tem mais chance de vencer a disputa depois, mas seu Poder e seu dano calculado não são dobrados pelo aumento de Ataque.",
+    "porQue": "Swords Dance melhora o atributo usado nos dados; Choice Band aumenta o dano físico calculado. São vantagens diferentes e nenhuma dá um ataque extra."
   },
   "3.4": {
     "quando": "Quando o dano direto de um único movimento derrubaria um Pokémon que tinha HP cheio no começo daquela ação e ainda dispõe da proteção geral do RPG.",

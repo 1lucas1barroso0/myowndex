@@ -1,6 +1,9 @@
+import { hasProtectedHeldItem } from "./heldItemRules.js";
+import { stageMultiplier } from "./battleStats.js";
+export { stageMultiplier } from "./battleStats.js";
 import identityReference from "../data/battle-identity-reference.json" with { type: "json" };
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
-import { rollIntegerHpEffect, getBaseMaxHp } from "./integerRules.js";
+import { rollIntegerHpEffect, rollIntegerRatio, getBaseMaxHp } from "./integerRules.js";
 import { convertToTTRPG, formatName, RPG_SCALE_DIVISOR, TYPES, calculateDefenses } from "./mechanics.js";
 import {
     applyDirectionalIntegerModifier,
@@ -144,17 +147,13 @@ export const normalizeVolatileEffects = value => {
             sourceName: String(entry?.sourceName || "").slice(0, 80),
             turns: entry?.turns == null ? null : integerInRange(entry.turns, 0, 99, 0),
             amount: entry?.amount == null ? null : integerInRange(entry.amount, 0, 99999, 0),
+            ...(id === "wish" && entry?.sourceMaxHp != null ? { sourceMaxHp: integerInRange(entry.sourceMaxHp, 1, MAX_BATTLE_HP, 1) } : {}),
             critical: Boolean(entry?.critical),
             defenderFumble: Boolean(entry?.defenderFumble),
             directKnockout: Boolean(entry?.directKnockout),
         });
     });
     return [...unique.values()].slice(0, 16);
-};
-
-export const stageMultiplier = stage => {
-    const normalized = integerInRange(stage, -6, 6, 0);
-    return normalized >= 0 ? (2 + normalized) / 2 : 2 / (2 - normalized);
 };
 
 export const accuracyStageMultiplier = stage => {
@@ -365,7 +364,7 @@ export const adjustMoveAccuracy = ({ move, attacker, defender, weather = "limpo"
     const baseAccuracy = move?.accuracy === true || move?.accuracy == null
         ? null
         : clamp(asNumber(move.accuracy, 100), 0, 100);
-    const noGuard = [attacker?.ability, defender?.ability].map(normalizeSlug).includes("no-guard");
+    const noGuard = [attacker, defender].some(token => isAbilityActive(token) && normalizeSlug(token?.ability) === "no-guard");
     if (!profile.requiresAccuracyCheck || baseAccuracy == null || noGuard) {
         return {
             automatic: true,
@@ -1002,11 +1001,11 @@ export const applyMoveConsequences = ({
     let healed = 0;
     let recoil = 0;
     let liquidOozeDamage = 0;
-    const drain = asNumber(move?.meta?.drain);
+    const drain = integerInRange(move?.meta?.drain, -100, 100, 0);
     if (damageHit && damage > 0 && drain > 0 && attacker.currentHp > 0) {
         const before = asNumber(attacker.currentHp);
         const bigRootActive = isHeldItemActive(attacker) && traitSlug(attacker.item) === "big-root";
-        const requested = hpAmount(finiteProduct([damage, drain / 100, bigRootActive ? 1.3 : 1], { minimum: 0, maximum: MAX_SAFE_GAME_INTEGER, fallback: 0 }));
+        const requested = rollIntegerRatio(damage * drain * (bigRootActive ? 13 : 10), 1000, random);
         if (bigRootActive) {
             attacker = recordTraitEvent(attacker, { kind: "item", sourceId: "big-root", label: "Drenagem aumentada", detail: "Big Root aumentou a drenagem em 30%", round });
             traitActivations.push({ kind: "item", sourceId: "big-root", effect: "drain-modifier", multiplier: 1.3 });
@@ -1028,19 +1027,19 @@ export const applyMoveConsequences = ({
         } else {
             const before = asNumber(attacker.currentHp);
             const requested = moveName === "struggle"
-                ? hpAmount(getBaseMaxHp(attacker) / 4)
-                : hpAmount(damage * Math.abs(drain) / 100);
+                ? rollIntegerRatio(getBaseMaxHp(attacker), 4, random)
+                : rollIntegerRatio(damage * Math.abs(drain), 100, random);
             attacker.currentHp = clamp(before - requested, 0, Math.max(1, asNumber(attacker.maxHp, 1)));
             recoil = Math.max(0, before - attacker.currentHp);
             disableProtectionAfterSelfDamage(attacker, recoil);
         }
     }
 
-    const healing = asNumber(move?.meta?.healing);
+    const healing = integerInRange(move?.meta?.healing, 0, 100, 0);
     if (moveConnected && healing > 0 && moveName !== "wish" && (target || attacker).currentHp > 0) {
         const healingTarget = target || attacker;
         const before = asNumber(healingTarget.currentHp);
-        const directHealing = hpAmount(getBaseMaxHp(healingTarget) * healing / 100);
+        const directHealing = rollIntegerRatio(getBaseMaxHp(healingTarget) * healing, 100, random);
         const nextHealingTarget = {
             ...healingTarget,
             currentHp: clamp(before + directHealing, 0, Math.max(1, asNumber(healingTarget.maxHp, 1))),
@@ -1398,7 +1397,7 @@ export const applyMoveConsequences = ({
         specialChange = { kind: "power-trick", active };
     }
 
-    if (moveConnected && target && moveName === "knock-off" && target.item && normalizeSlug(target.ability) !== "sticky-hold") {
+    if (moveConnected && target && moveName === "knock-off" && target.item && !hasProtectedHeldItem(target) && !substituteBlockedTarget && !(isAbilityActive(target) && normalizeSlug(target.ability) === "sticky-hold")) {
         const removed = consumeHeldItem(target, { reason: `${formatName(moveName)} removeu o item`, round });
         if (removed.applied) {
             replaceEntity(target.id, removed.token);
@@ -1513,12 +1512,12 @@ export const applyMoveConsequences = ({
 
     if (moveConnected && moveName === "wish") {
         const effects = normalizeVolatileEffects(attacker.volatileEffects).filter(effect => effect.id !== "wish");
-        const amount = Math.max(1, Math.floor(getBaseMaxHp(attacker) / 2));
-        effects.push({ id: "wish", sourceMove: "wish", sourceTokenId: attacker.id, sourceName: attacker.name, turns: 2, amount });
+        const sourceMaxHp = getBaseMaxHp(attacker);
+        effects.push({ id: "wish", sourceMove: "wish", sourceTokenId: attacker.id, sourceName: attacker.name, turns: 2, sourceMaxHp });
         replaceEntity(attacker.id, { ...attacker, volatileEffects: effects });
         trackedEffect = "wish";
-        specialNarratives.push(`Wish foi preparado e recuperará até ${amount} HP em 2 rodadas.`);
-        specialChange = { kind: "delayed-heal", targetId: attacker.id, turns: 2, amount };
+        specialNarratives.push("Wish foi preparado: recuperará metade do HP máximo de quem o usou, com o sorteio da sobra, em 2 rodadas.");
+        specialChange = { kind: "delayed-heal", targetId: attacker.id, turns: 2, sourceMaxHp };
     }
 
     const selfHpCostFraction = SELF_HP_COST_MOVES[moveName]

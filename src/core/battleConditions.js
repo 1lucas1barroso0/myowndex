@@ -1,4 +1,5 @@
-import { finiteNumberOrNull, integerInRange, roundRpgScaledValue, safeDivide } from "./math.js";
+import { getBattleContestAttribute } from "./battleStats.js";
+import { integerInRange, roundRpgScaledValue, safeDivide } from "./math.js";
 import { RPG_SCALE_DIVISOR } from "./mechanics.js";
 import { randomInt } from "./random.js";
 import { rollPercentTest } from "./rpgRules.js";
@@ -13,19 +14,10 @@ export const sleepDuration = (random, ability = "", rest = false) => {
 
 export const confusionDuration = random => 2 + randomInt(4, random);
 
-const stageMultiplier = stage => {
-    const normalized = integerInRange(stage, -6, 6, 0);
-    return normalized >= 0 ? (2 + normalized) / 2 : 2 / (2 - normalized);
-};
-
 export const calculateConfusionSelfDamage = token => {
     const level = integerInRange(token?.level, 1, 200, 1);
-    const currentAttack = Math.max(1, integerInRange(token?.stats?.attack, 0, 99999, 1));
-    const currentDefense = Math.max(1, integerInRange(token?.stats?.defense, 0, 99999, 1));
-    const originalAttack = finiteNumberOrNull(token?.originalStats?.attack) ?? currentAttack * RPG_SCALE_DIVISOR;
-    const originalDefense = finiteNumberOrNull(token?.originalStats?.defense) ?? currentDefense * RPG_SCALE_DIVISOR;
-    const attack = Math.max(1, Math.floor(originalAttack * stageMultiplier(token?.stages?.attack)));
-    const defense = Math.max(1, Math.floor(originalDefense * stageMultiplier(token?.stages?.defense)));
+    const attack = getBattleContestAttribute(token, "attack");
+    const defense = getBattleContestAttribute(token, "defense");
     const levelFactor = Math.floor((2 * level) / 5) + 2;
     const rawDamage = Math.floor(safeDivide(levelFactor * 40 * attack, defense * 50, 0)) + 2;
     return roundRpgScaledValue(safeDivide(rawDamage, RPG_SCALE_DIVISOR, 0), { minimumWhenPositive: 1 });

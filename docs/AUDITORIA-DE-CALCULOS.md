@@ -1,0 +1,34 @@
+# Auditoria dos cálculos — 2.3.24
+
+Esta revisão confronta as regras do Guia com os resultados usados pela Pokédex, PC, Dados e Aventura (local e servidor). Não altera a escala do RPG nem substitui o Narrador nos efeitos guiados.
+
+## O que foi conferido
+
+| Cálculo | Referência e verificações |
+| --- | --- |
+| Atributos e HP, IV/EV/natureza, Shedinja | Fórmula inteira de `calculateStat` comparada com uma implementação independente usando divisão de inteiros grandes, níveis 1–200 e combinações de limites e valores intermediários. Conversão HP ÷ 8 e demais atributos/Poder ÷ 10, incluindo todos os empates de arredondamento no intervalo testado. |
+| Disputas, estágios e velocidade | O núcleo de batalha, a iniciativa, os Dados locais, a confusão e o Poder variável usam o mesmo atributo original ajustado. Todos os estágios de −6 a +6, valores 1–1250, condições, item, habilidade, ordem e clima são verificados. Não confundir Velocidade com prioridade nem com o resultado dos dados. |
+| Dados e chances | Comparam-se todas as combinações de 2d6 e 3d6 (melhores/piores dois) com as chances da ferramenta e do Guia; d100 normal, vantagem e desvantagem com chances de fronteira e intermediárias. Empates favorecem a oposição. |
+| Precisão e dano | Arredondamento direcional, ausência de teste quando aplicável, supressão de No Guard, imunidade, efetividade, variação por impacto e proteção. O dano usa o Poder original e modificadores antes de converter; estágios afetam a disputa e o limite, não multiplicam diretamente o dano. |
+| Poder variável | Razões inteiras de HP para Eruption, Water Spout, Dragon Energy, Hard Press, Crush Grip e Wring Out; velocidades efetivas para Gyro Ball e Electro Ball. Facade usa apenas as condições que aumentam seu Poder. Knock Off não recebe bônus de itens intrinsecamente protegidos. |
+| Efeitos de HP | Razões inteiras de cura, drenagem, recuo e efeitos finais. Contagem exata dos resultados possíveis do sorteio da sobra. Wish conserva o máximo de HP de quem o usou. Proteção contra nocaute usa a faixa completa de HP Max. |
+| PP e turnos | O cenário de turnos da suíte de navegador usa os PP atuais (Quick Attack e Tackle: 20; Protect: 8). Uma ação válida gasta exatamente um PP; escolher ou tentar repetir uma ação já feita não gasta outro. |
+| XP e EV | A meta do próximo nível vem de uma única função usada também pelo Guia e pela progressão. Testes avaliam todos os níveis dos dois limites, as recompensas dos desafios e o orçamento de EV. |
+| Captura | Fórmula d100 própria do RPG, comparada com cálculo inteiro independente em todas as taxas 0–255, Balls comuns, condições e diferentes HP máximos/atuais. |
+| Formas e medidas | As contas proporcionais de HP multiplicam antes de dividir para não inventar um ponto devido a erro decimal. As medidas físicas continuam no formato natural; os resultados de jogo continuam inteiros. |
+
+A suíte de regressão `tests/calculation-consistency.unit.test.mjs` soma-se à suíte existente de casos de regras, simulação de batalha, transformações, efeitos, progressão, testes do servidor e consistência de dados. Execute `npm test`, `npm run lint`, `npm run typecheck` e `npm run build`.
+
+## Referência de mecânicas
+
+- [Eruption](https://bulbapedia.bulbagarden.net/wiki/Eruption_(move))
+- [Gyro Ball](https://bulbapedia.bulbagarden.net/wiki/Gyro_Ball_(move))
+- [Electro Ball](https://bulbapedia.bulbagarden.net/wiki/Electro_Ball_(move))
+- [Facade](https://bulbapedia.bulbagarden.net/wiki/Facade_(move))
+- [Knock Off](https://bulbapedia.bulbagarden.net/wiki/Knock_Off_(move))
+
+A escala e as regras de arredondamento, disputa, XP, proteção e captura são as do MyOwnDex; a referência dos jogos serve para conservar as diferenças entre movimentos e capacidades.
+
+## Limite da auditoria
+
+Testes de intervalos, fórmulas, fronteiras e casos reais não são uma prova de todas as combinações possíveis de movimentos, habilidades, formas, condições e cenas. Efeitos cuja automação ainda exige uma decisão do Narrador continuam guiados: não devem aparecer como cálculos oficiais completos. Ao criar ou modificar uma regra, atualize a explicação do Guia e acrescente casos reproduzíveis à suíte de consistência.

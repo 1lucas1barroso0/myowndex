@@ -112,7 +112,8 @@ export const roundRpgScaledValue = (value, {
     if (normalized <= 0) return 0;
     const whole = Math.floor(normalized);
     const fraction = normalized - whole;
-    const epsilon = Number.EPSILON * 16;
+    // Floating-point noise must not change a mathematical half into another result.
+    const epsilon = Math.min(1e-7, Number.EPSILON * 8 * Math.max(1, normalized));
     const rounded = fraction > 0.5 + epsilon || (halfUp && fraction + epsilon >= 0.5)
         ? Math.ceil(normalized)
         : whole;
@@ -137,7 +138,9 @@ export const applyDirectionalIntegerModifier = (baseValue, multiplier, {
     const base = clampFinite(baseValue, minimum, maximum, minimum);
     const factor = clampFinite(multiplier, 0, maximum, 1);
     const raw = finiteProduct([base, factor], { minimum, maximum, fallback: base });
-    const rounded = factor > 1 ? Math.ceil(raw) : Math.floor(raw);
+    const nearest = Math.round(raw);
+    const exact = Math.abs(raw - nearest) <= Math.min(1e-7, Number.EPSILON * 8 * Math.max(1, Math.abs(raw))) ? nearest : raw;
+    const rounded = factor > 1 ? Math.ceil(exact) : Math.floor(exact);
     let result = clampFinite(rounded, minimum, maximum, base);
     if (factor > 1 && base > minimum && base < maximum && result <= base) result = Math.min(maximum, Math.floor(base) + 1);
     if (factor < 1 && base > minimum && result >= base) result = Math.max(minimum, Math.ceil(base) - 1);

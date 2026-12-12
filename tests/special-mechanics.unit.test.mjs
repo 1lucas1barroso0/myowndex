@@ -181,8 +181,8 @@ test("Illusion changes only the public identity and can be revealed without chan
 });
 
 test("situational power and exceptional stat sources use the current battle state", () => {
-  const attacker = token({ currentHp: 6, maxHp: 12, weight: 1000, stats: { attack: 3, defense: 7, "special-attack": 5, "special-defense": 2, speed: 20 }, stages: { attack: 2, speed: 1 } });
-  const defender = token({ id: "target", currentHp: 5, maxHp: 10, weight: 300, stats: { attack: 8, defense: 4, "special-attack": 2, "special-defense": 3, speed: 100 } });
+  const attacker = token({ currentHp: 6, maxHp: 12, weight: 1000, originalStats: { speed: 40 }, stats: { attack: 3, defense: 7, "special-attack": 5, "special-defense": 2, speed: 6 }, stages: { attack: 2, speed: 1 } });
+  const defender = token({ id: "target", currentHp: 5, maxHp: 10, weight: 300, originalStats: { speed: 300 }, stats: { attack: 8, defense: 4, "special-attack": 2, "special-defense": 3, speed: 30 } });
 
   assert.deepEqual(calculateDynamicMovePower({ move: { name: "eruption", power: 150 }, attacker, defender }), { power: 75, explanation: "HP do usuário: 50%" });
   assert.equal(calculateDynamicMovePower({ move: { name: "gyro-ball" }, attacker, defender }).power, 126);

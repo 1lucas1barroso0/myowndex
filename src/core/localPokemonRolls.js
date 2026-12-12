@@ -1,9 +1,8 @@
-import { normalizeStageMap, stageMultiplier } from "./automation.js";
-import { applyDirectionalIntegerModifier, finiteNumberOrNull, integerInRange } from "./math.js";
+import { getBattleContestAttribute, getBattleSpeed } from "./battleStats.js";
 import { rollProportionalAttributeTest } from "./rpgRules.js";
-import { getInitiativeTraitState, isWeatherSuppressed } from "./traitMechanics.js";
+import { isWeatherSuppressed } from "./traitMechanics.js";
 import { normalizeRoomSnapshot } from "./room.js";
-import { RPG_SCALE_DIVISOR } from "./mechanics.js";
+import { ordinaryWeather } from "./exceptionalWeather.js";
 
 export const LOCAL_DICE_ROOM_KEY = "myowndex_local_dice_room_v1";
 export const LOCAL_DICE_TOKEN_LIMIT = 24;
@@ -53,13 +52,9 @@ export const removeLocalDiceToken = (value, tokenId) => {
  * Multiplication remains internal; callers show the dice and the winner. */
 export const localOpposedAttribute = (token, stat, snapshot) => {
     if (!Object.hasOwn(LOCAL_OPPOSED_STATS, stat)) throw new RangeError("Escolha um atributo da ficha.");
-    const original = finiteNumberOrNull(token?.originalStats?.[stat]);
-    const staged = original !== null
-        ? Math.max(1, Math.floor(original * stageMultiplier(normalizeStageMap(token?.stages)[stat])))
-        : integerInRange(token?.stats?.[stat], 1, 99999, 1) * RPG_SCALE_DIVISOR;
-    if (stat !== "speed") return integerInRange(staged, 1, 99999, 1);
-    const weather = isWeatherSuppressed(snapshot?.tokens) ? "limpo" : snapshot?.weather;
-    return applyDirectionalIntegerModifier(staged, getInitiativeTraitState(token, { weather, round: snapshot?.round }).multiplier, { minimum: 1, maximum: 99999 });
+    if (stat !== "speed") return getBattleContestAttribute(token, stat);
+    const weather = ordinaryWeather(isWeatherSuppressed(snapshot?.tokens) ? "limpo" : snapshot?.weather);
+    return getBattleSpeed(token, { weather, round: snapshot?.round }).speed;
 };
 
 export const rollLocalPokemonOpposition = ({ snapshot, attackerId, defenderId, attackerStat = "attack", defenderStat = "defense", mode = "normal", random }) => {

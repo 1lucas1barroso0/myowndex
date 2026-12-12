@@ -1,0 +1,31 @@
+import { RPG_SCALE_DIVISOR } from "./mechanics.js";
+import { applyDirectionalIntegerModifier, finiteNumberOrNull, integerInRange } from "./math.js";
+import { getInitiativeTraitState } from "./traitMechanics.js";
+
+export const stageMultiplier = stage => {
+    const normalized = integerInRange(stage, -6, 6, 0);
+    return normalized >= 0 ? (2 + normalized) / 2 : 2 / (2 - normalized);
+};
+
+/** Visible RPG stats are already staged, not a second set of base stats.
+ * All disputes use the original stat; reconstruct only for old/missing sheets. */
+const getStagedBattleAttribute = (token, key, ignoreStages = false) => {
+    const original = finiteNumberOrNull(token?.originalStats?.[key]);
+    const stage = integerInRange(token?.stages?.[key], -6, 6, 0);
+    const effective = original != null
+        ? Math.floor(original * stageMultiplier(ignoreStages ? 0 : stage))
+        : Math.floor(integerInRange(token?.stats?.[key], 0, 99999, 0) * RPG_SCALE_DIVISOR
+            / (ignoreStages ? stageMultiplier(stage) : 1));
+    return Math.max(1, effective);
+};
+
+export const getBattleContestAttribute = (token, key, ignoreStages = false) =>
+    integerInRange(getStagedBattleAttribute(token, key, ignoreStages), 1, 99999, 1);
+
+/** Initiative, a Speed contest and a Speed-dependent move use one value.
+ * Priority is deliberately not a Speed modifier. */
+export const getBattleSpeed = (token, context) => {
+    const traitState = getInitiativeTraitState(token, context);
+    const speed = integerInRange(applyDirectionalIntegerModifier(getStagedBattleAttribute(token, "speed"), traitState.multiplier, { minimum: 1 }), 1, 99999, 1);
+    return { speed, traitState };
+};

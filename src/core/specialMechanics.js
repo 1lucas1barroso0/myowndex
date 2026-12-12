@@ -1,8 +1,10 @@
+import { hasProtectedHeldItem } from "./heldItemRules.js";
+import { getBattleSpeed } from "./battleStats.js";
 import { isCommanderGuest } from "./commander.js";
 import { formatPokemonWeight } from "./measurements.js";
 import { formatEnglishName } from "./names.js";
 import { isAbilityActive, isHeldItemActive, moveHasTrait, traitSlug } from "./traitMechanics.js";
-import { clampFinite as clamp, finiteNumber as asNumber, integerInRange, safeDivide } from "./math.js";
+import { finiteNumber as asNumber, integerInRange, MAX_BATTLE_HP } from "./math.js";
 import { rollD100 } from "./random.js";
 
 const asArray = value => Array.isArray(value) ? value : [];
@@ -530,33 +532,42 @@ MOVE_FAMILIES.forEach(family => family.names.forEach(name => MOVE_PROFILE_MAP.se
 export const getMoveSpecialProfile = move => MOVE_PROFILE_MAP.get(slug(move?.name)) || null;
 
 const positiveStages = stages => STAGE_KEYS.reduce((sum, key) => sum + Math.max(0, asNumber(stages?.[key])), 0);
-const hpRatio = token => clamp(safeDivide(asNumber(token?.currentHp), Math.max(1, asNumber(token?.maxHp, 1)), 0), 0, 1);
+const hpValues = token => {
+    const maximum = integerInRange(token?.maxHp, 1, MAX_BATTLE_HP, 1);
+    return { current: integerInRange(token?.currentHp, 0, maximum, 0), maximum };
+};
+const hpRatio = token => { const { current, maximum } = hpValues(token); return current / maximum; };
+const hpScaledPower = (token, power) => {
+    const { current, maximum } = hpValues(token);
+    return Math.max(1, Math.floor(power * current / maximum));
+};
 
-export const calculateDynamicMovePower = ({ move, attacker, defender, random } = {}) => {
+export const calculateDynamicMovePower = ({ move, attacker, defender, random, weather = "limpo", round = 0 } = {}) => {
     const name = slug(move?.name);
     let power = null;
     let explanation = "";
-    const attackerSpeed = Math.max(1, asNumber(attacker?.stats?.speed, 1));
-    const defenderSpeed = Math.max(1, asNumber(defender?.stats?.speed, 1));
+    const speed = token => getBattleSpeed(token, { weather, round }).speed;
     const attackerWeight = Math.max(0.1, asNumber(attacker?.weight, 0.1));
     const defenderWeight = Math.max(0.1, asNumber(defender?.weight, 0.1));
     const basePower = Math.max(0, asNumber(move?.power));
 
     if (["eruption", "water-spout", "dragon-energy"].includes(name)) {
-        power = Math.max(1, Math.floor((basePower || 150) * hpRatio(attacker)));
+        power = hpScaledPower(attacker, basePower || 150);
         explanation = `HP do usuário: ${Math.round(hpRatio(attacker) * 100)}%`;
     } else if (["hard-press", "crush-grip", "wring-out"].includes(name)) {
         const maximum = name === "hard-press" ? 100 : 120;
-        power = Math.max(1, Math.floor(maximum * hpRatio(defender)));
+        power = hpScaledPower(defender, maximum);
         explanation = `HP do alvo: ${Math.round(hpRatio(defender) * 100)}%`;
     } else if (["flail", "reversal"].includes(name)) {
         const ratio = hpRatio(attacker);
         power = ratio <= 1 / 24 ? 200 : ratio <= 1 / 9.6 ? 150 : ratio <= 1 / 4.8 ? 100 : ratio <= 1 / 2.823 ? 80 : ratio <= 1 / 1.455 ? 40 : 20;
         explanation = `HP do usuário: ${Math.round(ratio * 100)}%`;
     } else if (name === "gyro-ball") {
+        const attackerSpeed = speed(attacker), defenderSpeed = speed(defender);
         power = Math.min(150, Math.floor(25 * defenderSpeed / attackerSpeed) + 1);
         explanation = `Velocidade ${attackerSpeed} contra ${defenderSpeed}`;
     } else if (name === "electro-ball") {
+        const attackerSpeed = speed(attacker), defenderSpeed = speed(defender);
         const ratio = attackerSpeed / defenderSpeed;
         power = ratio >= 4 ? 150 : ratio >= 3 ? 120 : ratio >= 2 ? 80 : ratio >= 1 ? 60 : 40;
         explanation = `Velocidade do usuário ${attackerSpeed} para ${defenderSpeed} do alvo`;
@@ -566,7 +577,7 @@ export const calculateDynamicMovePower = ({ move, attacker, defender, random } =
     } else if (["heavy-slam", "heat-crash"].includes(name)) {
         const ratio = attackerWeight / defenderWeight;
         power = ratio >= 5 ? 120 : ratio >= 4 ? 100 : ratio >= 3 ? 80 : ratio >= 2 ? 60 : 40;
-        explanation = `Peso do usuário ${attackerWeight} para ${defenderWeight} do alvo, na mesma unidade`;
+        explanation = `Peso do usuário: ${formatPokemonWeight(attackerWeight)}; peso do alvo: ${formatPokemonWeight(defenderWeight)}`;
     } else if (["stored-power", "power-trip"].includes(name)) {
         const stages = positiveStages(attacker?.stages);
         power = 20 + stages * 20;
@@ -575,7 +586,7 @@ export const calculateDynamicMovePower = ({ move, attacker, defender, random } =
         const stages = positiveStages(defender?.stages);
         power = Math.min(200, 60 + stages * 20);
         explanation = `${positiveStageLabel(stages)} no alvo`;
-    } else if (name === "facade" && attacker?.status) {
+    } else if (name === "facade" && ["burn", "poison", "bad-poison", "paralysis"].includes(attacker?.status)) {
         power = (basePower || 70) * 2;
         explanation = "Condição principal do usuário dobrou o poder";
     } else if (["hex", "infernal-parade"].includes(name) && defender?.status) {
@@ -587,7 +598,7 @@ export const calculateDynamicMovePower = ({ move, attacker, defender, random } =
     } else if (name === "acrobatics" && !attacker?.item) {
         power = (basePower || 55) * 2;
         explanation = "Usuário sem item";
-    } else if (name === "knock-off" && defender?.item) {
+    } else if (name === "knock-off" && defender?.item && !hasProtectedHeldItem(defender) && (move?.reference_generation ?? 9) >= 6) {
         power = Math.floor((basePower || 65) * 1.5);
         explanation = "O alvo ainda possui um item removível";
     } else if (name === "brine" && hpRatio(defender) <= 0.5) {

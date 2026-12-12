@@ -1,10 +1,11 @@
 import { integerInRange } from './math.js';
+import { requiredXpForNextLevel } from './integerRules.js';
 
 /** Same limits as Pokémon progression, without changing a stored level. */
 export const getGuideLevelProgress = (level, mode = 'rpg') => {
     const cap = mode === 'free' ? 200 : 100;
     const current = integerInRange(level, 1, cap, 1);
-    return { level: current, cap, requiredXp: current >= cap ? null : Math.floor((current + 1) / 2) };
+    return { level: current, cap, requiredXp: current >= cap ? null : requiredXpForNextLevel(current) };
 };
 
 /** Enumerate equiprobable dice, including the strict win condition of rule 8.5. */

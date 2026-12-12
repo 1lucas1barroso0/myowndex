@@ -114,7 +114,7 @@ const volatileEffectLabel = effect => {
     if (effect.id === "commander-host") return `Commander: ${effect.sourceName} está na boca`;
     if (effect.id === "bound") return `Preso por ${formatName(effect.sourceMove)}${turns}`;
     if (effect.id === "yawn") return `Sonolento por Yawn${turns}`;
-    if (effect.id === "wish") return `Wish preparado${turns}${amount}`;
+    if (effect.id === "wish") return `Wish preparado${turns}${effect.sourceMaxHp != null ? ` • Metade de ${formatNumberPtBr(effect.sourceMaxHp)} HP` : amount}`;
     if (["future-sight", "doom-desire"].includes(effect.id)) return `${formatName(effect.id)} preparado${turns}${amount}`;
     if (effect.id === "perish-song") return `Contagem de Perish Song${turns}`;
     if (effect.id === "substitute") return `Substitute ativo${amount}`;

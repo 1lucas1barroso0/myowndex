@@ -41,12 +41,14 @@ export const getBaseMaxHp = token => ["dyna", "gmax"].includes(token?.gimmickSta
     ? integerInRange(token.gimmickState.base?.maxHp, 1, 99999, token.maxHp)
     : integerInRange(token?.maxHp, 1, MAX_BATTLE_HP, 1);
 
+export const requiredXpForNextLevel = level => Math.floor((integerInRange(level, 1, 200, 1) + 1) / 2);
+
 export const resolveExperienceProgress = ({ level, xp, levelCap = 100 }) => {
     let nextLevel = integerInRange(level, 1, 200, 1);
     let remainingXp = integerInRange(xp, 0, MAX_SAFE_GAME_INTEGER, 0);
     const cap = integerInRange(levelCap, 1, 200, 100);
     while (nextLevel < cap) {
-        const required = Math.floor((nextLevel + 1) / 2);
+        const required = requiredXpForNextLevel(nextLevel);
         if (remainingXp < required) break;
         remainingXp -= required;
         nextLevel += 1;

@@ -1,6 +1,7 @@
 import { applySemLendasRoomPatch, copySemLendasTeam, findSemLendasEntry, semLendasRoutes, validateSemLendasTeam } from "./semLendas.js";
 import { recordSemLendasGimmick, semLendasFormat, SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 import { getGimmickChoices } from "./battleGimmicks.js";
+import { getBattleContestAttribute, getBattleSpeed } from "./battleStats.js";
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollDamageVariation, rollIntegerRatio, getBaseMaxHp, getBaseCurrentHp } from "./integerRules.js";
 import { resolveExceptionalWeather,ordinaryWeather,specialWeatherMoveBlocked } from "./exceptionalWeather.js";
@@ -72,7 +73,6 @@ import {
 import {
     consumeHeldItem,
     getDamageTraitModifiers,
-    getInitiativeTraitState,
     getMultiHitTraitState,
     getTraitMoveBlock,
     isAbilityActive,
@@ -1286,9 +1286,11 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
                 if (turns > 0) volatileEffects.push({ ...effect, turns });
                 else {
                     const storedAmount = finiteNumberOrNull(effect.amount);
-                    persistentHealing += storedAmount != null && storedAmount > 0
-                        ? integerInRange(storedAmount, 1, 99999, 1)
-                        : residualAmount(getBaseMaxHp(token), 1, 2);
+                    persistentHealing += effect.sourceMaxHp != null
+                        ? residualAmount(effect.sourceMaxHp, 1, 2)
+                        : storedAmount != null
+                            ? integerInRange(storedAmount, 0, 99999, 0)
+                            : residualAmount(getBaseMaxHp(token), 1, 2);
                 }
                 return;
             }
@@ -1911,12 +1913,7 @@ export const buildInitiative = (snapshot, random) => {
     if (room.initiative.length) throw new RangeError("A rodada já começou. Encerre os turnos antes de rolar uma nova iniciativa.");
     room.tokens=applyMirrorHerbs(room.tokens,activateCommanderPairs(room.tokens,room.round),room.round);
     const results = room.tokens.filter(token => !token.hidden && !token.captured && token.currentHp > 0 && !isCommanderGuest(token)).map(token => {
-        const traitState = getInitiativeTraitState(token, { weather: ordinaryWeather(isWeatherSuppressed(room.tokens) ? "limpo" : room.weather), round: room.round });
-        const originalSpeed = finiteNumberOrNull(token?.originalStats?.speed);
-        const stagedSpeed = originalSpeed != null
-            ? Math.max(1, Math.floor(originalSpeed * stageMultiplier(normalizeStageMap(token?.stages).speed)))
-            : Math.max(1, integerInRange(token?.stats?.speed, 0, 99999, 0) * RPG_SCALE_DIVISOR);
-        const effectiveSpeed = applyDirectionalIntegerModifier(stagedSpeed, traitState.multiplier, { minimum: 1, maximum: 99999 });
+        const { speed: effectiveSpeed, traitState } = getBattleSpeed(token, { weather: ordinaryWeather(isWeatherSuppressed(room.tokens) ? "limpo" : room.weather), round: room.round });
         const test = rollProportionalAttributeTest({
             mode: "normal",
             attribute: effectiveSpeed,
@@ -1996,29 +1993,12 @@ export const calculateMoveResolution = ({
     const defenseKey = statProfile.defenseKey;
     const attackerStagesIgnored = profile.requiresDamageContest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
     const defenderStagesIgnored = profile.requiresDamageContest && isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware";
-    const contestAttribute = (token, key, ignoreStages) => {
-        const current = integerInRange(token?.stats?.[key], 0, 99999, 0);
-        const original = finiteNumberOrNull(token?.originalStats?.[key]);
-        const stage = ignoreStages ? 0 : normalizeStageMap(token?.stages)[key];
-        if (original != null) {
-            return Math.max(1, Math.floor(original * stageMultiplier(stage)));
-        }
-        const reconstructed = Math.max(1, current * RPG_SCALE_DIVISOR);
-        if (ignoreStages) {
-            return Math.max(1, Math.floor(safeDivide(
-                reconstructed,
-                stageMultiplier(normalizeStageMap(token?.stages)[key]),
-                reconstructed,
-            )));
-        }
-        return reconstructed;
-    };
     const offensiveToken = statProfile.attackSource === "defender" ? defender : attacker;
     const attackAttribute = profile.requiresDamageContest
-        ? contestAttribute(offensiveToken, attackKey, attackerStagesIgnored)
+        ? getBattleContestAttribute(offensiveToken, attackKey, attackerStagesIgnored)
         : 1;
     const defenseAttribute = profile.requiresDamageContest
-        ? contestAttribute(defender, defenseKey, defenderStagesIgnored)
+        ? getBattleContestAttribute(defender, defenseKey, defenderStagesIgnored)
         : 1;
     const attackTest = profile.requiresDamageContest
         ? rollProportionalAttributeTest({
@@ -2048,7 +2028,7 @@ export const calculateMoveResolution = ({
                 random,
             }),
         };
-    const dynamicPower = calculateDynamicMovePower({ move, attacker, defender, random });
+    const dynamicPower = calculateDynamicMovePower({ move, attacker, defender, random, weather: ordinaryWeather(effectiveWeather), round });
     const listedPower = finiteNumberOrNull(move?.power);
     const power = clampFinite(dynamicPower?.power ?? listedPower ?? 0, 0, MAX_SAFE_GAME_INTEGER, 0);
     const baseDamage = convertToTTRPG(power);
@@ -2109,7 +2089,7 @@ export const calculateMoveResolution = ({
         if (moveName === "dragon-rage") return Math.max(1, convertToTTRPG(40));
         if (moveName === "sonic-boom") return Math.max(1, convertToTTRPG(20));
         if (["night-shade", "seismic-toss"].includes(moveName)) return Math.max(1, convertToTTRPG(integerInRange(attacker?.level, 1, 200, 1)));
-        if (moveName === "final-gambit") return integerInRange(attacker?.currentHp, 1, 99999, 1);
+        if (moveName === "final-gambit") return integerInRange(attacker?.currentHp, 1, MAX_BATTLE_HP, 1);
         if (moveName === "psywave") {
             const multiplier = 0.5 + randomUnit(random);
             return Math.max(1, convertToTTRPG(Math.max(1, Math.floor(integerInRange(attacker?.level, 1, 200, 1) * multiplier))));
@@ -2118,7 +2098,7 @@ export const calculateMoveResolution = ({
             return Math.max(1, Math.ceil(getBaseCurrentHp(defender) / 2));
         }
         if (moveName === "endeavor") {
-            return Math.max(0, integerInRange(defender.currentHp, 0, 99999, 0) - integerInRange(attacker?.currentHp, 0, 99999, 0));
+            return Math.max(0, integerInRange(defender.currentHp, 0, MAX_BATTLE_HP, 0) - integerInRange(attacker?.currentHp, 0, MAX_BATTLE_HP, 0));
         }
         return null;
     })();
@@ -2140,7 +2120,7 @@ export const calculateMoveResolution = ({
     });
     const rawDamagePerHit = damageHit && effectiveness > 0
         ? directKnockout
-            ? integerInRange(defender?.currentHp, 1, 99999, 1)
+            ? integerInRange(defender?.currentHp, 1, MAX_BATTLE_HP, 1)
             : fixedDamage != null
                 ? fixedDamage
                 : manualDamage

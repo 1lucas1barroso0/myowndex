@@ -6,6 +6,7 @@ import {
     finiteProduct,
     integerInRange,
     MAX_SAFE_GAME_INTEGER,
+    MAX_BATTLE_HP,
     safeDivide,
 } from "./math.js";
 
@@ -585,6 +586,7 @@ export const getInitiativeTraitState = (token, { weather = "limpo", round = 0 } 
     const ability = isAbilityActive(token) ? traitSlug(token?.ability) : "";
     const item = isHeldItemActive(token) ? traitSlug(token?.item) : "";
     const state = normalizeTraitState(token?.traitState, token?.item, token?.ability);
+    if (["iron-ball", "macho-brace", "power-weight", "power-bracer", "power-belt", "power-lens", "power-band", "power-anklet"].includes(item)) addModifier(entries, "item", item, 0.5, "Item reduziu a Velocidade");
     if (item === "choice-scarf") addModifier(entries, "item", item, 1.5, "Choice Scarf elevou a Velocidade");
     if (ability === "swift-swim" && weather === "chuva") addModifier(entries, "ability", ability, 2, "Chuva ativou Swift Swim");
     if (ability === "chlorophyll" && weather === "sol") addModifier(entries, "ability", ability, 2, "Sol ativou Chlorophyll");
@@ -617,7 +619,7 @@ export const getSurvivalTrait = (token, {
     round = 0,
     fullHpEligibilityPreserved = false,
 } = {}) => {
-    const maximumHp = integerInRange(token?.maxHp, 1, 99999, 1);
+    const maximumHp = integerInRange(token?.maxHp, 1, MAX_BATTLE_HP, 1);
     const hp = integerInRange(token?.currentHp, 0, maximumHp, maximumHp);
     const normalizedDamage = integerInRange(damage, 0, MAX_SAFE_GAME_INTEGER, 0);
     const fullHp = hp > 0 && hp === maximumHp;

@@ -21,7 +21,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "1.5": [
     "Após determinar o dano-base e os modificadores, role um d6 por impacto e alvo. De 2 a 5, mantenha o dano; com 1, diminua um passo; com 6, aumente um passo.",
-    "O passo é a parte inteira de um décimo do dano-base, com mínimo de 1, e dano-base 1 permanece 1. Aplique o limite comum depois da variação. Não varie cura, veneno, recuo ou custos."
+    "O passo é a parte inteira de um décimo do dano já calculado e arredondado, com mínimo de 1; dano 1 permanece 1. Aplique o limite comum depois da variação. Não varie cura, veneno, recuo ou custos."
   ],
   "2.1": [
     "Registre espécie, forma, nível, natureza, IVs, EVs, habilidade e item. Use os atributos originais dessa ficha, incluindo seus ajustes, antes de qualquer conversão.",

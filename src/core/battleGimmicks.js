@@ -1,3 +1,4 @@
+import { STONE_TO_SPECIES } from "./heldItemRules.js";
 import { semLendasGimmickAvailable, semLendasRules } from "./semLendasFormat.js";
 import { isCommanderGuest } from "./commander.js";
 import zStatus from "../data/sem-lendas-z-status.json" with { type: "json" };
@@ -10,24 +11,6 @@ import { isAbilityActive, recordTraitEvent, traitSlug } from "./traitMechanics.j
 import { integerInRange, MAX_BATTLE_HP } from "./math.js";
 
 const slug = value => typeof value === "string" ? value.trim().toLowerCase().replace(/\s+/g, "-") : "";
-const stones = [
-["abomasnow","abomasite"],["absol","absolite"],["aerodactyl","aerodactylite"],["aggron","aggronite"],
-["alakazam","alakazite"],["altaria","altarianite"],["ampharos","ampharosite"],["audino","audinite"],
-["banette","banettite"],["beedrill","beedrillite"],["blastoise","blastoisinite"],["blaziken","blazikenite"],
-["camerupt","cameruptite"],["charizard","charizardite-x"],["charizard","charizardite-y"],
-["diancie","diancite"],["gallade","galladite"],["garchomp","garchompite"],
-["gardevoir","gardevoirite"],["gengar","gengarite"],["glalie","glalitite"],
-["gyarados","gyaradosite"],["heracross","heracronite"],["houndoom","houndoominite"],
-["kangaskhan","kangaskhanite"],["latias","latiasite"],["latios","latiosite"],
-["lopunny","lopunnite"],["lucario","lucarionite"],["manectric","manectite"],
-["mawile","mawilite"],["medicham","medichamite"],["metagross","metagrossite"],
-["mewtwo","mewtwonite-x"],["mewtwo","mewtwonite-y"],["pidgeot","pidgeotite"],
-["pinsir","pinsirite"],["sableye","sablenite"],["salamence","salamencite"],
-["sceptile","sceptilite"],["scizor","scizorite"],["sharpedo","sharpedonite"],
-["slowbro","slowbronite"],["steelix","steelixite"],["swampert","swampertite"],
-["tyranitar","tyranitarite"],["venusaur","venusaurite"]
-];
-const STONE_TO_SPECIES = new Map(stones.map(([species,item])=>[item,species]));
 const ZA_MEGA_FORMS = new Map(zaForms.entries.map(entry => [entry.name,entry]));
 export const megaStoneIds = [...new Set([...STONE_TO_SPECIES.keys(), ...zaForms.entries.map(form => form.item)])];
 export const getZAMegaForms = () => zaForms.entries;
@@ -125,7 +108,7 @@ const rebuildWithForm=(token,data)=>{
    originalStats[key]=raw;stats[key]=Math.max(1,convertToTTRPG(raw,key==="hp"));
  }
  const maxHp=Math.max(1,stats.hp),currentHp=token.currentHp<=0?0:
-   Math.max(1,Math.min(maxHp,Math.ceil(token.currentHp/Math.max(1,token.maxHp)*maxHp)));
+   Math.max(1,Math.min(maxHp,Math.ceil(token.currentHp*maxHp/Math.max(1,token.maxHp))));
  const art=getPokemonSpriteSources({pokemonId:data.id,shiny:Boolean(token.shiny)});
  return {...token,stats,originalStats,maxHp,currentHp,speciesId:data.id,speciesName:data.name,formName:data.name,
    ability:data.abilities?.[0]?.ability?.name||token.ability,sprite:art.animated[0]||art.static[0]||token.sprite,
@@ -141,7 +124,7 @@ export const activateTeraShift=token=>{
 export const restoreTeraShift=token=>{
  if(!token?.teraShiftBase)return token;
  const former=token.gimmickState?.active?endGimmick(token):token,base=token.teraShiftBase;
- const currentHp=former.currentHp<=0?0:Math.max(1,Math.min(base.maxHp,Math.ceil(former.currentHp/Math.max(1,former.maxHp)*base.maxHp)));
+ const currentHp=former.currentHp<=0?0:Math.max(1,Math.min(base.maxHp,Math.ceil(former.currentHp*base.maxHp/Math.max(1,former.maxHp))));
  return {...former,...base,currentHp,teraShiftBase:null,teraActive:false};
 };
 const primalFormFor = token => {
@@ -329,11 +312,10 @@ export const endGimmick = (token,{reset=false}={})=>{
  const state=normalizeGimmickState(token.gimmickState,token);
  const base=state.base;
  if(!state.active || !base)return {...token,gimmickState:reset?baseState():state,teraActive:reset?false:token.teraActive};
- const ratio=token.maxHp>0?token.currentHp/token.maxHp:0;
  const maxForm=["dyna","gmax"].includes(state.active);
  const returnedHp=maxForm && state.maxEntryHp!=null
    ? token.currentHp===token.maxHp ? base.maxHp : base.currentHp+Math.floor((token.currentHp-state.maxEntryHp)*base.maxHp/token.maxHp)
-   : Math.ceil(ratio*base.maxHp);
+   : Math.ceil(token.currentHp*base.maxHp/Math.max(1,token.maxHp));
  const restored={...token,...base,currentHp:Math.min(base.maxHp,token.currentHp<=0?0:Math.max(1,returnedHp))};
  if(state.persistentBase&&maxForm){
    const persistent=state.megaForm?"mega":token.teraActive?"tera":"";

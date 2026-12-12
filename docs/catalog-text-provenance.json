@@ -1,89 +1,89 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "cd5f6c6232f23430aa6089896d96230f5f7ecef4",
+  "sourceCommit": "5787c890a4d0650e4c624bf1d17e5e7286b4500c",
   "sources": {
     "versions": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/versions.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/versions.csv",
       "sha256": "70083465865a6a69a9aad2be3fc3915078c6ff740f14a090b1367d8ec9cfc3cd",
       "bytes": 907
     },
     "version_groups": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/version_groups.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/version_groups.csv",
       "sha256": "28da8d89d8eb4966941f81a9e62b3990510ed4d76dd774158246551a8e7707a7",
       "bytes": 726
     },
     "pokemon_species_names": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/pokemon_species_names.csv",
-      "sha256": "5a86cc021d01109949999e7fa1459414221ba8918469151251e33ffa19eeb88c",
-      "bytes": 404970
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/pokemon_species_names.csv",
+      "sha256": "dccdc3dfaae50ab69802b97eeeb7418d5aadf00664366d0c91f73c02345850ce",
+      "bytes": 414652
     },
     "pokemon_species_flavor_text": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/pokemon_species_flavor_text.csv",
-      "sha256": "c341e602ab623084fef4c44ca4a174938e617802cfcf2deec830d824f688dc69",
-      "bytes": 9206001
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/pokemon_species_flavor_text.csv",
+      "sha256": "6596b90c05d67f044a9f19faee2258571d87e3933afe11091d498356ced9ac2d",
+      "bytes": 18705903
     },
     "ability_names": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/ability_names.csv",
-      "sha256": "ce749a480b4320847fcf5656adf7af3b49830ef13da84fd43de1df5adf19e6c5",
-      "bytes": 65898
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/ability_names.csv",
+      "sha256": "3ab56e90e939cc12fb3a351961fa43d7f65339fc812230f8e780af8c689f046c",
+      "bytes": 65918
     },
     "ability_prose": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/ability_prose.csv",
-      "sha256": "8547ffe366f48145796e14ed1848042d838c7273340a84c107fac755367cbb22",
-      "bytes": 268690
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/ability_prose.csv",
+      "sha256": "40dda934eedf3960eda87bc47698e4dd25a44b215cf8cb4e25bb5de0f0e7e69e",
+      "bytes": 268850
     },
     "abilities": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/abilities.csv",
-      "sha256": "74c3588ad48e08e54ff01f432899a4028c3e91508bbd53201df85e1f6b9e9ef3",
-      "bytes": 7074
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/abilities.csv",
+      "sha256": "cdbb24eef35c25b60d0b8d11c444e5463b2265625db7dc4e81095ac12b3fdddc",
+      "bytes": 7096
     },
     "ability_flavor_text": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/ability_flavor_text.csv",
-      "sha256": "f5bebb0ea00d89f99e6473928669234ec50cf885f5a03492864e1be8fa07b427",
-      "bytes": 1763844
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/ability_flavor_text.csv",
+      "sha256": "527871dd2b2aef36bfe8876cfb99799deeda5e350417e7dd5ce7a1ab0f94ed64",
+      "bytes": 1992642
     },
     "move_names": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/move_names.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/move_names.csv",
       "sha256": "4c7956f12f3fdbaa6897ac61f8235d2d9ecb78d8428247692b4d56eb486e6ad4",
       "bytes": 204666
     },
     "move_effect_prose": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/move_effect_prose.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/move_effect_prose.csv",
       "sha256": "f6d9bf0d28433a010a8b8b6a0a14d1ef72fbfcb997717f71b0e34483b7ee9697",
       "bytes": 253898
     },
     "moves": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/moves.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/moves.csv",
       "sha256": "bda125c910e66d1117e7c9547f981aa137d9fb70fe1cba417d8c85590618d7eb",
       "bytes": 42366
     },
     "move_flavor_text": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/move_flavor_text.csv",
-      "sha256": "de633840c49991a5a180453f311b1ce3c517fb70998f5e95be2bf4bf17dac63b",
-      "bytes": 7759047
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/move_flavor_text.csv",
+      "sha256": "e15021374c7158037bd9d12fd5a48c81593c0ac3b25e53a39a0f83911c817946",
+      "bytes": 9689833
     },
     "item_names": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/item_names.csv",
-      "sha256": "26a46cb2e0a9e47e7a17115b9cce8b30d23f24d616f9c2aa44cbe7d8e0dea5c2",
-      "bytes": 498541
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/item_names.csv",
+      "sha256": "04f66fe721d603a45a28a3e27007f0e21816f065721e1d5f64acf81784c60458",
+      "bytes": 498800
     },
     "item_prose": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/item_prose.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/item_prose.csv",
       "sha256": "510fc4a9e58951dcaacf156d4cc6655dce1b173dcaea45495a29f6f343076373",
       "bytes": 342317
     },
     "items": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/items.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/items.csv",
       "sha256": "f08cd6dc30b447cb91cbe9232c79052e8521f32f6105bb1489b5bfabf4ca3241",
       "bytes": 59564
     },
     "item_flavor_text": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/item_flavor_text.csv",
-      "sha256": "f85281c97e4a423fb6ae673a3d2cfab116ac2e7bb9fcdecfb43ac8b1e1fb8676",
-      "bytes": 6281294
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/item_flavor_text.csv",
+      "sha256": "579f933dabbf2605ef9b12afabec20b2a463daa99e8bfc98f5b8f5a1e42186a8",
+      "bytes": 16932825
     },
     "type_names": {
-      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/cd5f6c6232f23430aa6089896d96230f5f7ecef4/data/v2/csv/type_names.csv",
+      "url": "https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/type_names.csv",
       "sha256": "bb92d0439a08b7dae00909a8db6d1af27422959f13f6c5e9ae065b99730cf863",
       "bytes": 2874
     }
@@ -91,22 +91,22 @@
   "mechanicsSources": {
     "ability": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/text/abilities.ts",
-      "sha256": "f6f2a0d4fc8be06cc6051d39e11f5f0a3d3d9d11020d5855b09c9b2f34a00568",
-      "bytes": 150575
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/text/abilities.ts",
+      "sha256": "247789a0c1ce90ddf04599e222ded8fbb5c48824b511882c6e678de585bf85d0",
+      "bytes": 151902
     },
     "move": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/text/moves.ts",
-      "sha256": "811028921074d1fd8ea8798bc0f0e29602a59f639e58bdf53b0eedf3fdcf54e5",
-      "bytes": 549098
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/text/moves.ts",
+      "sha256": "b069bbd9b565b27bc94dade0ae4d35276e5e7c33adce831fa169b7f91d0b1efe",
+      "bytes": 549559
     },
     "item": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/text/items.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/text/items.ts",
       "sha256": "344f23db9773f17c7bae6bdec848f27134047661d0f991c9a25763d7161d144c",
       "bytes": 83337
     }
@@ -114,97 +114,97 @@
   "moveMetadataSources": {
     "base": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/moves.ts",
-      "sha256": "19d96eac13d7d89f13b42a975672ee75b8ad4dac011c66898ea811f2e3ef7681",
-      "bytes": 484814
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/moves.ts",
+      "sha256": "2f65fb16bc8431e14c6032149ae8790b8926562b44eda6cc47a9feee7a922fa2",
+      "bytes": 485231
     },
     "gen1": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen1/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen1/moves.ts",
       "sha256": "c95e355731cc2790cff2489fb5cc7c0e59c8e8af596705fc675fdf54cb6b5a07",
       "bytes": 27100
     },
     "gen2": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen2/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen2/moves.ts",
       "sha256": "4ad44a12bc0414032ba7f5bdd9d61206701ec126c16622c11e302484dcf00fba",
       "bytes": 21118
     },
     "gen3": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen3/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen3/moves.ts",
       "sha256": "14a46067caf648850c85b2415ef9aa769d35b1d541aca711ef4627b331b182a8",
       "bytes": 16866
     },
     "gen4": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen4/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen4/moves.ts",
       "sha256": "cf559c9dba99baecdb884340ae8ec5f3018d6b6798d931ce3975d4f719d6a738",
       "bytes": 39120
     },
     "gen5": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen5/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen5/moves.ts",
       "sha256": "b7f2146ad3b81a5f17a05fdb87bc3fb9b19e891ac2a44ec8f7b4ca94252e8010",
       "bytes": 21610
     },
     "gen6": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen6/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen6/moves.ts",
       "sha256": "2253b9dd1ed8cde982cb5e4c5057a75f6fdebba2053af27c7fe61769979b8adb",
       "bytes": 4196
     },
     "gen7": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen7/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen7/moves.ts",
       "sha256": "d043fc23b4a812ba8734d3520c8f4d7ee629b42b24d005382a447b050db9f8bc",
       "bytes": 21167
     },
     "gen8": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen8/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen8/moves.ts",
       "sha256": "d75a2e25ce019c8619a71bd271ebb3521d8ed54b33540a0961f67320f5231f2e",
       "bytes": 12508
     },
     "champions": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/champions/moves.ts",
-      "sha256": "bcd4263a7c72e8c1d9ec0e4ffb9f1b63e6d936994c79acfc0a33f2dcc3ab2f04",
-      "bytes": 19212
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/champions/moves.ts",
+      "sha256": "714ecbf5dd6f029b286dd944c5f6366d40a6f2958d624c737aefba461d6d3cc8",
+      "bytes": 19486
     },
     "letsgo": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen7letsgo/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen7letsgo/moves.ts",
       "sha256": "b3355fc0c36ae170d37cfde9b81d5208b4647220637c9d98fd3f3f7debe3a3cc",
       "bytes": 1675
     },
     "bdsp": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen8bdsp/moves.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen8bdsp/moves.ts",
       "sha256": "8c292719fa5d2ea310608f8c63831495821e74ae9871a54e114534c0917958f5",
       "bytes": 14209
     },
     "legacyCategory": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/gen3/scripts.ts",
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+      "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/gen3/scripts.ts",
       "sha256": "be9767c5923bade43397f50b7a1d81155bb5a501aae3aeb607fddaf79db4e3ae",
       "bytes": 17323
     }
   },
-  "englishTexts": 20916,
+  "englishTexts": 22797,
   "languages": [
     "en",
     "pt-BR"
@@ -217,8 +217,8 @@
   },
   "reviewedEditorialOverrides": {
     "file": "scripts/catalogo-ajustes-pt.json",
-    "entries": 954,
-    "sha256": "de8ac74e5a04621acbe6ccb89d168d30d6fcce730d9bfd80e531c516c8e5effd"
+    "entries": 1008,
+    "sha256": "26054dd0fcc6c665c8ebf2dda4cbe1cae9127cd1d252d4ac916d403a819e4bf1"
   },
   "historyPolicy": "Every English entry present in the pinned PokeAPI CSV is retained with its actual game/version. Most recent available core-game record comes first; official GO pairs follow. A missing source is never invented.",
   "mechanicsPolicy": "Full current battle explanations come from the pinned Pokémon Showdown reference, with generation/Champions overrides. Showdown is a community battle reference, not literal official game dialogue. PokeAPI long prose has historical rules (e.g. pre-Gen9 Protean/Battle Bond), so it is not silently preferred over the revised explanation. Official in-game flavor remains separately available by selected game.",
@@ -227,99 +227,99 @@
   "outputs": [
     {
       "file": "catalog/v1/ability.json",
-      "bytes": 742561,
-      "sha256": "d9e71253a250029a3413898f3dd200bf786e2f203bde0d924af4ec2301037f49",
-      "entries": 374,
-      "texts": 1993
+      "bytes": 745913,
+      "sha256": "cb55c447c1a22dde8afca6b2f398bce3b4bf1c01a7b52be699529b14a94d306c",
+      "entries": 375,
+      "texts": 2001
     },
     {
       "file": "catalog/v1/move.json",
-      "bytes": 2512153,
-      "sha256": "a9bd587d23c48a364ce8069bdabd7a484c1eae2c7de75f13597f34d594704297",
+      "bytes": 2513081,
+      "sha256": "aa277c1ca178cee1860cf4a71157ee656c9081d9a73fe706b0580dfd466fa47c",
       "entries": 938,
-      "texts": 5949
+      "texts": 5950
     },
     {
       "file": "catalog/v1/item.json",
-      "bytes": 1570733,
-      "sha256": "823dc202d4cdd4dd279f0454e1d33b1b8dc1a32901cb52370726349378bd50f0",
+      "bytes": 2199126,
+      "sha256": "ecbc91acb07a15fed22a2c3e33989fc5e8de2bf1852889d009be66f93e163e8d",
       "entries": 2222,
-      "texts": 4735
+      "texts": 5608
     },
     {
       "file": "catalog/v1/species-0.json",
-      "bytes": 627568,
-      "sha256": "a0fce273a84dacc9294ac12f729fb209f22efe96cab8c724b763302fb55f3dd8",
+      "bytes": 674553,
+      "sha256": "2702c218cc4a47c304db89a1969d0435ab5dca5a5dba65d0fadf8962cda2bfa1",
       "entries": 100,
-      "texts": 1813
+      "texts": 1940
     },
     {
       "file": "catalog/v1/species-1.json",
-      "bytes": 564673,
-      "sha256": "83fffc158aab4062d676ccdd61c31f4f9044ec3e3c1bf9da95e6e9d3aaaf8e9e",
+      "bytes": 614210,
+      "sha256": "6853f07ab8bfc13e44b1cd12b0ba6fbcf3043d1190ff13d1ceb42e29f16fbf0a",
       "entries": 100,
-      "texts": 1607
+      "texts": 1741
     },
     {
       "file": "catalog/v1/species-2.json",
-      "bytes": 446576,
-      "sha256": "15d1f08c61a2063cdfa1694d8c7957a68c3309450d1cfbe94149fee7a518b2d0",
+      "bytes": 493511,
+      "sha256": "31c8b0d10c0016cff378f7b7cffd4511bcf5359be7d4f5402c7e0dae7d45c42b",
       "entries": 100,
-      "texts": 1185
+      "texts": 1307
     },
     {
       "file": "catalog/v1/species-3.json",
-      "bytes": 421406,
-      "sha256": "c8ad305824afd6f789a358cadbfc6c6012b8f109c1bbbd89a9fce6f2820c744d",
+      "bytes": 457412,
+      "sha256": "11bedd3cf37b24c16ceffd811abc59a6a9a76e665cf1e2451021555ae19f66da",
       "entries": 100,
-      "texts": 1097
+      "texts": 1184
     },
     {
       "file": "catalog/v1/species-4.json",
-      "bytes": 279478,
-      "sha256": "62f451d2450a5120e304e24f08616c9fd88d507c009a45007bd2ba441f37795e",
+      "bytes": 327150,
+      "sha256": "012bf4ef31a1a9d0dce160d8864aa8a232318750e05637d7d21be5fa20ead1a1",
       "entries": 100,
-      "texts": 800
+      "texts": 933
     },
     {
       "file": "catalog/v1/species-5.json",
-      "bytes": 208812,
-      "sha256": "d94eb6347f39382de8d3f6580466e079588dfa09c7ffa2cd6fa8538811f8df1d",
+      "bytes": 229829,
+      "sha256": "e4a64d7bbb0e6145a0abd0a010637027f20f4d8b921b9bc1eca856e221fc2a78",
       "entries": 100,
-      "texts": 604
+      "texts": 663
     },
     {
       "file": "catalog/v1/species-6.json",
-      "bytes": 174971,
-      "sha256": "e1a4366ce5f88251cb990dcf07990ba56c060eea9cdb3ed081200078f47063c9",
+      "bytes": 215560,
+      "sha256": "d2a42bab2f79b7ee51a2642beb221b98ead41520bb029fddf6c35f0e759720c4",
       "entries": 100,
-      "texts": 505
+      "texts": 624
     },
     {
       "file": "catalog/v1/species-7.json",
-      "bytes": 194407,
-      "sha256": "104d8d7d9715e3a721a2b2bde193674dba868fffac138a8451c8afc77fe4e74b",
+      "bytes": 235594,
+      "sha256": "75cf1062012aa9aea598dfbfa6d5dd07df0086b0de4e85bb8bdff2c1ad3320b2",
       "entries": 100,
-      "texts": 582
+      "texts": 705
     },
     {
       "file": "catalog/v1/species-8.json",
-      "bytes": 84246,
-      "sha256": "f86cbc9c2989cb36d40a3435998b8a4818dd7328842ccc10bf9e994b61bb4024",
+      "bytes": 119381,
+      "sha256": "fcb26b7cf6a32ff9c8a64a44bea3e895d9bd0de4bf543d9826d4c459ed0095aa",
       "entries": 100,
-      "texts": 239
+      "texts": 346
     },
     {
       "file": "catalog/v1/species-9.json",
-      "bytes": 74551,
-      "sha256": "2c4fa954a60dd5c7761e2376adffe950c3f7666eccf689d71eb1162f1a390ed5",
+      "bytes": 74618,
+      "sha256": "8cf3f0da691a593f7115296827e0c9ce890a626beca0d3d585e2bce2dcfc0576",
       "entries": 100,
-      "texts": 202
+      "texts": 203
     },
     {
       "file": "catalog/v1/species-10.json",
-      "bytes": 18570,
-      "sha256": "ba68efa6faae95702874584b120d0aa97ae24b7bf93e23d3af362d55148fdeea",
+      "bytes": 18595,
+      "sha256": "10c6d71672915cc1c47c4b17ddf193cbc310d53587fa16e228dd3d91c00deffc",
       "entries": 25,
       "texts": 50
     }

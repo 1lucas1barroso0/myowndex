@@ -15,7 +15,7 @@ import {
 } from "./math.js";
 import { CONDITION_HELP, RPG_STATUS_LABELS } from "./conditionHelp.js";
 import { rollPercentTest } from "./rpgRules.js";
-import { randomInt } from "./random.js";
+import { randomInt, randomChoice } from "./random.js";
 import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleConditions.js";
 import {
     copyObservedMove,
@@ -250,7 +250,8 @@ export const getMovePpState = (token, move, moveName = move?.name) => {
         : move?.pp == null
             ? null
             : clamp(asNumber(move.pp), 0, 99);
-    const remaining = index < 0 ? null : (pp[index] ?? maximum);
+    const stored = index < 0 ? null : (pp[index] ?? maximum);
+    const remaining = move?.reference_ruleset === "champions" && stored != null && maximum != null ? Math.min(stored, maximum) : stored;
     return { index, pp, maximum, remaining };
 };
 
@@ -1052,7 +1053,8 @@ export const applyMoveConsequences = ({
     let blockedStatus = "";
     let statusTargetId = "";
     let statusRoll = null;
-    const status = statusForMove(move);
+    const status = moveName === "dire-claw" && move?.reference_ruleset === "champions"
+        ? randomChoice(["poison", "paralysis", "sleep"], random) : statusForMove(move);
     const statusTarget = target || attacker;
     if (moveConnected && status && statusTarget && (!substituteBlockedTarget || statusTarget.id === attacker.id) && (!targetSecondariesBlocked || statusTarget.id === attacker.id)) {
         blockedStatus = statusTarget.status

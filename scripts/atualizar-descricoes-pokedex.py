@@ -16,7 +16,7 @@ from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[1] / 'src/data'
 GO_SHA = 'db10df75d6f6f92018d9786af0aecc238fecc4ef'
-API_SHA = 'cd5f6c6232f23430aa6089896d96230f5f7ecef4'
+API_SHA = '5787c890a4d0650e4c624bf1d17e5e7286b4500c'
 SOURCES = {
     'go-apk-en': ('PokeMiners/pogo_assets', GO_SHA, 'Texts/Latest APK/English.txt'),
     'go-apk-pt': ('PokeMiners/pogo_assets', GO_SHA, 'Texts/Latest APK/BrazilianPortuguese.txt'),

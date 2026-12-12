@@ -70,7 +70,7 @@ test('Last Resort fails as the sole move, and succeeds only after the other move
 
 test('explicit Champions has current PP even before the fetched prose catalogue is loaded', () => {
     const move = { name: 'protect', pp: 10, accuracy: null };
-    assert.equal(getMoveReferenceForMode(move, 'champions', 'game').pp, 5);
+    assert.equal(getMoveReferenceForMode(move, 'champions', 'game').pp, 8);
     assert.equal(getMoveReferenceForMode(move, 'scarlet-violet', 'game').pp, 10);
     assert.equal(move.pp, 10);
 });

@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'public/catalog/v1'
-PIN = 'cd5f6c6232f23430aa6089896d96230f5f7ecef4'
-SHOWDOWN_PIN = 'f1040ecb5f5dba252e0e351e392dc409a5089ace'
+PIN = '5787c890a4d0650e4c624bf1d17e5e7286b4500c'
+SHOWDOWN_PIN = '24c80eefdadc02bbcac1d3a3e69c9f89dad244f7'
 CSV_ROOT = f'https://raw.githubusercontent.com/PokeAPI/pokeapi/{PIN}/data/v2/csv/'
 FILES = ['versions', 'version_groups', 'pokemon_species_names', 'pokemon_species_flavor_text',
          'ability_names', 'ability_prose', 'abilities', 'ability_flavor_text',

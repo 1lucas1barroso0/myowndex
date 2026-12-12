@@ -400,6 +400,7 @@ const CONTACT_EXCEPTIONS = new Set(["dual-wingbeat", "triple-dive", "arm-thrust"
 
 export const moveHasTrait = (move, trait) => {
     const name = traitSlug(move?.name);
+    if (Array.isArray(move?.reference_flags) && ['punch', 'bite', 'sound', 'contact', 'slicing', 'bullet', 'powder'].includes(trait)) return move.reference_flags.includes(trait);
     if (trait === "punch") return PUNCH_MOVES.has(name);
     if (trait === "bite") return BITE_MOVES.has(name);
     if (trait === "sound") return SOUND_MOVES.has(name);
@@ -430,7 +431,7 @@ export const getTraitMoveBlock = ({ attacker, defender, move } = {}) => {
     if (item === "air-balloon" && moveType === "ground" && damageClass !== "status") {
         return { kind: "item", sourceId: item, reason: "Air Balloon manteve o alvo fora do alcance do golpe de Ground", absorbed: true };
     }
-    if (ability === "bulletproof" && BALL_BOMB_MOVES.has(moveName)) {
+    if (ability === "bulletproof" && (Array.isArray(move?.reference_flags) ? moveHasTrait(move, "bullet") : BALL_BOMB_MOVES.has(moveName))) {
         return { kind: "ability", sourceId: ability, reason: "Bulletproof bloqueou o movimento de esfera ou bomba", absorbed: true };
     }
     if (ability === "soundproof" && moveHasTrait(move, "sound")) {
@@ -485,6 +486,7 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
     if (ability === "guts" && attacker?.status && damageClass === "physical") addModifier(entries, "ability", ability, 1.5, "Condição ativou Guts");
     if (attacker?.status === "burn" && damageClass === "physical" && ability !== "guts" && traitSlug(move?.name) !== "facade") addModifier(entries, "condition", "burn", 0.5, "Queimadura reduziu o dano físico");
     if (ability === "technician" && power > 0 && power <= 60) addModifier(entries, "ability", ability, 1.5, "Poder base até 60");
+    if (ability === "sharpness" && moveHasTrait(move, "slicing")) addModifier(entries, "ability", ability, 1.5, "Movimento cortante");
     if (ability === "strong-jaw" && moveHasTrait(move, "bite")) addModifier(entries, "ability", ability, 1.5, "Movimento de mordida");
     if (ability === "iron-fist" && moveHasTrait(move, "punch")) addModifier(entries, "ability", ability, 1.2, "Movimento de soco");
     if (ability === "sheer-force" && moveHasTrait(move, "secondary")) addModifier(entries, "ability", ability, 1.3, "Efeitos secundários convertidos em força");

@@ -2058,11 +2058,12 @@ export const calculateMoveResolution = ({
     const effectiveDefensiveTypes = ignoresGhostTypeImmunity(attacker, moveType, defensiveTypes)
         ? defensiveTypes.filter(type => type !== "ghost")
         : defensiveTypes;
-    const effectiveness = defender && moveType
+    const standardEffectiveness = defender && moveType
         ? calculateDefenses(
             effectiveDefensiveTypes.map(type => ({ type: { name: type } }))
         )[moveType] ?? 1
         : 1;
+    const effectiveness = normalizeSlug(move?.name) === "freeze-dry" && effectiveDefensiveTypes.includes("water") ? standardEffectiveness * 4 : standardEffectiveness;
     const typeSensitiveStatusMoves = new Set(["thunder-wave"]);
     const typeBlocked = effectiveness === 0
         && (profile.requiresDamageContest || typeSensitiveStatusMoves.has(normalizeSlug(move?.name)));

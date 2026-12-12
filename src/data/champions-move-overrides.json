@@ -2,16 +2,22 @@
   "schemaVersion": 1,
   "source": {
     "repository": "smogon/pokemon-showdown",
-    "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace",
-    "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/f1040ecb5f5dba252e0e351e392dc409a5089ace/data/mods/champions/moves.ts",
-    "sha256": "bcd4263a7c72e8c1d9ec0e4ffb9f1b63e6d936994c79acfc0a33f2dcc3ab2f04",
-    "bytes": 19212
+    "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
+    "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/24c80eefdadc02bbcac1d3a3e69c9f89dad244f7/data/mods/champions/moves.ts",
+    "sha256": "714ecbf5dd6f029b286dd944c5f6366d40a6f2958d624c737aefba461d6d3cc8",
+    "bytes": 19486
   },
   "moves": {
     "growth": {
       "type": "Grass"
     },
+    "screech": {
+      "accuracy": 100
+    },
     "crabhammer": {
+      "accuracy": 95
+    },
+    "rock-slide": {
       "accuracy": 95
     },
     "slash": {
@@ -29,11 +35,20 @@
     "milk-drink": {
       "target": "adjacentAllyOrSelf"
     },
+    "steel-wing": {
+      "accuracy": 100
+    },
     "wish": {
       "pp": 5
     },
+    "metal-sound": {
+      "accuracy": 100
+    },
     "night-slash": {
       "pp": 20
+    },
+    "frost-breath": {
+      "accuracy": 100
     },
     "night-daze": {
       "basePower": 90

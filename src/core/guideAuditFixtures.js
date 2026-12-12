@@ -23,7 +23,7 @@ export function guidePokemon(name, level = 5) {
     const [id,stats,types,ability,moves] = species[name];
     return {id:`guide-${name}`,level,nature:'hardy',ability,moves,
         friendship:70,evs:Object.fromEntries(keys.map(k=>[k,0])),ivs:Object.fromEntries(keys.map(k=>[k,31])),
-        canDynamax:true,dynamaxLevel:10,rpg:{scaleVersion:3,xp:0,pp:name==='pikachu'?[30,30]:name==='eevee'?[35,15]:name==='umbreon'?[10]:[35]},
+        canDynamax:true,dynamaxLevel:10,rpg:{scaleVersion:3,xp:0,pp:name==='pikachu'?[20,20]:name==='eevee'?[20,20]:name==='umbreon'?[12]:[20]},
         species:{id,name,stats:stats.map((base_stat,i)=>({base_stat,stat:{name:keys[i]}})),types:types.map(name=>({type:{name}}))},
     };
 }

@@ -576,10 +576,10 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
                                             {learnsetGames.map(game => <option key={game.value} value={game.value}>{game.label}</option>)}
                                         </RoomSelect>
                                     </div>}
-                                    <span className="record-move-version" aria-live="polite">{formatCount(legalMoves.length, "movimento")} · {VERSION_LABELS[moveVersion] || selectedMoveGame?.label || "Sem registro"}</span>
+                                    <span className="record-move-version" aria-live="polite">{formatCount(legalMoves.length, "movimento")} · {VERSION_LABELS[moveVersion] || selectedMoveGame?.label || "Sem registro"}{learnsetVersion === "auto" && " · Dados de batalha atuais"}</span>
                                 </div>
                                 <div className="record-moves-list">
-                                    {legalMoves.map(move => <MoveAccordion key={`${moveVersion}-${move.move?.name}`} moveData={move} versionGroup={selectedMoveGame} isTTRPG={isTTRPG} />)}
+                                    {legalMoves.map(move => <MoveAccordion key={`${moveVersion}-${move.move?.name}`} moveData={move} versionGroup={learnsetVersion === 'auto' ? undefined : selectedMoveGame} isTTRPG={isTTRPG} />)}
                                     {!legalMoves.length && <p className="record-section-note">A Pokédex ainda não tem movimentos registrados para esta forma.</p>}
                                 </div>
                             </div>

@@ -1,3 +1,4 @@
+import currentBattle from '../data/current-battle-reference.json' with { type: 'json' };
 import { getChampionsPatchMove, getChampionsPatchText } from './championsPatch.js';
 import { cleanDescription } from './descriptions.js';
 
@@ -8,6 +9,7 @@ export const CATALOG_CACHE_BYTES = 8 * 1024 * 1024;
 const cache = new Map();
 const requests = new Map();
 const numericIndexes = new WeakMap();
+const entryNames = new WeakMap();
 const kinds = new Set(['species', 'ability', 'move', 'item']);
 let retainedBytes = 0;
 
@@ -97,8 +99,8 @@ const byId = (data, id) => {
     let index = numericIndexes.get(data);
     if (!index) {
         index = new Map();
-        for (const entry of Object.values(data.entries)) {
-            if (Number.isInteger(entry?.id) && !index.has(entry.id)) index.set(entry.id, entry);
+        for (const [name, entry] of Object.entries(data.entries)) {
+            if (Number.isInteger(entry?.id) && !index.has(entry.id)) { index.set(entry.id, entry); entryNames.set(entry, name); }
         }
         // Each immutable catalogue owns its index; evicting it releases both.
         numericIndexes.set(data, index);
@@ -131,8 +133,10 @@ export const getCatalogMoveMetadata = (id, versionGroup = 'scarlet-violet') => {
     // Official Gen1/2 battles have one opponent, even when a later simulator
     // inherits the modern spread-target identifier for the same move.
     if (generation <= 2 && ['allAdjacent', 'allAdjacentFoes'].includes(result.target)) result.target = 'normal';
-    const patch = versionGroup === 'champions' ? getChampionsPatchMove(typeof id === 'string' && !/^\d+$/.test(id) ? id : entry.name) : null;
-    return { ...result, ...(patch || {}), generation };
+    const name = typeof id === 'string' && !/^\d+$/.test(id) ? id : entryNames.get(entry);
+    const patch = versionGroup === 'champions' ? getChampionsPatchMove(name) : null;
+    const current = versionGroup === 'champions' ? currentBattle.moves[name] : null;
+    return { ...result, ...current, ...(patch || {}), generation };
 };
 
 export const getCatalogText = (kind, id, detail = {}, { versionGroup, short = false, flavorOnly = false } = {}) => {

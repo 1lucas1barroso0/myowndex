@@ -49,7 +49,7 @@ test("Extreme Evoboost raises five stats without damaging a foe and spends one b
     assert.equal(result.result.usedMove.name, "Extreme Evoboost");
     assert.equal(result.nextSnapshot.tokens[1].currentHp, 30);
     for (const stat of ["attack", "defense", "special-attack", "special-defense", "speed"]) assert.equal(result.nextSnapshot.tokens[0].stages[stat], 2);
-    assert.equal(result.nextSnapshot.tokens[0].pp[0], 9);
+    assert.equal(result.nextSnapshot.tokens[0].pp[0], 7);
 });
 
 test("Guardian of Alola uses three quarters of current HP, not a generic power", () => {

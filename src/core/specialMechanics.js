@@ -14,8 +14,19 @@ const unique = values => [...new Set(values.filter(Boolean))];
  * Max variants have already replaced the original sequence at this boundary. */
 export const getGuidedSequenceReason = ({ move, attacker, defender } = {}) => {
     const name=slug(move?.name);
+    if (move?.reference_ruleset === "champions") {
+        const guided = {
+            "salt-cure": "Além do golpe, Salt Cure tira 1/16 do HP máximo por rodada (1/8 se Water ou Steel), até o alvo sair. Registre com o Narrador.",
+            "rage-fist": "Rage Fist ganha 50 de poder por golpe recebido (até 350). A contagem zera ao sair. Confira o poder com o Narrador.",
+            "no-retreat": "No Retreat dá um estágio aos cinco atributos e impede a troca; só funciona uma vez por entrada. Resolva com o Narrador.",
+        }[name];
+        if (guided) return guided;
+    }
     if (["triple-kick","triple-axel","population-bomb","beat-up","dragon-darts","surging-strikes"].includes(name))
         return "Esta sequência tem precisão, poder, equipe ou alvos próprios. Resolva os impactos com o Narrador e registre PP, dano, proteção e ação uma vez.";
+    if (isAbilityActive(attacker) && traitSlug(attacker.ability) === "unseen-fist" && moveHasTrait(move, "contact")
+        && asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection"))
+        return "Unseen Fist atravessa a proteção com golpes de contato. Na referência atual, causa um quarto do dano. Resolva com o Narrador.";
     if (Number(move?.meta?.max_hits || move?.meta?.min_hits || 1)<=1) return "";
     const ability=isAbilityActive(defender)?traitSlug(defender?.ability):"";
     const item=isHeldItemActive(defender)?traitSlug(defender?.item):"";

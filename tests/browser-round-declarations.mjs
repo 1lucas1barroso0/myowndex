@@ -14,7 +14,7 @@ const token = (id, name, speed, extra = {}) => ({ id, name, speciesId: id === "s
     level: 20, maxHp: 200, currentHp: 200, types: ["normal"], originalTypes: ["normal"],
     stats: { hp: 200, attack: 5, defense: 5, "special-attack": 5, "special-defense": 5, speed },
     originalStats: { hp: 4000, attack: 100, defense: 100, "special-attack": 100, "special-defense": 100, speed },
-    moves: ["tackle", "quick-attack", "growl", "protect"], pp: [35, 30, 0, 10], ...extra });
+    moves: ["tackle", "quick-attack", "growl", "protect"], pp: [20, 20, 0, 8], ...extra });
 const seed = normalizeRoomSnapshot({ ...createRoomSnapshot("Escolhas da rodada"), phase: "batalha", tokens: [
     token("fast", "Pikachu", 1000), token("slow", "Bulbasaur", 1),
     token("hidden", "Mew", 10, { hidden: true }), token("fainted", "Charmander", 10, { currentHp: 0 }),
@@ -193,8 +193,8 @@ try {
         await waitState("slow", "lastActionRound", 1);
         await combat.getByRole("status").filter({ hasText: "já agiu" }).waitFor();
         assert.equal(await actionButton("Quick Attack").isDisabled(), true);
-        assert.equal((await state()).tokens.find(token => token.id === "slow").pp[1], 29);
-        assert.equal((await state()).tokens.find(token => token.id === "fast").pp[0], 35);
+        assert.equal((await state()).tokens.find(token => token.id === "slow").pp[1], 19);
+        assert.equal((await state()).tokens.find(token => token.id === "fast").pp[0], 20);
         await pane("Campo");
         // Persisted state may precede the mobile pane's React render. Wait for
         // the actual visible row, rather than reading a still-hidden list.
@@ -209,7 +209,7 @@ try {
         await actionButton("Tackle").waitFor();
         await actionButton("Tackle").click();
         await waitState("fast", "lastActionRound", 1);
-        assert.equal((await state()).tokens.find(token => token.id === "fast").pp[0], 34);
+        assert.equal((await state()).tokens.find(token => token.id === "fast").pp[0], 19);
         await pane("Campo");
         await order.getByRole("button", { name: "Encerrar rodada", exact: true }).click();
         await waitState("", "round", 2);

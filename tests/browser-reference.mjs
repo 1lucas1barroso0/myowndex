@@ -98,6 +98,8 @@ try {
     assert.ok(values.includes('red-blue') && values.includes('sword-shield'), 'available actual official games');
     assert.ok(values.length > 10, 'historical learnsets are available');
     assert.equal(await games.inputValue(), 'auto');
+    const collapsedTackle = page.locator('.record-move-card').filter({ has: page.locator('.record-move-name', { hasText: /^Tackle$/ }) });
+    assert.notEqual(await collapsedTackle.evaluate(el => el.style.getPropertyValue('--move-type')), 'var(--ui-line)', 'collapsed cards already identify the move type');
     await games.selectOption('red-blue');
     const tackle = page.locator('.record-move-card').filter({ has: page.locator('.record-move-name', { hasText: /^Tackle$/ }) });
     await tackle.locator('.record-move-toggle').click();

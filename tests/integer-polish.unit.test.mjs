@@ -228,10 +228,12 @@ test("newer PC edits survive a stale adventure and refresh safely without resett
 });
 
 
-test("game readings keep exact integer ratios and physical units without decimals",async()=>{
+test("game readings keep exact integer ratios and natural physical units",async()=>{
     const {formatPokemonHeight,formatPokemonWeight}=await import("../src/core/measurements.js");
     assert.equal(formatPokemonHeight(7),"70 cm");assert.equal(formatPokemonHeight(20),"2 m");
-    assert.equal(formatPokemonWeight(69),"6900 g");assert.equal(formatPokemonWeight(1000),"100 kg");
+    assert.equal(formatPokemonHeight(15),"1,5 m");
+    assert.equal(formatPokemonWeight(6),"600 g");assert.equal(formatPokemonWeight(69),"6,9 kg");
+    assert.equal(formatPokemonWeight(175),"17,5 kg");assert.equal(formatPokemonWeight(1000),"100 kg");
     assert.equal(formatIntegerGameText("6,25% do HP e 1,5× de dano"),"1/16 do HP e 3/2× de dano");
     assert.equal(formatGameFactor(1/4),"1/4");
     assert.equal(formatIntegerGameText("1,000%",{decimalComma:false}),"1,000%");

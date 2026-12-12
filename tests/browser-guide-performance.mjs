@@ -127,6 +127,7 @@ try {
         await page.setViewportSize({width,height:844});
         await paper.scrollIntoViewIfNeeded();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Paper math must fit every screen');
+        assert.ok(await paper.evaluate(el => el.getBoundingClientRect().width >= Math.min(innerWidth * .7, 450)), 'Paper calculations should not be squeezed into a narrow column');
     }
     assert.match(await paper.innerText(),/26 de 36/);
     checks.push('level cap and exact paper probabilities at four widths');

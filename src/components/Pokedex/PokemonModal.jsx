@@ -4,7 +4,7 @@ import { formatPokemonHeight, formatPokemonWeight } from "../../core/measurement
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { describeSpecies } from '../../core/descriptions.js';
 import { formatReferenceText, getPokedexRecord } from '../../core/pokedexRecord.js';
-import { getSpeciesRecordHistory, loadCatalogText } from '../../core/catalogText.js';
+import { getCatalogMoveMetadata, getSpeciesRecordHistory, loadCatalogText } from '../../core/catalogText.js';
 import { getLearnsetGames, resolveLearnsetGame } from '../../core/referenceGames.js';
 import pokedexEntries from '../../data/pokedex-entries.json';
 import { fetchCached, extractId, calculateDefenses, TYPE_COLORS, TYPE_TEXT_COLORS, convertToTTRPG, STAT_MAP, filterMovesByLatestVersion, VERSION_LABELS, formatName, formatType } from '../../core/mechanics.js';
@@ -58,6 +58,7 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
     const [recordLanguage, setRecordLanguage] = useState('pt-BR');
     const [recordVersion, setRecordVersion] = useState('auto');
     const [learnsetVersion, setLearnsetVersion] = useState('auto');
+    const [movePreviewTypes, setMovePreviewTypes] = useState({});
     const [recordHistory, setRecordHistory] = useState([]);
     const [loadError, setLoadError] = useState("");
     const [retryAttempt, setRetryAttempt] = useState(0);
@@ -248,6 +249,18 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
     const learnsetGames = useMemo(() => getLearnsetGames(formData?.moves || []), [formData?.moves]);
     const moveVersion = resolveLearnsetGame(formData?.moves || [], learnsetVersion);
     const legalMoves = useMemo(() => filterMovesByLatestVersion(formData?.moves || [], learnsetVersion), [formData?.moves, learnsetVersion]);
+    useEffect(() => {
+        if (tab !== 'moves' || learnsetVersion === 'auto') return;
+        let active = true;
+        loadCatalogText('move').then(() => {
+            if (!active) return;
+            // A single shared catalogue resolves type changes for the whole list.
+            const types = Object.fromEntries(legalMoves.map(({ move }) =>
+                [move.name, getCatalogMoveMetadata(move.name, moveVersion)?.type?.toLowerCase()]));
+            setMovePreviewTypes({ version: moveVersion, types });
+        }).catch(() => {});
+        return () => { active = false; };
+    }, [tab, learnsetVersion, moveVersion, legalMoves]);
     const evolutionPaths = useMemo(() => resolveFormEvolutionPaths(evoChain, {
         name: activeForm?.name, formKey: formIdentity?.formKey, speciesId: baseInfo?.id,
     }), [evoChain, activeForm?.name, formIdentity?.formKey, baseInfo?.id]);
@@ -579,7 +592,7 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
                                     <span className="record-move-version" aria-live="polite">{formatCount(legalMoves.length, "movimento")} · {VERSION_LABELS[moveVersion] || selectedMoveGame?.label || "Sem registro"}{learnsetVersion === "auto" && " · Dados de batalha atuais"}</span>
                                 </div>
                                 <div className="record-moves-list">
-                                    {legalMoves.map(move => <MoveAccordion key={`${moveVersion}-${move.move?.name}`} moveData={move} versionGroup={learnsetVersion === 'auto' ? undefined : selectedMoveGame} isTTRPG={isTTRPG} />)}
+                                    {legalMoves.map(move => <MoveAccordion key={`${moveVersion}-${move.move?.name}`} moveData={move} versionGroup={learnsetVersion === 'auto' ? undefined : selectedMoveGame} isTTRPG={isTTRPG} previewType={learnsetVersion !== 'auto' && movePreviewTypes.version === moveVersion ? movePreviewTypes.types?.[move.move?.name] : undefined} />)}
                                     {!legalMoves.length && <p className="record-section-note">A Pokédex ainda não tem movimentos registrados para esta forma.</p>}
                                 </div>
                             </div>

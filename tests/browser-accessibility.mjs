@@ -227,8 +227,8 @@ try {
     const conversion = page.locator('.guide-calculator');
     await conversion.getByRole('spinbutton', { name: 'Valor original', exact: true }).fill('15');
     await conversion.getByRole('spinbutton', { name: 'Nível atual', exact: true }).fill('10');
-    assert.deepEqual(await conversion.locator('.guide-scale-results strong').allTextContents(), ['1', '2'], 'The same tie rounds attributes down and HP up');
-    assert.equal(await conversion.locator('.guide-field-value strong').innerText(), '5', 'XP requirements round down');
+    assert.deepEqual(await conversion.getByRole('region', { name: 'Conversão de valores' }).locator('.guide-scale-results strong').allTextContents(), ['1', '2'], 'The same tie rounds attributes down and HP up');
+    assert.equal(await conversion.getByRole('region', { name: 'Contas por nível' }).locator('.guide-scale-results strong').innerText(), '5', 'XP requirements round down');
     await openDetails(conversion.locator('.guide-rounding-help'));
     await openDetails(conversion.locator('.guide-effectiveness-help'));
     await checkpoint('Guia: conversão, arredondamento e limite de dano', [320, 1280]);

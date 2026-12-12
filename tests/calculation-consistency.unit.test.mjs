@@ -177,3 +177,62 @@ test('Knock Off power separates removable items from protected items and Sticky 
   assert.equal(calculateDynamicMovePower({move,defender:token({speciesName:'gastrodon',ability:'sticky-hold',item:'leftovers'})}).power,97);
   assert.equal(calculateDynamicMovePower({move:{...move,reference_generation:5},defender:token({item:'leftovers'})}),null);
 });
+
+test('adaptive attacks choose the real staged stat and apply modifiers of the chosen damage class',()=>{
+  const move={name:'tera-blast',power:80,accuracy:100,type:{name:'normal'},damage_class:{name:'special'}};
+  const a=token({teraActive:true,teraType:'normal',originalStats:{attack:104,'special-attack':101},stats:{attack:10,'special-attack':10},item:'choice-band'});
+  const d=token({id:'b',item:'assault-vest'});
+  const result=calculateMoveResolution({attacker:a,defender:d,move,random:entropy([.7,.7,.1,.1,.1,.5])});
+  assert.equal(result.attackKey,'attack');
+  assert.equal(result.statProfile.damageClass,'physical');
+  assert.equal(result.contestAttributes.attacker,104);
+  const regular=calculateMoveResolution({attacker:{...a,item:''},defender:d,move,random:entropy([.7,.7,.1,.1,.1,.5])});
+  assert.ok(result.rawDamagePerHit>regular.rawDamagePerHit);
+  assert.equal(result.rawDamagePerHit,24);
+  const special=calculateMoveResolution({attacker:{...a,originalStats:{attack:101,'special-attack':104}},defender:d,move,random:entropy([.7,.7,.1,.1,.1,.5])});
+  assert.equal(special.statProfile.damageClass,'special');
+  assert.equal(special.rawDamagePerHit,11);
+});
+
+test('stage-ignoring moves preserve the difference between earlier games and Champions',()=>{
+  const move={name:'sacred-sword',power:90,accuracy:100,type:{name:'fighting'},damage_class:{name:'physical'}};
+  const a=token();
+  const d=token({id:'b',stages:{defense:4,evasion:3},types:['water']});
+  const invoke=(attacker,defender,selected)=>calculateMoveResolution({attacker,defender,move:selected,random:entropy([.7,.7,.1,.1,.1,.5])});
+  const historical=invoke(a,d,move);
+  const champions=invoke(a,d,{...move,reference_ruleset:'champions'});
+  assert.equal(historical.contestAttributes.defender,100);
+  assert.equal(champions.contestAttributes.defender,100);
+  assert.equal(historical.adjustedAccuracy,100);
+  assert.equal(champions.adjustedAccuracy,50);
+  const ordinary={...move,name:'tackle',type:{name:'normal'},accuracy:90};
+  assert.equal(adjustMoveAccuracy({move:ordinary,attacker:token({ability:'unaware'}),defender:d}).adjustedAccuracy,90);
+  assert.equal(adjustMoveAccuracy({move:ordinary,attacker:token({stages:{accuracy:3}}),defender:token({ability:'unaware'})}).adjustedAccuracy,90);
+  const foul=invoke(a,token({id:'b',stages:{attack:2}}),{...ordinary,name:'foul-play'});
+  assert.equal(foul.contestAttributes.attacker,200);
+});
+
+test('HP payment fails before any benefit, and an existing Substitute cannot be replaced for free',async()=>{
+  const {applyMoveConsequences}=await import('../src/core/automation.js');
+  const user=token({maxHp:11,currentHp:5,moves:['belly-drum'],pp:[10]});
+  const move={name:'belly-drum',pp:10,accuracy:null,power:null,target:{name:'user'},damage_class:{name:'status'},stat_changes:[{stat:{name:'attack'},change:6}]};
+  const attempt=attacker=>calculateMoveResolution({attacker,defender:attacker,move,random:()=>.5});
+  const failed=attempt(user);
+  assert.equal(failed.moveConnected,false);
+  const apply=(attacker,selected,resolution)=>applyMoveConsequences({tokens:[attacker],attackerId:attacker.id,targetId:attacker.id,move:selected,resolution,random:()=>.5}).tokens[0];
+  const after=apply(user,move,failed);
+  assert.equal(after.currentHp,5);
+  assert.equal(after.stages.attack,0);
+  assert.equal(after.pp[0],9);
+  const payable={...user,currentHp:6};
+  const paid=apply(payable,move,attempt(payable));
+  assert.equal(paid.currentHp,1);
+  assert.equal(paid.stages.attack,6);
+  const sub={...user,moves:['substitute'],currentHp:11,volatileEffects:[{id:'substitute',amount:1}]};
+  const substitute={...move,name:'substitute',stat_changes:[]};
+  const blocked=calculateMoveResolution({attacker:sub,defender:sub,move:substitute,random:()=>.5});
+  assert.equal(blocked.moveConnected,false);
+  const retained=apply(sub,substitute,blocked);
+  assert.equal(retained.currentHp,11);
+  assert.equal(retained.volatileEffects.find(e=>e.id==='substitute').amount,1);
+});

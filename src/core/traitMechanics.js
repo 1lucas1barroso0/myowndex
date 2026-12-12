@@ -330,7 +330,7 @@ const ABILITY_PROFILES = Object.freeze({
     "thick-fat": profile("thick-fat", "Reduz pela metade dano de Fire e Ice.", "Golpe de Fire ou Ice", "automatic"),
     "tinted-lens": profile("tinted-lens", "Compensa a resistência do alvo a golpes pouco efetivos.", "Golpe resistido", "automatic"),
     torrent: profile("torrent", "Aumenta o dano de Water em 50% quando resta até ≈ 33,33% do HP máximo.", "HP crítico + golpe de Water", "automatic"),
-    unaware: profile("unaware", "Ignora modificadores ofensivos ou defensivos pertinentes ao confronto.", "Disputa de dano", "automatic"),
+    unaware: profile("unaware", "Ignora os estágios de atributos e de precisão ou evasão pertinentes ao confronto de dano.", "Disputa de dano", "automatic"),
     unburden: profile("unburden", "Dobra a Velocidade depois que o item do usuário é consumido ou perdido.", "Iniciativa sem o item original", "automatic"),
     "water-bubble": profile("water-bubble", "Fortalece Water, reduz Fire e impede queimadura.", "Golpe de Water/Fire ou queimadura", "automatic"),
     "air-lock": profile("air-lock", "Mantém o clima visível, mas neutraliza seus efeitos mecânicos.", "Enquanto o usuário está consciente em cena", "automatic"),

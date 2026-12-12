@@ -1,10 +1,11 @@
 import { hasProtectedHeldItem } from "./heldItemRules.js";
-import { getBattleSpeed } from "./battleStats.js";
+import { getBattleSpeed, getBattleContestAttribute } from "./battleStats.js";
 import { isCommanderGuest } from "./commander.js";
 import { formatPokemonWeight } from "./measurements.js";
 import { formatEnglishName } from "./names.js";
 import { isAbilityActive, isHeldItemActive, moveHasTrait, traitSlug } from "./traitMechanics.js";
 import { finiteNumber as asNumber, integerInRange, MAX_BATTLE_HP } from "./math.js";
+import { getMoveHpCost } from "./integerRules.js";
 import { rollD100 } from "./random.js";
 
 const asArray = value => Array.isArray(value) ? value : [];
@@ -633,19 +634,20 @@ export const getMoveStatProfile = ({ move, attacker, defender } = {}) => {
         defenseKey = "defense";
         explanation = "O ataque é especial, mas disputa contra Defesa";
     } else if (["photon-geyser", "light-that-burns-the-sky"].includes(name) || (name === "tera-blast" && attacker?.teraActive)) {
-        const physical = asNumber(attacker?.stats?.attack) > asNumber(attacker?.stats?.["special-attack"]);
+        const physical = getBattleContestAttribute(attacker, "attack") > getBattleContestAttribute(attacker, "special-attack");
         attackKey = physical ? "attack" : "special-attack";
         defenseKey = physical ? "defense" : "special-defense";
         explanation = `Usa o maior atributo ofensivo: ${physical ? "Ataque" : "Ataque Especial"}`;
     } else if (name === "shell-side-arm" && defender) {
-        const physicalRatio = asNumber(attacker?.stats?.attack) / Math.max(1, asNumber(defender?.stats?.defense, 1));
-        const specialRatio = asNumber(attacker?.stats?.["special-attack"]) / Math.max(1, asNumber(defender?.stats?.["special-defense"], 1));
-        const physical = physicalRatio > specialRatio;
+        // Compare the two ratios by cross multiplication, using the same
+        // attributes that actually participate in the contest.
+        const physical = getBattleContestAttribute(attacker, "attack") * getBattleContestAttribute(defender, "special-defense")
+            > getBattleContestAttribute(attacker, "special-attack") * getBattleContestAttribute(defender, "defense");
         attackKey = physical ? "attack" : "special-attack";
         defenseKey = physical ? "defense" : "special-defense";
         explanation = `Shell Side Arm escolheu a rota ${physical ? "física" : "especial"}`;
     }
-    return { attackKey, defenseKey, attackSource, explanation };
+    return { attackKey, defenseKey, attackSource, explanation, damageClass: category === "status" ? "status" : attackKey === "special-attack" ? "special" : "physical" };
 };
 
 const ABILITY_TYPE_BLOCKS = Object.freeze({
@@ -688,8 +690,17 @@ export const getAbilityMoveBlock = ({ move, attacker, defender, effectiveness = 
     return null;
 };
 
+export const getMoveHpCostBlockReason = (name, attacker) => {
+    const cost = getMoveHpCost(name, attacker);
+    if (name === "substitute" && asArray(attacker?.volatileEffects).some(effect => slug(effect?.id || effect) === "substitute")) return "o usuário já possui um Substitute";
+    if (cost && name !== "curse" && asNumber(attacker?.currentHp) <= cost) return "o usuário não tem HP suficiente para pagar o custo";
+    return "";
+};
+
 export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = {}) => {
     const name = slug(move?.name);
+    const costBlock = getMoveHpCostBlockReason(name, attacker);
+    if (costBlock) return costBlock;
     if (isCommanderGuest(attacker)) return "Tatsugiri não pode agir enquanto estiver na boca de Dondozo";
     if (defender?.id!==attacker?.id && isCommanderGuest(defender)) return "Tatsugiri está protegido por Commander";
     if (name==="conversion-2" && !getLastBattleMove(defender))return "O alvo ainda não usou um movimento";

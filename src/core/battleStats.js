@@ -12,10 +12,15 @@ export const stageMultiplier = stage => {
 const getStagedBattleAttribute = (token, key, ignoreStages = false) => {
     const original = finiteNumberOrNull(token?.originalStats?.[key]);
     const stage = integerInRange(token?.stages?.[key], -6, 6, 0);
+    const adjustedStage = ignoreStages ? 0 : stage;
+    const numerator = adjustedStage >= 0 ? 2 + adjustedStage : 2;
+    const denominator = adjustedStage >= 0 ? 2 : 2 - adjustedStage;
+    const stored = integerInRange(token?.stats?.[key], 0, 99999, 0) * RPG_SCALE_DIVISOR;
     const effective = original != null
-        ? Math.floor(original * stageMultiplier(ignoreStages ? 0 : stage))
-        : Math.floor(integerInRange(token?.stats?.[key], 0, 99999, 0) * RPG_SCALE_DIVISOR
-            / (ignoreStages ? stageMultiplier(stage) : 1));
+        ? Math.floor(original * numerator / denominator)
+        : ignoreStages
+            ? Math.floor(stored * (stage >= 0 ? 2 : 2 - stage) / (stage >= 0 ? 2 + stage : 2))
+            : stored;
     return Math.max(1, effective);
 };
 

@@ -1992,7 +1992,10 @@ export const calculateMoveResolution = ({
     const attackKey = statProfile.attackKey;
     const defenseKey = statProfile.defenseKey;
     const attackerStagesIgnored = profile.requiresDamageContest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
-    const defenderStagesIgnored = profile.requiresDamageContest && isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware";
+    const defenderStagesIgnored = profile.requiresDamageContest && (
+        (isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware")
+        || ["sacred-sword", "chip-away", "darkest-lariat"].includes(normalizeSlug(move?.name))
+    );
     const offensiveToken = statProfile.attackSource === "defender" ? defender : attacker;
     const attackAttribute = profile.requiresDamageContest
         ? getBattleContestAttribute(offensiveToken, attackKey, attackerStagesIgnored)
@@ -2058,7 +2061,7 @@ export const calculateMoveResolution = ({
     const traitModifiers = getDamageTraitModifiers({
         attacker,
         defender,
-        move,
+        move: { ...move, damage_class: { name: statProfile.damageClass } },
         effectiveness,
         stab: baseStab,
         weather: effectiveWeather,

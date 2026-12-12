@@ -117,7 +117,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "6.3": [
     "Antes de curar, confira se o Pokémon está consciente, o limite de HP e a descrição da cura. Para drenagem, use o dano que o alvo realmente sofreu.",
-    "Para recuo, aplique o custo previsto ao usuário; para Substitute, confirme que ele pode pagar pelo menos 1 HP. Cura não repõe automaticamente PP ou itens."
+    "Para recuo, aplique o custo previsto ao usuário; para Substitute, divida o HP máximo por 4, descarte a sobra e cobre no mínimo 1 HP. Só funciona se ainda sobrar HP e não houver outro Substitute ativo. Cura não repõe automaticamente PP ou itens."
   ],
   "6.4": [
     "Anote cada efeito, seu alvo, sua duração e o que o encerra. Uma troca comum remove estágios e efeitos temporários de quem sai, mas não cura condições persistentes.",

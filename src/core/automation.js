@@ -3,7 +3,7 @@ import { stageMultiplier } from "./battleStats.js";
 export { stageMultiplier } from "./battleStats.js";
 import identityReference from "../data/battle-identity-reference.json" with { type: "json" };
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
-import { rollIntegerHpEffect, rollIntegerRatio, getBaseMaxHp } from "./integerRules.js";
+import { rollIntegerHpEffect, rollIntegerRatio, getBaseMaxHp, getMoveHpCost } from "./integerRules.js";
 import { convertToTTRPG, formatName, RPG_SCALE_DIVISOR, TYPES, calculateDefenses } from "./mechanics.js";
 import {
     applyDirectionalIntegerModifier,
@@ -23,6 +23,7 @@ import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleCon
 import {
     copyObservedMove,
     getMoveSpecialProfile,
+    getMoveHpCostBlockReason,
     getLastBattleMove,
     normalizeSpecialState,
     recordBattleMove,
@@ -380,8 +381,12 @@ export const adjustMoveAccuracy = ({ move, attacker, defender, weather = "limpo"
     }
     const attackerStages = normalizeStageMap(attacker?.stages);
     const defenderStages = normalizeStageMap(defender?.stages);
-    const accuracyStage = attackerStages.accuracy;
-    const evasionStage = defenderStages.evasion;
+    const attackerUnaware = profile.requiresDamageContest && isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware";
+    const defenderUnaware = profile.requiresDamageContest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
+    const accuracyStage = defenderUnaware ? 0 : attackerStages.accuracy;
+    const ignoresEvasion = ["sacred-sword", "chip-away", "darkest-lariat"].includes(normalizeSlug(move?.name))
+        && move?.reference_ruleset !== "champions";
+    const evasionStage = attackerUnaware || ignoresEvasion ? 0 : defenderStages.evasion;
     const combinedStage = clamp(accuracyStage - evasionStage, -6, 6);
     const traitModifiers = getAccuracyTraitModifiers({ attacker, defender, move, weather });
     const multiplier = accuracyStageMultiplier(combinedStage) * traitModifiers.multiplier;
@@ -449,13 +454,6 @@ const SELF_SACRIFICE_MOVES = new Set([
     "explosion", "final-gambit", "healing-wish", "lunar-dance", "memento",
     "misty-explosion", "self-destruct",
 ]);
-
-const SELF_HP_COST_MOVES = Object.freeze({
-    "belly-drum": 1 / 2,
-    "clangorous-soul": 1 / 3,
-    "fillet-away": 1 / 2,
-    "shed-tail": 1 / 2,
-});
 
 const MISS_CRASH_MOVES = new Set(["axe-kick", "high-jump-kick", "jump-kick", "supercell-slam"]);
 
@@ -899,7 +897,8 @@ export const applyMoveConsequences = ({
 
     const moveName = normalizeSlug(move?.name);
     const untargetable = originalTarget && originalTarget.id !== originalAttacker.id && isCommanderGuest(originalTarget);
-    const moveConnected = !untargetable && Boolean(resolution.moveConnected ?? resolution.hit);
+    const costBlocked = Boolean(getMoveHpCostBlockReason(moveName, attacker));
+    const moveConnected = !untargetable && !costBlocked && Boolean(resolution.moveConnected ?? resolution.hit);
     const delayedDamage = ["future-sight", "doom-desire"].includes(moveName) && moveConnected;
     const damageHit = !untargetable && Boolean(resolution.damageHit ?? resolution.hit) && !delayedDamage;
     const targetSecondariesBlocked = Boolean(
@@ -1474,7 +1473,7 @@ export const applyMoveConsequences = ({
         const possible=moveName==="conversion"?[identityReference.moveTypes[attacker.moves?.[0]]]:TYPES.filter(type=>type!=="stellar" && attackType && calculateDefenses([{type:{name:type}}])[attackType]<1);
         const choices=possible.filter(type=>type&&!attacker.types?.includes(type));
         if(choices.length) {
-            const type=choices.length===1?choices[0]:choices[randomInt(0,choices.length-1,random)];
+            const type=choices.length===1?choices[0]:choices[randomInt(choices.length,random)];
             replaceEntity(attacker.id,{...attacker,types:[type]});
             specialNarratives.push(`${formatName(moveName)} alterou o tipo de ${attacker.name} para ${formatName(type)}.`);
             specialChange={kind:"type-change",targetId:attacker.id,types:[type]};
@@ -1520,10 +1519,9 @@ export const applyMoveConsequences = ({
         specialChange = { kind: "delayed-heal", targetId: attacker.id, turns: 2, sourceMaxHp };
     }
 
-    const selfHpCostFraction = SELF_HP_COST_MOVES[moveName]
-        || (moveName === "curse" && getDefensiveTypes(attacker).includes("ghost") ? 1 / 2 : 0);
-    if (moveConnected && selfHpCostFraction > 0) {
-        const amount = Math.max(1, Math.floor(getBaseMaxHp(attacker) * selfHpCostFraction));
+    const selfHpCost = getMoveHpCost(moveName, attacker);
+    if (moveConnected && selfHpCost > 0 && moveName !== "substitute") {
+        const amount = selfHpCost;
         const canPay = moveName === "curse" || asNumber(attacker.currentHp) > amount;
         if (canPay) {
             const applied = Math.min(asNumber(attacker.currentHp), amount);
@@ -1545,7 +1543,7 @@ export const applyMoveConsequences = ({
     }
 
     if (moveConnected && moveName === "substitute") {
-        const amount = Math.max(1, Math.floor(getBaseMaxHp(attacker) / 4));
+        const amount = getMoveHpCost(moveName, attacker);
         if (asNumber(attacker.currentHp) > amount) {
             const effects = normalizeVolatileEffects(attacker.volatileEffects).filter(effect => effect.id !== "substitute");
             effects.push({ id: "substitute", sourceMove: "substitute", sourceTokenId: attacker.id, sourceName: attacker.name, turns: null, amount });

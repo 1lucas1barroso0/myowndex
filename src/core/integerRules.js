@@ -56,6 +56,13 @@ export const resolveExperienceProgress = ({ level, xp, levelCap = 100 }) => {
     return { level: nextLevel, xp: remainingXp };
 };
 
+/** Costs are not random recovery or residual damage. One HP is the minimum. */
+export const getMoveHpCost = (moveName, token) => {
+    const denominator = ({ "belly-drum": 2, "clangorous-soul": 3, "fillet-away": 2, "shed-tail": 2, substitute: 4 })[moveName]
+        || (moveName === "curse" && (token?.teraActive && token.teraType && token.teraType !== "stellar" ? [token.teraType] : token?.types || []).includes("ghost") ? 2 : 0);
+    return denominator ? Math.max(1, Math.floor(getBaseMaxHp(token) / denominator)) : 0;
+};
+
 export const getBaseCurrentHp = token => Math.ceil(integerInRange(token?.currentHp, 0, MAX_BATTLE_HP, 0) * getBaseMaxHp(token) / integerInRange(token?.maxHp, 1, MAX_BATTLE_HP, 1));
 
 /** Show canonical factors as operations with integers, such as 3/2. */

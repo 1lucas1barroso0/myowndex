@@ -32,3 +32,11 @@ A escala e as regras de arredondamento, disputa, XP, proteção e captura são a
 ## Limite da auditoria
 
 Testes de intervalos, fórmulas, fronteiras e casos reais não são uma prova de todas as combinações possíveis de movimentos, habilidades, formas, condições e cenas. Efeitos cuja automação ainda exige uma decisão do Narrador continuam guiados: não devem aparecer como cálculos oficiais completos. Ao criar ou modificar uma regra, atualize a explicação do Guia e acrescente casos reproduzíveis à suíte de consistência.
+
+## Complemento — 2.4.1
+
+- Disputas: multiplicar os inteiros do estágio antes de dividir elimina dependência de frações binárias. Tera Blast e Photon Geyser usam os atributos originais ajustados; Shell Side Arm compara as proporções por multiplicação cruzada. Os modificadores de dano seguem a categoria escolhida.
+- Sacred Sword, Darkest Lariat e Chip Away ignoram os estágios de Defesa. Nas referências anteriores a Champions, ignoram também Evasão. Unaware afeta os estágios pertinentes de precisão/evasão em movimentos de dano, sem apagar os bônus independentes de Poder.
+- Custos de HP: a mesma fórmula verifica a possibilidade de pagar e aplica o valor. Não se concede aumento de atributos quando o custo é impagável. Substitute ativo impede outro; a tentativa mantém o gasto de PP, sem pagar HP nem substituir a proteção existente.
+- Conversion 2: a seleção de tipos válidos usa o intervalo correto da fonte aleatória.
+- Referências adicionais: [Unaware](https://bulbapedia.bulbagarden.net/wiki/Unaware_(Ability)), [Sacred Sword](https://bulbapedia.bulbagarden.net/wiki/Sacred_Sword_(move)), [Darkest Lariat](https://bulbapedia.bulbagarden.net/wiki/Darkest_Lariat_(move)), [Chip Away](https://bulbapedia.bulbagarden.net/wiki/Chip_Away_(move)).

@@ -63,3 +63,43 @@ test('the first reading of the Guide separates the four effects, with the same t
     assert.match(rule.body, /Assault Vest reduz o dano especial recebido, mas não aumenta a Defesa Especial na disputa/);
     assert.match(CONDITION_HELP.burn.what, /sem reduzir o Ataque usado na disputa/);
 });
+
+test('Body Press uses Defense in its contest and ceiling; Unaware ignores relevant stages', () => {
+    const bodyPress = { ...move, name: 'body-press', power: 80, type: { name: 'fighting' } };
+    const plain = resolve({}, {}, bodyPress);
+    const ironDefense = resolve({ stages: { defense: 2 } }, {}, bodyPress);
+    const attackBoost = resolve({ stages: { attack: 2 } }, {}, bodyPress);
+    assert.equal(ironDefense.attackTest.total, 2 * plain.attackTest.total);
+    assert.equal(ironDefense.ceiling, 2 * plain.ceiling);
+    assert.equal(ironDefense.rawDamagePerHit, plain.rawDamagePerHit);
+    assert.equal(attackBoost.attackTest.total, plain.attackTest.total);
+    const unaware = resolve({ stages: { defense: 2 } }, { ability: 'unaware' }, bodyPress);
+    assert.equal(unaware.attackTest.total, plain.attackTest.total);
+});
+
+test('Tinted Lens and Hex change damage rather than the contest; immunity remains', () => {
+    const resisted = resolve({}, { types: ['rock'] });
+    const tinted = resolve({ ability: 'tinted-lens' }, { types: ['rock'] });
+    assert.equal(tinted.attackTest.total, resisted.attackTest.total);
+    assert.equal(tinted.rawDamagePerHit, 2 * resisted.rawDamagePerHit);
+    const immune = resolve({ ability: 'tinted-lens' }, { types: ['ghost'] });
+    assert.equal(immune.damageHit, false);
+    const hex = { ...move, name: 'hex', power: 65, type: { name: 'ghost' }, damage_class: { name: 'special' } };
+    const clean = resolve({ types: ['ghost'] }, { types: ['water'] }, hex);
+    const poisoned = resolve({ types: ['ghost'] }, { types: ['water'], status: 'poison' }, hex);
+    assert.equal(poisoned.attackTest.total, clean.attackTest.total);
+    assert.equal(poisoned.rawDamagePerHit, 19);
+    assert.equal(clean.rawDamagePerHit, 10);
+});
+
+test('Guide makes turn order, direct KO, passive effects, field and automation limits discoverable', () => {
+    const byId = Object.fromEntries(RPG_RULE_SECTIONS.flatMap(s => s.rules).map(r => [r.id, r]));
+    assert.match(byId['3.1'].body, /Sucker Punch.*prioridade/);
+    assert.match(byId['3.3'].body, /ainda não faz o teste de usos consecutivos/);
+    assert.match(byId['3.4'].body, /Guillotine.*Sturdy/);
+    assert.match(byId['6.3'].body, /1\/8 do HP máximo/);
+    assert.match(byId['6.4'].body, /Stealth Rock.*não registra automaticamente/s);
+    assert.match(byId['7.1'].body, /Stamina, Supreme Overlord e Spicy Spray ainda precisam do Narrador/);
+    assert.match(byId['7.3'].body, /Z-Move.*dispensa precisão.*disputa/);
+    assert.match(byId['8.2'].body, /não promete automação/);
+});

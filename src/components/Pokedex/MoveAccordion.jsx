@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { getCatalogText, getFallbackMoveText, loadCatalogText } from "../../core/catalogText.js";
 import { describeMove } from "../../core/descriptions.js";
 import { convertToTTRPG, fetchCached, formatDamageClass, formatName, formatType, TYPE_COLORS, TYPE_TEXT_COLORS } from "../../core/mechanics.js";
-import { getMoveReferenceForMode } from "../../core/referenceGames.js";
+import { getMoveReferenceForMode, getMovePreviewType } from "../../core/referenceGames.js";
 import ReferenceText from "../Shared/ReferenceText.jsx";
 import { moveLearnMethodLabel } from "../../core/moveLearnMethods.js";
 
@@ -65,7 +65,7 @@ export default function MoveAccordion({ moveData, isTTRPG, versionGroup, preview
     const fallbackText = getFallbackMoveText(!verifiedOnly || battleValues ? versionData : null, { historical });
     const shownReference = retainedReference?.original || retainedReference?.portuguese ? retainedReference
         : fallbackText.original ? fallbackText : null;
-    const moveColor = TYPE_COLORS[previewType || versionData?.type?.name] || 'var(--ui-blue)';
+    const moveColor = TYPE_COLORS[versionData?.type?.name || previewType || getMovePreviewType(moveData.move.name, referenceGame)] || 'var(--ui-line)';
 
     return (
         <article className={`record-move-card ${isOpen ? "is-open" : ""}`} style={{ "--move-type": moveColor }}>

@@ -219,28 +219,38 @@ export default function TrainerGuide({ experienceMode, onOpenSemLendas }) {
 
                 <aside className="guide-tools" aria-label="Ferramentas do guia">
                     <details className="game-panel guide-calculator">
-                        <summary>Conversão para o RPG</summary>
+                        <summary>Calculadora do RPG</summary>
                         <div className="guide-calculator-content">
-                            <p>Use o HP ou atributo da ficha original do seu Pokémon. Os resultados aparecem depois que você informa um valor.</p>
                             <div className="guide-conversion-grid">
-                                <label className="guide-number-field">
-                                    <span className="guide-field-label" id={scaleLabelId}>Valor original</span>
-                                    <input aria-labelledby={scaleLabelId} aria-describedby={scaleResultId} type="number" min="0" max="999999" step="1" value={scaleValue} onChange={event => setScaleValue(event.target.value)} onBlur={() => { if (scaleValue !== "") setScaleValue(integerInRange(scaleValue, 0, 999999, 0)); }} />
-                                    <span className="guide-scale-results" id={scaleResultId} aria-live="polite">
-                                        <span>Atributo ÷ {RPG_SCALE_DIVISOR} <strong>{scaleValue === "" ? "—" : formatNumberPtBr(getRpgScale(scaleValue))}</strong></span>
+                                <section className="guide-calculation-section" aria-label="Conversão de valores">
+                                    <h3>Valores da ficha no RPG</h3>
+                                    <p>Digite o HP, um atributo ou o poder de um movimento nos jogos. Veja quanto vale no RPG.</p>
+                                    <label className="guide-number-field">
+                                        <span className="guide-field-label" id={scaleLabelId}>Valor original</span>
+                                        <input aria-labelledby={scaleLabelId} aria-describedby={scaleResultId} type="number" inputMode="numeric" min="0" max="999999" step="1" value={scaleValue} onChange={event => setScaleValue(event.target.value)} onBlur={() => { if (scaleValue !== "") setScaleValue(integerInRange(scaleValue, 0, 999999, 0)); }} />
+                                    </label>
+                                    <div className="guide-scale-results" id={scaleResultId} aria-live="polite">
+                                        <span>Atributo ou poder ÷ {RPG_SCALE_DIVISOR} <strong>{scaleValue === "" ? "—" : formatNumberPtBr(getRpgScale(scaleValue))}</strong></span>
                                         <span>HP ÷ {RPG_HP_DIVISOR} <strong>{scaleValue === "" ? "—" : formatNumberPtBr(getRpgScale(scaleValue, true))}</strong></span>
-                                    </span>
-                                </label>
-                                <label className="guide-number-field">
-                                    <span className="guide-field-label" id={levelLabelId}>Nível atual</span>
-                                    <input aria-labelledby={levelLabelId} aria-describedby={levelResultId} type="number" min="1" max={progress.cap} step="1" value={level} onChange={event => setLevel(event.target.value)} onBlur={() => { if (level !== "") setLevel(normalizedLevel); }} />
-                                    <span className="guide-field-value" id={levelResultId}>{level === "" ? "Informe o nível da ficha." : progress.requiredXp === null ? `Nível máximo · ${progress.cap}` : <>Meta do próximo nível: <strong>{formatNumberPtBr(progress.requiredXp)}</strong></>}</span>
-                                </label>
+                                    </div>
+                                    <details className="guide-rounding-help">
+                                        <summary>Como arredondar</summary>
+                                        <p>Use o inteiro mais próximo. Se o valor estiver exatamente no meio de dois inteiros, arredonde o HP para cima e os atributos e o poder para baixo.</p>
+                                    </details>
+                                </section>
+                                <section className="guide-calculation-section" aria-label="Contas por nível">
+                                    <h3>XP e limite de dano</h3>
+                                    <p>Digite o nível do Pokémon para consultar a meta de XP e o limite comum de dano.</p>
+                                    <label className="guide-number-field">
+                                        <span className="guide-field-label" id={levelLabelId}>Nível atual</span>
+                                        <input aria-labelledby={levelLabelId} aria-describedby={levelResultId} type="number" inputMode="numeric" min="1" max={progress.cap} step="1" value={level} onChange={event => setLevel(event.target.value)} onBlur={() => { if (level !== "") setLevel(normalizedLevel); }} />
+                                    </label>
+                                    <div className="guide-scale-results" id={levelResultId} aria-live="polite">
+                                        <span>XP para o próximo nível <strong>{level === "" ? "—" : progress.requiredXp === null ? `Nível máximo · ${progress.cap}` : formatNumberPtBr(progress.requiredXp)}</strong></span>
+                                    </div>
+                                    <p className="guide-field-value">A meta de XP é arredondada para baixo.</p>
+                                </section>
                             </div>
-                            <details className="guide-rounding-help">
-                                <summary>Como arredonda</summary>
-                                <p>Escolha o número inteiro mais próximo. Se ficar exatamente no meio, o HP sobe e os outros atributos descem. A meta de XP sempre arredonda para baixo.</p>
-                            </details>
                             {level !== "" && <article className="guide-damage-limit-card" aria-label={`Limite comum de dano: ${formatNumberPtBr(normalizedLevel)}`}>
                                 <div className="guide-damage-limit-value">
                                     <span>Limite comum de dano</span>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getReferenceBattleMechanics, getLearnsetGames, getMoveAtVersion, getMoveReferenceForMode, resolveLearnsetGame } from '../src/core/referenceGames.js';
+import { getReferenceBattleMechanics, getLearnsetGames, getMoveAtVersion, getMoveReferenceForMode, getMovePreviewType, resolveLearnsetGame } from '../src/core/referenceGames.js';
 import { filterMovesByLatestVersion } from '../src/core/mechanics.js';
 
 const group = (name, id) => ({ name, url: `https://pokeapi.co/api/v2/version-group/${id}/` });
@@ -80,4 +80,12 @@ test('battle mechanics follow the chosen title rather than its generation', () =
     assert.deepEqual(getReferenceBattleMechanics('scarlet-violet', 'game'), { mega: false, z: false, dynamax: false, tera: true });
     assert.equal(getReferenceBattleMechanics('champions', 'game').mega, true);
     for (const mode of ['rpg', 'free']) assert.deepEqual(getReferenceBattleMechanics('firered-leafgreen', mode), { mega: true, z: true, dynamax: true, tera: true });
+});
+
+test('collapsed move cards already know their current type without fetching details', () => {
+    assert.deepEqual(['lunge', 'detect', 'leer', 'low-kick', 'tackle'].map(name => getMovePreviewType(name)), ['bug', 'fighting', 'normal', 'fighting', 'normal']);
+    assert.equal(getMovePreviewType('growth'), 'grass');
+    assert.equal(getMovePreviewType('unknown-move'), null);
+    // Historical data must not silently borrow a modern type.
+    assert.equal(getMovePreviewType('charm', 'red-blue'), null);
 });

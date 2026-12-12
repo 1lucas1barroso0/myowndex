@@ -533,7 +533,7 @@ test("the internal Guide is the canonical source and explains hit kill protectio
   assert.doesNotMatch(localPokemon, /Oponente selvagem/);
   assert.match(localPokemon, /CaptureAssistant/);
   assert.match(rules, /A regra é a mesma na Aventura e nos Dados/);
-  assert.match(guide, /Atributo ÷ \{RPG_SCALE_DIVISOR\}/);
+  assert.match(guide, /Atributo ou poder ÷ \{RPG_SCALE_DIVISOR\}/);
   assert.match(guide, /HP ÷ \{RPG_HP_DIVISOR\}/);
   assert.doesNotMatch(guide, /÷ 20/);
   assert.match(combat, /Atributos e modificadores foram aplicados automaticamente/);

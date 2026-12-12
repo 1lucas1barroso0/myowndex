@@ -1,6 +1,7 @@
 import { extractId, getLatestVersionGroup, VERSION_LABELS, VERSION_PRIORITY } from './mechanics.js';
 import { getCatalogMoveMetadata } from './catalogText.js';
 import { getCurrentMoveReference } from './championsMoves.js';
+import identityReference from '../data/battle-identity-reference.json' with { type: 'json' };
 
 const versionId = version => Number(version?.id || extractId(version?.url)) || 0;
 
@@ -94,6 +95,16 @@ export const getMoveReferenceForMode = (move, selectedVersion, experienceMode = 
     const selected = hasPreferredGame ? selectedVersion : { value: 'champions' };
     const reference = getMoveAtVersion(move, selected);
     return hasPreferredGame || experienceMode === 'game' ? reference : getCurrentMoveReference(reference);
+};
+
+/** A collapsed move uses the same reference as its expanded details.
+ * In an explicitly selected historical game, do not guess from modern data. */
+export const getMovePreviewType = (name, versionGroup = 'champions') => {
+    const type = getCatalogMoveMetadata(name, versionGroup)?.type?.toLowerCase();
+    if (type) return type;
+    if (versionGroup !== 'champions' && versionGroup !== 'auto') return null;
+    const base = identityReference.moveTypes[name];
+    return getCurrentMoveReference({ name, type: base ? { name: base } : undefined }).type?.name || null;
 };
 
 const canonicalStats = ['hp', 'attack', 'defense', 'special-attack', 'special-defense', 'speed'];

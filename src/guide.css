@@ -52,13 +52,15 @@ html .app-root.game-edition.handheld-edition .guide-worked-scene h5 { margin:0 !
 html .app-root.game-edition.handheld-edition .guide-worked-part h6 { margin:0 0 .3rem !important; font-size:.9rem !important; font-weight:750 !important; color:var(--journey-teal) !important; }
 html .app-root.game-edition.handheld-edition .guide-worked-part p { margin:0 !important; }
 html .app-root.game-edition.handheld-edition .guide-empty { color:var(--ui-muted) !important; line-height:1.6 !important; }
-html .app-root.game-edition.handheld-edition .guide-tools { grid-area:tools !important; display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)) !important; gap:.75rem !important; align-items:start !important; min-width:0 !important; }
+html .app-root.game-edition.handheld-edition .guide-tools { grid-area:tools !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:.75rem !important; align-items:start !important; min-width:0 !important; }
 html .app-root.game-edition.handheld-edition :is(.guide-calculator,.guide-mode-note) { padding:0 1rem !important; min-width:0 !important; }
 html .app-root.game-edition.handheld-edition :is(.guide-calculator,.guide-mode-note) > summary { display:flex !important; justify-content:space-between !important; align-items:baseline !important; gap:.6rem !important; padding:.8rem 0 !important; min-height:48px !important; font-size:.95rem !important; line-height:1.5 !important; font-weight:700 !important; }
 html .app-root.game-edition.handheld-edition .guide-mode-note p { margin:0 !important; padding:.3rem 0 1rem !important; line-height:1.65 !important; color:var(--ui-muted) !important; }
 html .app-root.game-edition.handheld-edition .guide-calculator-content { padding:.3rem 0 1rem !important; }
 html .app-root.game-edition.handheld-edition .guide-calculator-content p { margin:0 0 .8rem !important; line-height:1.6 !important; }
-html .app-root.game-edition.handheld-edition .guide-conversion-grid { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)) !important; gap:.8rem !important; }
+html .app-root.game-edition.handheld-edition .guide-conversion-grid { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)) !important; gap:1.25rem !important; }
+html .app-root.game-edition.handheld-edition .guide-calculation-section { min-width:0 !important; }
+html .app-root.game-edition.handheld-edition .guide-calculation-section h3 { font-size:1rem !important; font-weight:750 !important; margin:.3rem 0 .6rem !important; }
 html .app-root.game-edition.handheld-edition .guide-number-field { display:grid !important; gap:.5rem !important; align-content:start !important; min-width:0 !important; }
 html .app-root.game-edition.handheld-edition .guide-number-field input { width:100% !important; min-width:0 !important; min-height:44px !important; padding:.6rem !important; color:var(--ui-ink) !important; background:var(--ui-panel) !important; font-size:1rem !important; }
 html .app-root.game-edition.handheld-edition .guide-field-label { font-size:.9rem !important; font-weight:700 !important; }
@@ -73,13 +75,14 @@ html .app-root.game-edition.handheld-edition .guide-damage-limit-card { margin:1
 html .app-root.game-edition.handheld-edition .guide-damage-limit-value { display:flex !important; justify-content:space-between !important; align-items:baseline !important; flex-wrap:wrap !important; gap:.5rem !important; }
 html .app-root.game-edition.handheld-edition .guide-damage-limit-value strong { font-size:1.3rem !important; }
 html .app-root.game-edition.handheld-edition .guide-hit-kill-link { width:100% !important; min-height:44px !important; margin-top:.8rem !important; }
-.guide-paper-calculations { min-width:0 !important; line-height:1.7 !important; padding-bottom:.8rem !important; }
-.guide-paper-calculations h3 { font-weight:800 !important; margin:1rem 0 .6rem !important; }
-.guide-paper-calculations ol { padding-inline-start:1.4rem !important; }
+.guide-paper-calculations { min-width:0 !important; max-width:70ch !important; font-size:1rem !important; line-height:1.65 !important; padding-bottom:.8rem !important; }
+.guide-paper-calculations h3 { font-size:1rem !important; font-weight:750 !important; margin:1rem 0 .6rem !important; }
+.guide-paper-calculations ol { list-style:decimal !important; padding-inline-start:1.4rem !important; }
 .guide-paper-calculations li,.guide-paper-calculations p { margin-block:.7rem !important; }
-.guide-paper-calculations table { width:100% !important; border-collapse:collapse !important; font-size:.9rem !important; }
-.guide-paper-calculations :is(th,td) { padding:.5rem !important; text-align:start !important; border-bottom:1px solid var(--ui-line,#89969c) !important; }
+.guide-paper-calculations table { width:100% !important; border-collapse:collapse !important; font-size:.95rem !important; table-layout:fixed !important; }
+.guide-paper-calculations :is(th,td) { padding:.5rem .25rem !important; text-align:start !important; overflow-wrap:anywhere !important; border-bottom:1px solid var(--ui-line,#89969c) !important; }
 .guide-paper-calculations caption { text-align:start !important; margin-block:.5rem !important; }
+html .app-root.game-edition.handheld-edition .guide-mode-note .guide-paper-calculations p { padding:0 !important; margin:.75rem 0 !important; color:var(--ui-ink) !important; }
 html .app-root.game-edition.handheld-edition :is(.guide-rule-technical,.guide-audit-setup) { margin:.7rem 0 !important; border-top:1px solid var(--ui-line) !important; }
 html .app-root.game-edition.handheld-edition :is(.guide-rule-technical,.guide-audit-setup) > summary { display:flex !important; justify-content:space-between !important; align-items:baseline !important; gap:.6rem !important; padding:.65rem 0 !important; min-height:44px !important; font-size:.9rem !important; font-weight:700 !important; list-style:none !important; cursor:pointer !important; }
 html .app-root.game-edition.handheld-edition .guide-rule-details-content { padding:.65rem .8rem !important; background:var(--ui-raised) !important; font-size:.95rem !important; line-height:1.65 !important; overflow-wrap:anywhere !important; }

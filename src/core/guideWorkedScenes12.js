@@ -85,8 +85,8 @@ export const GUIDE_WORKED_SCENES_1_2 = Object.freeze({
       "Antes de Quick Attack, calcule o Ataque ajustado pelo estágio e compare-o com a Defesa do alvo numa disputa física. Se Pikachu escolhesse Thunder Shock, usaria Ataque Especial e não receberia a mesma redução de Growl.",
       "Anote o estágio separadamente do atributo original, respeitando os limites de −6 a +6. Ao terminar a batalha, siga as regras para remover modificações temporárias."
     ],
-    "resultado": "Quick Attack pode ficar mais difícil de impor ou causar dano; Thunder Shock não tem seu Ataque Especial reduzido por Growl.",
-    "porQue": "Um efeito muda exatamente o atributo indicado em sua descrição, não todos os ataques do Pokémon."
+    "resultado": "Quick Attack tem mais dificuldade de vencer a disputa, mas Growl não divide seu dano se a disputa for vencida. Thunder Shock usa o Ataque Especial, que permanece igual.",
+    "porQue": "Growl muda o Ataque usado nos dados. Burn, por outro lado, reduz o dano físico calculado sem diminuir o Ataque na disputa. Os dois efeitos podem coexistir."
   },
   "2.4": {
     "quando": "Quando uma conta produziria dano mínimo, quando uma imunidade anula o golpe ou quando HP chega a zero.",

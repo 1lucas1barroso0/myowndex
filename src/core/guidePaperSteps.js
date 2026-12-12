@@ -33,7 +33,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "2.3": [
     "Anote separadamente os estágios de cada atributo, de −6 a +6. Altere primeiro o atributo original e só depois converta o resultado para o RPG.",
-    "Mantenha o estágio mesmo se o número pequeno da ficha não mudar imediatamente. Precisão e Evasão também têm estágios."
+    "Mantenha o estágio mesmo se o número pequeno da ficha não mudar. Ataque e Defesa mudam a disputa; Precisão e Evasão mudam a chance de alcançar o alvo."
   ],
   "2.4": [
     "Se um ataque for imune, errar ou for inteiramente bloqueado, marque 0 de dano. Se acertar e tiver dano direto válido, aplique ao menos 1 ponto.",
@@ -53,7 +53,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "3.3": [
     "Na vez do Pokémon, consulte o movimento e seu alvo. Físicos comparam Ataque com Defesa; especiais comparam Ataque Especial com Defesa Especial. Efeitos de status seguem sua descrição.",
-    "Resolva disputa e precisão, depois tipos, poder, bônus, variação e limite de dano nessa ordem. Um ataque que não vence a defesa não causa dano direto; marque PP apenas para uma tentativa válida."
+    "Resolva disputa e precisão, depois bloqueios, imunidades, Poder, bônus, variação e limite de dano. Atributos alteram a disputa e estágios ofensivos positivos podem elevar o limite; modificadores de dano alteram a quantidade de HP perdida. Se o golpe alcançar o alvo mas perder a disputa, não causa dano direto; confira os efeitos secundários permitidos. Marque PP apenas para uma tentativa válida."
   ],
   "3.4": [
     "No início da ação, marque se o alvo está com HP cheio e ainda dispõe da proteção nesta batalha. Calcule o dano direto total recebido desse movimento, depois dos limites.",

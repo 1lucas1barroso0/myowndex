@@ -17,7 +17,7 @@ import { randomChance, randomChoice, randomInt } from '../../core/random.js';
 import { getPokemonConsumedItem, replacePokemonHeldItem, RPG_STATUSES } from '../../core/team.js';
 import { getPokemonGenderRate } from '../../core/pokemonGender.js';
 import { getSamePokemonForms, isSharedBattleForm } from '../../core/pokemonFormChoices.js';
-import { getMoveReferenceForMode, resolveLearnsetGame } from '../../core/referenceGames.js';
+import { getMoveReferenceForMode } from '../../core/referenceGames.js';
 import PokemonSprite from '../Shared/PokemonSprite.jsx';
 import RoomSelect from '../Shared/RoomSelect.jsx';
 import ReferenceText from '../Shared/ReferenceText.jsx';
@@ -156,11 +156,10 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
     }, [isHackmon, allMoves, pk.species?.moves, selectedVersionGroup]);
     const validMoveNames = useMemo(() => new Set(validMoves.map(move => typeof move === "string" ? move : move?.name).filter(Boolean)), [validMoves]);
     // A chosen game applies to the whole sheet, including PP and move effects.
-    // Auto keeps current RPG/Livre rules and resolves the latest game in Jogos.
+    // Auto uses current battle data, independent of the source of the learnset.
     const referenceVersion = selectedVersionGroup && selectedVersionGroup !== 'auto'
         ? selectedVersionGroup
-        : experienceMode === 'game' ? resolveLearnsetGame(pk.species?.moves || [], 'auto') || 'champions'
-            : 'champions';
+        : 'champions';
 
     useEffect(() => {
         let mounted = true;

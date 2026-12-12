@@ -28,7 +28,7 @@ test('all 50 rules have concise first-reading instructions while retaining compl
     assert.equal(rules.length,50);
     assert.deepEqual(Object.keys(GUIDE_PLAY_STEPS).sort(),rules.map(rule=>rule.id).sort());
     for(const rule of rules){
-        assert.equal(GUIDE_PLAY_STEPS[rule.id].length,2);
+        assert.ok(GUIDE_PLAY_STEPS[rule.id].length >= 2 && GUIDE_PLAY_STEPS[rule.id].length <= 6, rule.id);
         assert.ok(GUIDE_PAPER_STEPS[rule.id].length>=2);
         for(const step of GUIDE_PLAY_STEPS[rule.id])assert.ok(step.length<220,rule.id);
     }

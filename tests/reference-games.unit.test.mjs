@@ -67,7 +67,7 @@ test('preferred game changes PP, power and accuracy in RPG, Jogos and Livre with
         assert.equal(historical.flavor_text_entries[0].flavor_text, 'Historical description.');
     }
     const latest = getMoveReferenceForMode(move, 'auto', 'rpg');
-    assert.equal(latest.pp, 35);
+    assert.equal(latest.pp, 20);
     assert.equal(latest.power, 40);
     assert.deepEqual(move, original);
 });

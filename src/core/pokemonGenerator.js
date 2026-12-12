@@ -246,9 +246,8 @@ export const generatePokemon = async (catalogue, options = {}, { signal, fetcher
         }
         const moveData = await Promise.all(learnset.moves.map(async move => {
             const data = await request(move.url || `${API}move/${move.name}/`);
-            // Only Jogos uses old-game PP. RPG/Livre retain current rules even
-            // when the chosen game supplies an older Pokémon repertoire.
-            return getMoveReferenceForMode(data, { value: learnset.versionGroup, url: game?.url || `${API}version-group/${game?.id}/` }, normalized.experienceMode);
+            // Auto uses current battle data. An explicit game retains that game’s data.
+            return getMoveReferenceForMode(data, normalized.versionGroup === 'auto' ? undefined : { value: learnset.versionGroup, url: game?.url || `${API}version-group/${game?.id}/` }, normalized.experienceMode);
         }));
         const partner = buildGeneratedPokemon({
             pokemon,

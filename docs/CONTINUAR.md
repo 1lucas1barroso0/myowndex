@@ -1,6 +1,8 @@
 # Estado atual — MyOwnDex 2.3.0
 
-**Versão atual: 2.3.21.**
+**Versão atual: 2.3.22.**
+
+Referência oficial atualizada: catálogo PokeAPI/Showdown, PP fixos de Champions, efeitos e características compartilhados entre ficha e batalha. Consulte `REFERENCIA-OFICIAL-2.3.22.md`.
 
 A classificação dos dois modos foi recalculada em 2.3.21; veja `SEM-LENDAS-2.3.21.md` para método, resultados e limites. Revisão Sem Lendas: leitura breve dos tiers, alinhamento de regras e golpes, modalidade nas equipes apenas no campeonato, sem vínculo no PC, cruzamento de tipos por tier. Consulte `SEM-LENDAS-2.3.17.md` para a Battle Bond exclusiva e o novo cálculo, e `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
 

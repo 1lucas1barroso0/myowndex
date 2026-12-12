@@ -95,9 +95,9 @@ test('every species and every referenced description resolves to its actual pair
         return [entries.length, entries.filter(entry => entry.mechanics).length,
             entries.filter(entry => !entry.mechanics && !entry.effect && !entry.short && !entry.flavors.length).length];
     };
-    assert.deepEqual(coverage('ability'), [374, 314, 59]);
+    assert.deepEqual(coverage('ability'), [375, 315, 59]);
     assert.deepEqual(coverage('move'), [938, 881, 0]);
-    assert.deepEqual(coverage('item'), [2222, 534, 538]);
+    assert.deepEqual(coverage('item'), [2222, 534, 0]);
 });
 
 const fetchFromFiles = async (url, options) => {

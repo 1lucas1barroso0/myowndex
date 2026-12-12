@@ -1,3 +1,4 @@
+import current from '../data/current-battle-reference.json' with { type: 'json' };
 import champions from '../data/champions-move-overrides.json' with { type: 'json' };
 
 import { getChampionsPatchMove } from './championsPatch.js';
@@ -18,17 +19,19 @@ const targetNames = {
 export const getCurrentMoveReference = move => {
     if (!move || typeof move !== 'object' || Array.isArray(move)) return move;
     const name = String(move.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const delta = champions.moves[name];
+    const latest = current.moves[name];
+    const delta = { ...champions.moves[name], ...latest };
     const result = {
         ...move,
         reference_generation: 9,
         reference_ruleset: 'champions',
-        reference_metadata_verified: Boolean(delta || move.reference_metadata_verified),
+        reference_metadata_verified: Boolean(latest || champions.moves[name] || move.reference_metadata_verified),
     };
     if (delta) {
         if (delta.basePower != null) result.power = delta.basePower || null;
         if (delta.accuracy != null) result.accuracy = delta.accuracy === true ? null : delta.accuracy;
         if (delta.pp != null) result.pp = delta.pp;
+        if (latest) result.reference_flags = latest.flags;
         if (delta.priority != null) result.priority = delta.priority;
         if (delta.type) result.type = { ...move.type, name: delta.type.toLowerCase() };
         if (delta.category) result.damage_class = { ...move.damage_class, name: delta.category.toLowerCase() };
@@ -53,5 +56,18 @@ export const getCurrentMoveReference = move => {
             stat: { name: stat }, change,
         }));
     }
+    // Secondary effects must match the values displayed on the card.
+    const secondary = {
+        'iron-head': { flinch_chance: 20 },
+        'rock-slide': { flinch_chance: 20 },
+        'moonblast': { stat_chance: 10 },
+        'dire-claw': { ailment_chance: 30 },
+        'freeze-dry': { ailment_chance: 0, ailment: { name: 'none' } },
+    }[name];
+    if (secondary) {
+        result.effect_chance = Object.values(secondary)[0];
+        result.meta = { ...result.meta, ...secondary };
+    }
+    if (name === 'toxic-thread') result.stat_changes = [{ stat: { name: 'speed' }, change: -2 }];
     return result;
 };

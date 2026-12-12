@@ -33,13 +33,13 @@ test('48 mixed journeys connect generation, Box, Max, combat, residual, rest, ca
     const attack=resolveCombatAction({snapshot:room,role:'narrator',request:{attackerId:hero.id,defenderId:foe.id,moveName:'tackle',mode:'normal'},move,random});
     room=attack.nextSnapshot;
     hero=room.tokens.find(token=>token.id===hero.id);
-    assert.equal(hero.pp[0],34);
+    assert.equal(hero.pp[0],19);
     hero=endGimmick(hero);
     // Persistent condition after the action; integer remainder is resolved by
     // the same round engine used by local and authoritative combat.
     room=applyEndOfRoundEffects({...room,tokens:room.tokens.map(token=>token.id===hero.id?{...hero,status:'burn'}:token)},random).room;
     hero=room.tokens.find(token=>token.id===hero.id);
-    const short=restPokemon(hero,'short');assert.equal(short.pp[0],34);assert.equal(short.status,'burn');assert.strictEqual(restPokemon(short,'short'),short);
+    const short=restPokemon(hero,'short');assert.equal(short.pp[0],19);assert.equal(short.status,'burn');assert.strictEqual(restPokemon(short,'short'),short);
     hero=restPokemon(short,'full');assert.equal(hero.status,'');assert.equal(hero.currentHp,hero.maxHp);
     // A separate conscious encounter avoids trying to capture a KO opponent.
     const wild={...foe,id:'wild',currentHp:foe.maxHp,hidden:false,captured:false};

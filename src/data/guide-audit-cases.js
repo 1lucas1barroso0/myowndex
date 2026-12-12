@@ -79,11 +79,11 @@ export const GUIDE_AUDIT_CASES = {
       ],
       [
         "PP de Thunder Shock antes",
-        "30"
+        "20"
       ],
       [
         "PP de Thunder Shock depois",
-        "29"
+        "19"
       ]
     ],
     "sources": [

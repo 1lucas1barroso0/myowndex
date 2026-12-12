@@ -310,6 +310,91 @@
       "original": "Copies the target's Ability to the user and its allies, except restricted Abilities.",
       "portuguese": "Copia a habilidade do alvo para o usuário e seus aliados, exceto habilidades que não podem ser copiadas.",
       "source": "https://www.pokemon-zone.com/champions/regulations/m-d/"
+    },
+    "move:first-impression": {
+      "original": "Only works as the first move used after entering battle. Priority +2.",
+      "portuguese": "Só funciona se for o primeiro movimento do Pokémon depois de entrar em campo. Prioridade +2.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:fake-out": {
+      "original": "Only works as the first move used after entering battle. Makes the target flinch.",
+      "portuguese": "Só funciona se for o primeiro movimento do Pokémon depois de entrar em campo. Faz o alvo hesitar e perder a vez se ainda não agiu.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:iron-head": {
+      "original": "Has a 20% chance to make the target flinch.",
+      "portuguese": "Tem 20% de chance de fazer o alvo hesitar e perder a vez se ainda não agiu.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:moonblast": {
+      "original": "Has a 10% chance to lower the target’s Special Attack by one stage.",
+      "portuguese": "Tem 10% de chance de diminuir o Ataque Especial do alvo em um estágio.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:freeze-dry": {
+      "original": "Super effective against Water-type Pokémon. No longer freezes the target.",
+      "portuguese": "É super efetivo contra Water. Não causa Freeze.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:dire-claw": {
+      "original": "Has a 30% chance to inflict one randomly chosen condition: Poison, Paralysis or Sleep.",
+      "portuguese": "Tem 30% de chance de causar uma destas condições, escolhida ao acaso: Poison, Paralysis ou Sleep.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:toxic-thread": {
+      "original": "Poisons and lowers the target’s Speed by two stages.",
+      "portuguese": "Causa Poison e diminui a Velocidade do alvo em dois estágios.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:rage-fist": {
+      "original": "Gains 50 power each time the user is hit, up to 350. The count resets when it leaves the field.",
+      "portuguese": "Começa com poder 50 e ganha 50 a cada golpe recebido, até 350. A contagem zera quando o Pokémon sai de campo.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:salt-cure": {
+      "original": "Damages the target each turn for 1/16 of maximum HP, or 1/8 if it is Water or Steel, until it switches out.",
+      "portuguese": "Além do golpe, o alvo perde 6,25% (1/16) do HP máximo por rodada. Se for Water ou Steel, perde 12,5% (1/8). O efeito termina quando sai de campo.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:no-retreat": {
+      "original": "Raises Attack, Defense, Special Attack, Special Defense and Speed by one stage. Prevents switching. Works once per entry.",
+      "portuguese": "Aumenta Ataque, Defesa, Ataque Especial, Defesa Especial e Velocidade em um estágio. Impede a troca. Só funciona uma vez por entrada em campo.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:make-it-rain": {
+      "original": "Damages opposing Pokémon and lowers the user’s Special Attack by two stages.",
+      "portuguese": "Ataca os adversários e diminui o Ataque Especial de quem usou o golpe em dois estágios.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "move:milk-drink": {
+      "original": "Heals the user or an ally by 50% of its maximum HP, rounded to the nearest integer, ties up.",
+      "portuguese": "Recupera 50% do HP máximo de quem recebe o efeito, arredondado para o inteiro mais próximo, com empate para cima. Pode usar em si mesmo ou em um aliado.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "ability:healer": {
+      "original": "At the end of each turn, has a 50% chance to cure an adjacent ally’s condition.",
+      "portuguese": "No fim de cada rodada, tem 50% de chance de curar a condição de um aliado próximo.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "ability:run-away": {
+      "original": "Can switch out even when an effect would normally trap it; retains the ability to escape wild battles.",
+      "portuguese": "Pode trocar de Pokémon mesmo quando um efeito tenta impedir sua saída. Também permite fugir de batalhas selvagens.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "ability:unseen-fist": {
+      "original": "Contact moves deal one-quarter damage through protection.",
+      "portuguese": "Golpes de contato atravessam Protect e outras proteções, causando 25% do dano.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "ability:emergency-exit": {
+      "original": "Switches out when HP crosses from above half to half or less, even if normally trapped.",
+      "portuguese": "Quando o HP cai de mais da metade para metade ou menos, troca de Pokémon se houver outro disponível, mesmo se estiver preso.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
+    },
+    "ability:wimp-out": {
+      "original": "Switches out when HP crosses from above half to half or less, even if normally trapped.",
+      "portuguese": "Quando o HP cai de mais da metade para metade ou menos, troca de Pokémon se houver outro disponível, mesmo se estiver preso.",
+      "source": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Champions"
     }
   },
   "formAbilities": {

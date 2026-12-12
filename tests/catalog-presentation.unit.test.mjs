@@ -48,7 +48,7 @@ test("species category uses its original English name even when a translated cat
     assert.equal(description.facts[0], "Seed Pokémon");
     assert.match(description.facts.join(" "), /Grassland/);
     assert.match(description.facts.join(" "), /Medium Slow/);
-    assert.match(description.facts.join(" "), /70 cm.*6900 g/);
+    assert.match(description.facts.join(" "), /70 cm.*6,9 kg/);
 });
 
 test("move descriptions remain available from official text, preferring a selected historical game's flavor", () => {

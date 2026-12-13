@@ -2001,6 +2001,7 @@ export const calculateMoveResolution = ({
     terrain = "nenhum",
     weatherSuppressed = false,
     movePriority = null,
+    lastToAct = false,
 }) => {
     const guidedSequence = getGuidedSequenceReason({ move, attacker, defender });
     if (guidedSequence) throw new RangeError(guidedSequence);
@@ -2060,10 +2061,11 @@ export const calculateMoveResolution = ({
     const weatherMoveBlocked=specialWeatherMoveBlocked({weather,moveType,weatherSuppressed});
     const protectionCount = PROTECTION_CHAIN_MOVES.has(normalizeSlug(move?.name)) ? getProtectionChain(attacker,round) : 0;
     const protectionDenominator = 3 ** protectionCount;
-    const protectionRoll = protectionDenominator > 1 ? randomInt(protectionDenominator,random)+1 : null;
+    const protectionTooLate = lastToAct && PROTECTION_CHAIN_MOVES.has(normalizeSlug(move?.name));
+    const protectionRoll = !protectionTooLate && protectionDenominator > 1 ? randomInt(protectionDenominator,random)+1 : null;
     const protectionFailed = protectionRoll != null && protectionRoll !== 1;
     const specialBlockReason = getSpecialMoveBlockReason({ move, attacker, defender, round })
-        || (protectionFailed ? "a proteção consecutiva falhou" : "");
+        || (protectionTooLate ? "a proteção falhou porque o usuário agiu por último" : protectionFailed ? "a proteção consecutiva falhou" : "");
     const protectionFactor = profile.damaging ? getProtectionDamageFactor(move,defender) : 1;
     const abilityBlock = getAbilityMoveBlock({ move, attacker, defender, effectiveness });
     const traitBlock = getTraitMoveBlock({ move, attacker, defender }) || getMovePriorityBlock({ token: attacker, move, defender, terrain, priority: movePriority });

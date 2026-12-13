@@ -614,6 +614,7 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
             weather: room.weather,
             terrain: room.terrain,
             weatherSuppressed: isWeatherSuppressed(workingTokens),
+            lastToAct: room.initiative.length > 0 && !room.initiative.slice(room.turnIndex + 1).some(id => workingTokens.some(token => token.id === id && token.currentHp > 0 && !token.hidden && !token.captured)),
             // Called moves inherit the chosen caller's priority; the active order
             // also keeps the priority frozen when HP/abilities change after rolling.
             movePriority: room.initiative.length && attacker.declaredMove === move.name

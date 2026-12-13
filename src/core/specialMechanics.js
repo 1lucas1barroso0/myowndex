@@ -699,6 +699,8 @@ export const getMoveHpCostBlockReason = (name, attacker) => {
 };
 
 export const getProtectionDamageFactor = (move, defender) => {
+    const name = slug(move?.name);
+    if (["g-max-one-blow","g-max-rapid-flow"].includes(name)) return 1;
     const protection = asArray(defender?.volatileEffects).find(effect=>slug(effect?.id || effect)==="protection");
     if (!protection || PROTECTION_BYPASS_MOVES.has(slug(move?.name))) return 1;
     if (["physical","special"].includes(slug(move?.damage_class?.name))
@@ -728,7 +730,7 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
     const protectedTarget = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection");
     const targetName = slug(move?.target?.name);
     const damageClass = slug(move?.damage_class?.name);
-    const opponentDirected = !["user", "users-field", "user-and-allies", "all-allies", "entire-field", "all-pokemon"].includes(targetName);
+    const opponentDirected = !["user", "users-field", "user-and-allies", "all-allies", "entire-field", "all-pokemon", "opponents-field"].includes(targetName);
     if (protectedTarget && opponentDirected && !PROTECTION_BYPASS_MOVES.has(name) && getProtectionDamageFactor(move, defender) === 0) return "a proteção ativa bloqueou o movimento";
     const substituteActive = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "substitute");
     if (

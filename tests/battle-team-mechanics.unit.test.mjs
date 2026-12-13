@@ -30,6 +30,7 @@ test("Z damage passes through Protect at a quarter, Max Guard blocks it",()=>{
  r=resolve(a,{...b,volatileEffects:[{id:"protection",sourceMove:"max-guard",turns:1}]},m);
  assert.equal(r.damage,0);
  assert.equal(resolve(a,b,move()).damage,0);
+ assert.equal(resolve(a,b,{...m,name:"g-max-one-blow",battlePresentationKind:"gmax-move"}).protectionFactor,1);
 });
 test("Stamina counts actual HP impacts and Spicy Spray works without contact",()=>{
  const a=token("a"), m=move("surging-strikes",{meta:{min_hits:3,max_hits:3}});
@@ -74,6 +75,7 @@ test("repeated Protect has a geometric chance, and failure clears its chain",()=
  const first=resolve(a,a,p,{round:1,random:()=>0.99});
  assert.equal(first.hit,true);
  assert.equal(first.protectionDenominator,1);
+ assert.equal(resolve(a,a,p,{lastToAct:true}).hit,false);
  const applied=applyMoveConsequences({tokens:[a,b],attackerId:"a",targetId:"a",move:p,resolution:first,round:1,random:()=>0.99});
  const current={...applied.tokens.find(t=>t.id==="a"),volatileEffects:[]};
  const second=resolve(current,current,p,{round:2,random:()=>0.99});

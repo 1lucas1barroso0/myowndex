@@ -1,7 +1,7 @@
 import { getBaseMaxHp, rollIntegerRatio } from "./integerRules.js";
 import { applyStageChange, getStatusBlockReason, normalizeVolatileEffects } from "./automation.js";
 import { confusionDuration } from "./battleConditions.js";
-import { isAbilityActive } from "./traitMechanics.js";
+import { isAbilityActive, isGrounded, addChiStrike } from "./traitMechanics.js";
 import { randomInt } from "./random.js";
 
 // Shared with local narration and remote authoritative combat. Effects must be
@@ -28,7 +28,7 @@ const DIRECT_CONDITIONS=Object.freeze({
 // effects. Surface their actual names with a clear custom-rule prompt.
 const GUIDED_SIGNATURES=new Set([
  "G-Max Vine Lash","G-Max Wildfire","G-Max Cannonade",
- "G-Max Gold Rush","G-Max Chi Strike","G-Max Terror","G-Max Resonance",
+ "G-Max Gold Rush","G-Max Terror","G-Max Resonance",
  "G-Max Cuddle","G-Max Replenish","G-Max Meltdown","G-Max Drum Solo",
  "G-Max Fireball","G-Max Hydrosnipe","G-Max Wind Rage","G-Max Gravitas",
  "G-Max Stonesurge","G-Max Volcalith","G-Max Sandblast",
@@ -86,10 +86,14 @@ export const applyMaxMoveSecondary=({tokens,attackerId,presentation,connected,te
     });
     notes.push(`${label}: condição escolhida separadamente para cada adversário elegível.`);
   }
+  if(label==="G-Max Chi Strike"){
+    updated=updated.map(token=>token.currentHp>0&&!token.hidden&&!token.captured&&safeSide(token)===safeSide(user)?addChiStrike(token):token);
+    notes.push("G-Max Chi Strike: +1 estágio de crítico para usuário e aliados.");
+  }
   if(CONFUSION_SIGNATURES.has(label)){
     updated=updated.map(token=>{
       if(token.currentHp<=0||token.hidden||token.captured||safeSide(token)===safeSide(user)
-        ||(isAbilityActive(token)&&token.ability==="own-tempo"))return token;
+        ||(isAbilityActive(token)&&token.ability==="own-tempo")||(terrain==="nevoa"&&isGrounded(token)))return token;
       const effects=normalizeVolatileEffects(token.volatileEffects);
       if(effects.some(effect=>effect.id==="confusion"))return token;
       return {...token,volatileEffects:[...effects,{id:"confusion",sourceMove:label.toLowerCase().replace(/[^a-z0-9]+/g,"-"),turns:confusionDuration(random)}]};

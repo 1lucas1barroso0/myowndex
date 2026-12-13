@@ -13,6 +13,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "1.3": [
     "Confira os dois dados mantidos: dois 6 indicam possível crítico; dois 1, possível complicação. Confirme primeiro acerto, precisão e imunidades.",
+    "Some os estágios de crítico. Se não saiu crítico nos dados da disputa, sorteie 1 em 8 com +1, 1 em 2 com +2; +3 garante crítico. Não há teste extra de acerto.",
     "Se houver dano crítico válido, multiplique-o por três e divida por dois, seguindo o arredondamento geral. A complicação é combinada pelo Narrador e não inventa efeitos de movimentos."
   ],
   "1.4": [

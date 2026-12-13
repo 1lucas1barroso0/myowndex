@@ -28,9 +28,6 @@ export const getGuidedSequenceReason = ({ move, attacker, defender } = {}) => {
     }
     if (["triple-kick","triple-axel","population-bomb","beat-up","dragon-darts"].includes(name))
         return "Esta sequência tem precisão, poder, equipe ou alvos próprios. Resolva os impactos com o Narrador e registre PP, dano, proteção e ação uma vez.";
-    if (isAbilityActive(attacker) && traitSlug(attacker.ability) === "unseen-fist" && moveHasTrait(move, "contact")
-        && asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection"))
-        return "Unseen Fist atravessa a proteção com golpes de contato. Na referência atual, causa um quarto do dano. Resolva com o Narrador.";
     if (Number(move?.meta?.max_hits || move?.meta?.min_hits || 1)<=1) return "";
     const ability=isAbilityActive(defender)?traitSlug(defender?.ability):"";
     const item=isHeldItemActive(defender)?traitSlug(defender?.item):"";
@@ -659,7 +656,8 @@ const ABILITY_TYPE_BLOCKS = Object.freeze({
     grass: new Set(["sap-sipper"]),
 });
 const ABILITY_BREAKERS = new Set(["mold-breaker", "teravolt", "turboblaze"]);
-const PROTECTION_BYPASS_MOVES = new Set(["feint", "hyperspace-fury", "hyperspace-hole", "phantom-force", "shadow-force"]);
+export const PROTECTION_BREAK_MOVES = new Set(["feint", "hyperspace-fury", "hyperspace-hole", "phantom-force", "shadow-force"]);
+const PROTECTION_BYPASS_MOVES = new Set([...PROTECTION_BREAK_MOVES,"hyper-drill","mighty-cleave"]);
 const SUBSTITUTE_BYPASS_MOVES = new Set([
     "boomburst", "bug-buzz", "chatter", "clangorous-soulblaze", "disarming-voice",
     "echoed-voice", "hyper-voice", "metal-sound", "noble-roar", "overdrive",
@@ -698,14 +696,18 @@ export const getMoveHpCostBlockReason = (name, attacker) => {
     return "";
 };
 
-export const getProtectionDamageFactor = (move, defender) => {
+export const getProtectionDamageFactor = (move, defender, attacker) => {
     const name = slug(move?.name);
-    if (["g-max-one-blow","g-max-rapid-flow"].includes(name)) return 1;
     const protection = asArray(defender?.volatileEffects).find(effect=>slug(effect?.id || effect)==="protection");
-    if (!protection || PROTECTION_BYPASS_MOVES.has(slug(move?.name))) return 1;
-    if (["physical","special"].includes(slug(move?.damage_class?.name))
-        && ["z","max","gmax-move"].includes(move?.battlePresentationKind)
-        && protection.sourceMove !== "max-guard") return 0.25;
+    if (!protection || ["g-max-one-blow","g-max-rapid-flow","feint"].includes(name)) return 1;
+    if (protection.sourceMove === "max-guard") return 0;
+    if (PROTECTION_BYPASS_MOVES.has(name)) return 1;
+    if (["physical","special"].includes(slug(move?.damage_class?.name))) {
+        if (["z","max","gmax-move"].includes(move?.battlePresentationKind)) return 0.25;
+        const ability=isAbilityActive(attacker)?slug(attacker?.ability):"";
+        const contact=moveHasTrait(move,"contact")&&!(isHeldItemActive(attacker)&&slug(attacker?.item)==="punching-glove"&&moveHasTrait(move,"punch"));
+        if (contact&&["unseen-fist","piercing-drill"].includes(ability)) return 0.25;
+    }
     return 0;
 };
 
@@ -724,6 +726,8 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
     if (costBlock) return costBlock;
     if (isCommanderGuest(attacker)) return "Tatsugiri não pode agir enquanto estiver na boca de Dondozo";
     if (defender?.id!==attacker?.id && isCommanderGuest(defender)) return "Tatsugiri está protegido por Commander";
+    if (name==="focus-energy" && asArray(attacker?.volatileEffects).some(effect=>effect.id==="critical-focus")) return "o usuário já aumentou sua chance de crítico";
+    if (name==="dragon-cheer" && (!defender || defender.id===attacker?.id || defender.side!==attacker?.side || asArray(defender.volatileEffects).some(effect=>effect.id==="critical-focus"))) return "Dragon Cheer exige um aliado que ainda não esteja concentrado";
     if (name==="conversion-2" && !getLastBattleMove(defender))return "O alvo ainda não usou um movimento";
     if (["conversion","conversion-2"].includes(name)&&attacker?.teraActive)return "A Terastalização impede a mudança de tipo";
     if (["dyna", "gmax"].includes(defender?.gimmickState?.active) && ["fissure", "guillotine", "horn-drill", "sheer-cold", "low-kick", "grass-knot", "heavy-slam", "heat-crash", "roar", "whirlwind"].includes(name)) return "Dynamax bloqueou este movimento";
@@ -731,7 +735,7 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
     const targetName = slug(move?.target?.name);
     const damageClass = slug(move?.damage_class?.name);
     const opponentDirected = !["user", "users-field", "user-and-allies", "all-allies", "entire-field", "all-pokemon", "opponents-field"].includes(targetName);
-    if (protectedTarget && opponentDirected && !PROTECTION_BYPASS_MOVES.has(name) && getProtectionDamageFactor(move, defender) === 0) return "a proteção ativa bloqueou o movimento";
+    if (protectedTarget && opponentDirected && getProtectionDamageFactor(move, defender, attacker) === 0) return "a proteção ativa bloqueou o movimento";
     const substituteActive = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "substitute");
     if (
         substituteActive

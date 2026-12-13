@@ -73,7 +73,7 @@ import {
 } from "./specialMechanics.js";
 import {
     consumeHeldItem,
-    getDamageTraitModifiers, getCriticalState, isGrounded, bypassesDefensiveAbility, setSupremeOverlordCount,
+    getDamageTraitModifiers, getCriticalState, addCriticalFocus, isGrounded, bypassesDefensiveAbility, setSupremeOverlordCount,
     getMultiHitTraitState,
     getTraitMoveBlock,
     isAbilityActive,
@@ -1672,6 +1672,14 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
             volatileEffects,
             specialState,
         };
+        const lansat = changed.currentHp>0 && isHeldItemActive(changed) && traitSlug(changed.item)==="lansat-berry"
+            && changed.currentHp/Math.max(1,changed.maxHp) <= (isAbilityActive(changed)&&traitSlug(changed.ability)==="gluttony"?0.5:0.25)
+            && !changed.volatileEffects.some(effect=>effect.id==="critical-focus");
+        if (lansat) {
+            const consumed=consumeHeldItem(changed,{round:room.round,reason:"Lansat Berry: HP baixo"});
+            const focused=addCriticalFocus(consumed.token,2,"lansat-berry");
+            return {...focused,stats:calculateStagedStats(focused)};
+        }
         return { ...changed, stats: calculateStagedStats(changed) };
     });
 
@@ -2066,13 +2074,13 @@ export const calculateMoveResolution = ({
     const protectionFailed = protectionRoll != null && protectionRoll !== 1;
     const specialBlockReason = getSpecialMoveBlockReason({ move, attacker, defender, round })
         || (protectionTooLate ? "a proteção falhou porque o usuário agiu por último" : protectionFailed ? "a proteção consecutiva falhou" : "");
-    const protectionFactor = profile.damaging ? getProtectionDamageFactor(move,defender) : 1;
+    const protectionFactor = profile.damaging ? getProtectionDamageFactor(move,defender,attacker) : 1;
     const abilityBlock = getAbilityMoveBlock({ move, attacker, defender, effectiveness });
     const traitBlock = getTraitMoveBlock({ move, attacker, defender }) || getMovePriorityBlock({ token: attacker, move, defender, terrain, priority: movePriority });
     const moveConnected = accuracyTest.success && !typeBlocked && !specialBlockReason && !abilityBlock && !traitBlock && !weatherMoveBlocked;
     const damageHit = profile.requiresDamageContest && contestSuccess && moveConnected;
     const hit = moveConnected;
-    const criticalState = getCriticalState({move,attacker,defender,diceCritical:attackTest?.critical});
+    const criticalState = getCriticalState({move,attacker,defender,diceCritical:attackTest?.critical,hit:damageHit,random});
     const criticalMultiplier = criticalState.critical ? 1.5 : 1;
     const traitModifiers = getDamageTraitModifiers({
         attacker,

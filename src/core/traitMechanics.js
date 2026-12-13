@@ -278,9 +278,53 @@ export const isHeldItemActive = token => {
     return !itemSuppressed && !klutzActive;
 };
 
+/** Grounded effects use battle typing, active abilities and active items. */
+export const isGrounded = token => {
+    if (!token) return false;
+    const effects = asArray(token.volatileEffects).map(effect => traitSlug(effect?.id || effect));
+    if (effects.some(id => ["gravity", "ingrain", "smack-down"].includes(id)) || (isHeldItemActive(token) && traitSlug(token.item) === "iron-ball")) return true;
+    const types = token.teraActive && token.teraType && token.teraType !== "stellar" ? [traitSlug(token.teraType)] : asArray(token.types).map(traitSlug);
+    return !types.includes("flying")
+        && !(isAbilityActive(token) && traitSlug(token.ability) === "levitate")
+        && !(isHeldItemActive(token) && traitSlug(token.item) === "air-balloon")
+        && !effects.some(id => ["magnet-rise", "telekinesis"].includes(id));
+};
+
+export const bypassesDefensiveAbility = (attacker, defender) => isAbilityActive(attacker)
+    && ["mold-breaker", "teravolt", "turboblaze"].includes(traitSlug(attacker.ability))
+    && !(isHeldItemActive(defender) && traitSlug(defender.item) === "ability-shield");
+
+const ALWAYS_CRITICAL_MOVES = new Set(["storm-throw", "frost-breath", "zippy-zap", "surging-strikes", "wicked-blow", "flower-trick"]);
+export const getCriticalState = ({move, attacker, defender, diceCritical = false} = {}) => {
+    const damaging = ["physical", "special"].includes(traitSlug(move?.damage_class?.name));
+    if (!damaging) return {critical:false, guaranteed:false, blocked:false};
+    const guaranteed = ALWAYS_CRITICAL_MOVES.has(traitSlug(move?.name))
+        || (isAbilityActive(attacker) && traitSlug(attacker.ability) === "merciless" && ["poison", "bad-poison"].includes(defender?.status))
+        || asArray(attacker?.volatileEffects).some(effect => traitSlug(effect?.id) === "laser-focus");
+    const blocked = (!bypassesDefensiveAbility(attacker,defender) && isAbilityActive(defender)
+        && ["battle-armor","shell-armor"].includes(traitSlug(defender.ability)))
+        || asArray(defender?.volatileEffects).some(effect => traitSlug(effect?.id) === "lucky-chant");
+    return {critical: Boolean((guaranteed || diceCritical) && !blocked), guaranteed, blocked};
+};
+
+export const getSupremeOverlordCount = token => {
+    const marker = asArray(token?.traitState?.markers).find(m => /^supreme-overlord:[0-5]$/.test(m));
+    return marker ? Number(marker.slice(-1)) : 0;
+};
+export const setSupremeOverlordCount = (token,count) => {
+    const state = normalizeTraitState(token.traitState,token.item,token.ability);
+    return {...token,traitState:{...state,markers:[...state.markers.filter(m=>!m.startsWith("supreme-overlord:")), "supreme-overlord:"+integerInRange(count,0,5,0)]}};
+};
+
 const profile = (id, summary, trigger, automation = "contextual") => ({ id, title: formatEnglishName(id), summary, trigger, automation });
 
 const ABILITY_PROFILES = Object.freeze({
+    stamina: profile("stamina", "Aumenta Defesa em um estágio por impacto que causa dano ao usuário.", "Impacto recebido", "automatic"),
+    "spicy-spray": profile("spicy-spray", "Queima quem causa dano direto, mesmo sem contato e se o usuário desmaiar.", "Impacto recebido", "automatic"),
+    "supreme-overlord": profile("supreme-overlord", "Ao entrar, cada parceiro da própria equipe já desmaiado aumenta o dano em 10%, até 50%.", "Entrada e dano", "automatic"),
+    "shell-armor": profile("shell-armor", "Impede críticos recebidos.", "Dano recebido", "automatic"),
+    "battle-armor": profile("battle-armor", "Impede críticos recebidos.", "Dano recebido", "automatic"),
+    merciless: profile("merciless", "Golpes que causam dano a alvos envenenados são críticos.", "Dano contra alvo envenenado", "automatic"),
     adaptability: profile("adaptability", "Eleva o bônus de golpes dos próprios tipos e acompanha a Terastallization.", "Ao calcular dano de um tipo compatível", "automatic"),
     aftermath: profile("aftermath", "Fere quem nocauteia o usuário com contato direto.", "Ao desmaiar por contato", "automatic"),
     analytic: profile("analytic", "Fortalece o golpe quando o usuário age depois do alvo.", "Ordem de turno", "guided"),
@@ -486,6 +530,7 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
     if (ability === "slow-start" && damageClass === "physical" && Number.isFinite(round) && Math.max(0, round - asNumber(attacker?.enteredRound, round)) < 5) addModifier(entries, "ability", ability, 0.5, "Slow Start ainda está ativo");
     if (ability === "guts" && attacker?.status && damageClass === "physical") addModifier(entries, "ability", ability, 1.5, "Condição ativou Guts");
     if (attacker?.status === "burn" && damageClass === "physical" && ability !== "guts" && traitSlug(move?.name) !== "facade") addModifier(entries, "condition", "burn", 0.5, "Queimadura reduziu o dano físico");
+    if (ability === "supreme-overlord" && power > 0 && getSupremeOverlordCount(attacker) > 0) addModifier(entries, "ability", ability, (10 + getSupremeOverlordCount(attacker)) / 10, "Supreme Overlord fortaleceu o dano");
     if (ability === "technician" && power > 0 && power <= 60) addModifier(entries, "ability", ability, 1.5, "Poder base até 60");
     if (ability === "sharpness" && moveHasTrait(move, "slicing")) addModifier(entries, "ability", ability, 1.5, "Movimento cortante");
     if (ability === "strong-jaw" && moveHasTrait(move, "bite")) addModifier(entries, "ability", ability, 1.5, "Movimento de mordida");
@@ -539,11 +584,12 @@ export const getDamageTraitModifiers = ({ attacker, defender, move, effectivenes
     if (weather === "chuva" && moveType === "fire") addModifier(entries, "environment", "chuva", 0.5, "Chuva enfraqueceu Fire");
     if (weather === "sol" && moveType === "fire") addModifier(entries, "environment", "sol", 1.5, "Sol fortaleceu Fire");
     if (weather === "sol" && moveType === "water") addModifier(entries, "environment", "sol", 0.5, "Sol enfraqueceu Water");
-    if (terrain === "eletrico" && moveType === "electric") addModifier(entries, "environment", "terreno-eletrico", 1.3, "Terreno fortaleceu Electric");
-    if (terrain === "gramado" && moveType === "grass") addModifier(entries, "environment", "terreno-gramado", 1.3, "Terreno fortaleceu Grass");
-    if (terrain === "psiquico" && moveType === "psychic") addModifier(entries, "environment", "terreno-psiquico", 1.3, "Terreno fortaleceu Psychic");
-    if (terrain === "nevoa" && moveType === "dragon") addModifier(entries, "environment", "terreno-nevoa", 0.5, "Névoa amortizou Dragon");
+    if (terrain === "eletrico" && moveType === "electric" && isGrounded(attacker)) addModifier(entries, "environment", "terreno-eletrico", 1.3, "Terreno fortaleceu Electric");
+    if (terrain === "gramado" && moveType === "grass" && isGrounded(attacker)) addModifier(entries, "environment", "terreno-gramado", 1.3, "Terreno fortaleceu Grass");
+    if (terrain === "psiquico" && moveType === "psychic" && isGrounded(attacker)) addModifier(entries, "environment", "terreno-psiquico", 1.3, "Terreno fortaleceu Psychic");
+    if (terrain === "nevoa" && moveType === "dragon" && isGrounded(defender)) addModifier(entries, "environment", "terreno-nevoa", 0.5, "Névoa amortizou Dragon");
 
+    if (terrain === "gramado" && isGrounded(defender) && ["earthquake","bulldoze","magnitude"].includes(traitSlug(move?.name))) addModifier(entries,"environment","terreno-gramado",0.5,"Terreno de Grama amortizou o golpe no chão");
     return {
         stab: adjustedStab,
         multiplier: finiteProduct(entries.map(entry => entry.multiplier), { minimum: 0, maximum: MAX_SAFE_GAME_INTEGER, fallback: 0 }),

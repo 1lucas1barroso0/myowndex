@@ -1,5 +1,6 @@
 import { RPG_SCALE_DIVISOR, convertToTTRPG } from "./mechanics.js";
 import { applyDirectionalIntegerModifier, finiteNumberOrNull, integerInRange } from "./math.js";
+import { ordinaryWeather } from "./exceptionalWeather.js";
 import { getInitiativeTraitState } from "./traitMechanics.js";
 
 export const stageMultiplier = stage => {
@@ -36,12 +37,15 @@ export const getBattleSpeed = (token, context) => {
 };
 
 // Contests use the displayed RPG scale, including the already-applied stages.
-export const getBattleRpgAttribute = (token, key, ignoreStages = false) => {
+export const getBattleRpgAttribute = (token, key, ignoreStages = false, context = {}) => {
     const original = finiteNumberOrNull(token?.originalStats?.[key]);
-    if (original == null && !ignoreStages && Number.isFinite(token?.stats?.[key])) return integerInRange(token.stats[key], 0, 99999, 0);
+    const types = token?.teraActive && token.teraType && token.teraType !== "stellar" ? [token.teraType] : (token?.types || []);
+    const weather = ordinaryWeather(context.weather);
+    const weatherFactor = (weather === "neve" && key === "defense" && types.includes("ice")) || (weather === "areia" && key === "special-defense" && types.includes("rock")) ? 1.5 : 1;
+    if (weatherFactor === 1 && original == null && !ignoreStages && Number.isFinite(token?.stats?.[key])) return integerInRange(token.stats[key], 0, 99999, 0);
     const stage = ignoreStages ? 0 : integerInRange(token?.stages?.[key], -6, 6, 0);
-    const base = convertToTTRPG(original ?? getBattleContestAttribute(token, key, true));
-    const scaled = convertToTTRPG(original != null ? original * stageMultiplier(stage) : getBattleContestAttribute(token, key, ignoreStages));
+    const base = convertToTTRPG((original ?? getBattleContestAttribute(token, key, true)) * weatherFactor);
+    const scaled = convertToTTRPG((original != null ? original * stageMultiplier(stage) : getBattleContestAttribute(token, key, ignoreStages)) * weatherFactor);
     return stage > 0 && scaled <= base ? base + 1 : stage < 0 && scaled >= base ? Math.max(0, base - 1) : scaled;
 };
 

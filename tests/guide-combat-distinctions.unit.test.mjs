@@ -96,11 +96,11 @@ test('Tinted Lens and Hex change damage rather than the contest; immunity remain
 test('Guide makes turn order, direct KO, passive effects, field and automation limits discoverable', () => {
     const byId = Object.fromEntries(RPG_RULE_SECTIONS.flatMap(s => s.rules).map(r => [r.id, r]));
     assert.match(byId['3.1'].body, /Sucker Punch.*prioridade/);
-    assert.match(byId['3.3'].body, /ainda não faz o teste de usos consecutivos/);
+    assert.match(byId['3.3'].body, /teste automático de repetição/);
     assert.match(byId['3.4'].body, /Guillotine.*Sturdy/);
     assert.match(byId['6.3'].body, /1\/8 do HP máximo/);
     assert.match(byId['6.4'].body, /não registra automaticamente.*Stealth Rock/s);
-    assert.match(byId['7.1'].body, /Stamina, Supreme Overlord e Spicy Spray ainda precisam do Narrador/);
+    assert.match(byId['7.1'].body, /Stamina aumenta a Defesa.*Supreme Overlord conta parceiros.*Spicy Spray de Mega Scovillain/s);
     assert.match(byId['7.3'].body, /Z-Move.*dispensa a disputa e o teste de precisão/);
     assert.match(byId['8.2'].body, /não promete automação/);
 });

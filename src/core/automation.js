@@ -22,7 +22,7 @@ import { randomInt, randomChoice } from "./random.js";
 import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleConditions.js";
 import {
     copyObservedMove,
-    getMoveSpecialProfile,
+    getMoveSpecialProfile, SELF_PROTECTION_MOVES, PROTECTION_CHAIN_MOVES,
     getMoveHpCostBlockReason,
     getLastBattleMove,
     normalizeSpecialState,
@@ -36,7 +36,7 @@ import {
     getAccuracyTraitModifiers,
     getSurvivalTrait,
     getSurvivalTraitSources,
-    isAbilityActive,
+    isAbilityActive, isGrounded, bypassesDefensiveAbility,
     isHeldItemActive,
     moveHasTrait,
     normalizeTraitState,
@@ -384,7 +384,7 @@ export const adjustMoveAccuracy = ({ move, attacker, defender, weather = "limpo"
     const attackerStages = normalizeStageMap(attacker?.stages);
     const defenderStages = normalizeStageMap(defender?.stages);
     const attackerUnaware = profile.requiresDamageContest && isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware";
-    const defenderUnaware = profile.requiresDamageContest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
+    const defenderUnaware = profile.requiresDamageContest && !bypassesDefensiveAbility(attacker,defender) && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
     const accuracyStage = defenderUnaware ? 0 : attackerStages.accuracy;
     const ignoresEvasion = ["sacred-sword", "chip-away", "darkest-lariat"].includes(normalizeSlug(move?.name))
         && move?.reference_ruleset !== "champions";
@@ -449,10 +449,7 @@ const SELF_STAGE_CHANGE_MOVES = new Set([
     "overheat", "psycho-boost", "shell-smash", "spin-out", "superpower", "v-create",
 ]);
 
-const PROTECTING_MOVES = new Set([
-    "baneful-bunker", "burning-bulwark", "detect", "endure", "kings-shield",
-    "max-guard", "obstruct", "protect", "silk-trap", "spiky-shield",
-]);
+
 
 const SELF_SACRIFICE_MOVES = new Set([
     "explosion", "final-gambit", "healing-wish", "lunar-dance", "memento",
@@ -524,9 +521,7 @@ export const getStatusBlockReason = (status, target, attacker, { terrain = "nenh
     const types = getDefensiveTypes(target);
     const ability = isAbilityActive(target) ? normalizeSlug(target.ability) : "";
     const sourceAbility = isAbilityActive(attacker) ? normalizeSlug(attacker?.ability) : "";
-    const grounded = !types.includes("flying")
-        && !(isAbilityActive(target) && ability === "levitate")
-        && !(isHeldItemActive(target) && normalizeSlug(target.item) === "air-balloon");
+    const grounded = isGrounded(target);
     if (grounded && terrain === "eletrico" && status === "sleep") return "o Terreno Elétrico impede o sono";
     if (grounded && terrain === "nevoa" && status) return "o Terreno de Névoa impede condições";
     if (ability === "comatose" || ability === "purifying-salt") return `a habilidade ${formatName(ability)} impede a condição`;
@@ -974,7 +969,7 @@ export const applyMoveConsequences = ({
                 ? nextHitKillProtectionDisabled.includes(hitKillProtectionKey)
                 : false,
             survivalGrace: survivalGraceAvailable,
-            critical: Boolean(resolution.attackTest?.critical),
+            critical: Boolean(resolution.criticalHit ?? resolution.attackTest?.critical),
             defenderFumble: Boolean(resolution.defenseTest?.fumble),
             directKnockout: Boolean(resolution.directKnockout || isDirectKnockoutMove(move)),
         })
@@ -1088,7 +1083,7 @@ export const applyMoveConsequences = ({
         const ability = isAbilityActive(target) ? normalizeSlug(target.ability) : "";
         const effects = normalizeVolatileEffects(target.volatileEffects);
         const isConfusion = normalizeSlug(move?.meta?.ailment?.name) === "confusion";
-        if (isConfusion && ability !== "own-tempo" && !effects.some(effect => effect.id === "confusion") && !(resolution.terrain === "nevoa" && !target.types?.includes("flying") && ability !== "levitate")) {
+        if (isConfusion && ability !== "own-tempo" && !effects.some(effect => effect.id === "confusion") && !(resolution.terrain === "nevoa" && isGrounded(target))) {
             const chance = moveEffectChance(move, "ailment_chance", move?.damage_class?.name === "status");
             if (chanceResult(chance, random, effectAdvantage).success) {
                 effects.push({ id: "confusion", sourceMove: moveName, turns: confusionDuration(random) });
@@ -1115,7 +1110,19 @@ export const applyMoveConsequences = ({
         }
     }
 
-    if (moveConnected && PROTECTING_MOVES.has(moveName)) {
+    if (applySelfChanges) {
+        const state = normalizeTraitState(attacker.traitState,attacker.item,attacker.ability);
+        const markers = state.markers.filter(m=>!m.startsWith("protect-chain:"));
+        if (moveConnected && PROTECTION_CHAIN_MOVES.has(moveName)) markers.push("protect-chain:"+Math.min(6,(resolution.protectionCount || 0)+1)+":"+round);
+        replaceEntity(attacker.id,{...attacker,traitState:{...state,markers}});
+    }
+    if (moveConnected && moveName === "laser-focus") {
+        const effects = normalizeVolatileEffects(attacker.volatileEffects).filter(effect=>effect.id!=="laser-focus");
+        effects.push({id:"laser-focus",sourceMove:moveName,turns:2});
+        replaceEntity(attacker.id,{...attacker,volatileEffects:effects});
+        trackedEffect=moveName;
+    }
+    if (moveConnected && SELF_PROTECTION_MOVES.has(moveName)) {
         const effects = normalizeVolatileEffects(attacker.volatileEffects)
             .filter(effect => effect.id !== "protection");
         effects.push({ id: "protection", sourceMove: moveName, turns: 1 });
@@ -1503,7 +1510,7 @@ export const applyMoveConsequences = ({
             sourceName: attacker.name,
             turns: 2,
             amount: Math.max(0, asNumber(resolution.damage)),
-            critical: Boolean(resolution.attackTest?.critical),
+            critical: Boolean(resolution.criticalHit ?? resolution.attackTest?.critical),
             defenderFumble: Boolean(resolution.defenseTest?.fumble),
             directKnockout: Boolean(resolution.directKnockout),
         });
@@ -1663,6 +1670,10 @@ export const applyMoveConsequences = ({
             if (!target.types?.includes(type)) target = recordTraitEvent({...target,types:[type]}, {kind:"ability",sourceId:"color-change",label:"Tipo alterado",detail:"Color Change: "+formatName(type),round});
             replaceEntity(target.id,target);
         }
+        if (target.currentHp > 0 && targetAbilityAtImpact === "stamina") {
+            const hits = hitKill.hits.filter(entry=>entry.appliedDamage>0).length;
+            if(hits) target=applyTraitStage(target,"defense",hits,"ability","stamina","Stamina reagiu a "+hits+" impacto(s)");
+        }
         if (target.currentHp > 0 && targetAbilityAtImpact === "justified" && traitSlug(move?.type?.name) === "dark") target = applyTraitStage(target,"attack",1,"ability","justified","Justified reagiu ao dano de Dark");
         if (target.currentHp > 0 && targetAbilityAtImpact === "water-compaction" && traitSlug(move?.type?.name) === "water") {
             target = applyTraitStage(target, "defense", 2, "ability", "water-compaction", "Water Compaction reagiu ao dano de Water");
@@ -1700,20 +1711,20 @@ export const applyMoveConsequences = ({
         if (contact && target.currentHp <= 0 && targetAbilityAtImpact === "aftermath") {
             attacker = applyTraitDamage(attacker, getBaseMaxHp(attacker) / 4, "ability", targetAbilityAtImpact, "Aftermath reagiu ao nocaute por contato");
         }
-        if (contact && !attacker.status && ["static", "flame-body", "poison-point"].includes(targetAbilityAtImpact)) {
+        if ((contact || targetAbilityAtImpact === "spicy-spray") && attacker.currentHp > 0 && !attacker.status && ["static", "flame-body", "poison-point","spicy-spray"].includes(targetAbilityAtImpact)) {
             const reactiveStatus = targetAbilityAtImpact === "static"
                 ? "paralysis"
-                : targetAbilityAtImpact === "flame-body"
+                : ["flame-body","spicy-spray"].includes(targetAbilityAtImpact)
                     ? "burn"
                     : "poison";
             const blocked = getStatusBlockReason(reactiveStatus, attacker, target, { terrain: resolution.terrain });
-            const roll = chanceResult(30, random);
+            const roll = targetAbilityAtImpact === "spicy-spray" ? {success:true} : chanceResult(30, random);
             if (!blocked && roll.success) {
                 attacker = recordTraitEvent({ ...attacker, status: reactiveStatus }, {
                     kind: "ability",
                     sourceId: targetAbilityAtImpact,
                     label: "Condição aplicada",
-                    detail: `${targetAbilityAtImpact} reagiu ao contato`,
+                    detail: `${targetAbilityAtImpact} reagiu ao impacto`,
                     round,
                 });
                 replaceEntity(attacker.id, attacker);

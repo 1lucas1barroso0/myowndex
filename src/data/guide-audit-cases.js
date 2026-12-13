@@ -105,7 +105,7 @@ export const GUIDE_AUDIT_CASES = {
       ],
       [
         "Dados de Pidgey",
-        "5, 4"
+        "1, 1"
       ],
       [
         "Quem venceu a disputa?",
@@ -114,7 +114,7 @@ export const GUIDE_AUDIT_CASES = {
     ],
     "sources": [
       "src/core/localPokemonRolls.js:rollLocalPokemonOpposition",
-      "src/core/rpgRules.js:rollProportionalAttributeTest"
+      "src/core/rpgRules.js:rollPokemonOpposition"
     ]
   },
   "survival": {

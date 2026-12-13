@@ -11,7 +11,7 @@ import { RPG_RULE_SECTIONS } from "../src/core/rpgRules.js";
 const sequence = values => { let index = 0; return () => { assert.ok(index < values.length, "unexpected random draw"); return values[index++]; }; };
 const token = (id, extra = {}) => ({ id, name: id, speciesName: "pikachu", level: 20, maxHp: 20, currentHp: 20, types: ["normal"], moves: ["tackle"], pp: [35], side: id === "a" ? "ally" : "opponent", stats: { attack: 2, defense: 2, speed: 2 }, originalStats: { attack: 40, defense: 40, speed: 40 }, ...extra });
 const room = (a = {}, b = {}) => normalizeRoomSnapshot({ ...createRoomSnapshot("QA"), phase: "batalha", tokens: [token("a", a), token("b", b)] });
-const move = { name: "tackle", power: 40, accuracy: null, pp: 35, type: { name: "normal" }, damage_class: { name: "physical" }, target: { name: "selected-pokemon" }, meta: {}, stat_changes: [] };
+const move = { name: "tackle", power: 40, accuracy: 100, pp: 35, type: { name: "normal" }, damage_class: { name: "physical" }, target: { name: "selected-pokemon" }, meta: {}, stat_changes: [] };
 const request = { attackerId: "a", defenderId: "b", moveName: "tackle", mode: "normal" };
 const captureRequest = { action: "capture", trainerTokenId: "a", targetId: "b", ball: "poke-ball", wildConfirmed: true };
 

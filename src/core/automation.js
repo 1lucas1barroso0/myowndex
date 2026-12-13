@@ -338,6 +338,7 @@ export const getMoveResolutionProfile = move => {
     const damaging = damageClass === "physical" || damageClass === "special";
     const accuracy = move?.accuracy;
     const requiresDamageContest = damaging && target.affectsPokemon;
+    const requiresOpposedTest = requiresDamageContest && accuracy !== null && accuracy !== undefined && accuracy !== true;
     const requiresAccuracyCheck = Boolean(target.opponentDirected && accuracy !== null && accuracy !== undefined && accuracy !== true);
     const resolutionKind = requiresDamageContest
         ? "attack"
@@ -350,10 +351,11 @@ export const getMoveResolutionProfile = move => {
         damaging,
         effectOnly: !damaging,
         requiresDamageContest,
+        requiresOpposedTest,
         requiresAccuracyCheck,
         resolutionKind,
         resolutionLabel: resolutionKind === "attack"
-            ? "Ataque contra defesa"
+            ? (requiresOpposedTest ? "Ataque contra defesa" : "Dano sem disputa")
             : resolutionKind === "target-effect"
                 ? "Efeito por precisão"
                 : "Efeito por declaração",

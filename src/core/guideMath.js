@@ -27,5 +27,5 @@ export const PAPER_STAT_STEPS = Object.freeze([
     'Para cada atributo, divida seus EVs por 4 e descarte a sobra. Some esse resultado ao IV e ao dobro do atributo-base. Multiplique pelo nível, divida por 100 e descarte a sobra outra vez.',
     'Para HP, some o nível e depois 10. Shedinja é a exceção: seu HP máximo é 1. A natureza não modifica HP.',
     'Para os demais atributos, some 5. Se a natureza aumenta esse atributo, multiplique por 110 e divida por 100; se reduz, multiplique por 90 e divida por 100. Natureza neutra mantém o valor. Descarte a sobra ao final.',
-    'Guarde esses atributos originais para as disputas. Só depois converta para o RPG: HP dividido por 8, os demais por 10. Arredonde ao inteiro mais próximo; na metade exata, HP sobe e outros atributos descem. O máximo de HP nunca fica abaixo de 1.',
+    'Guarde esses atributos originais para calcular os estágios e efeitos que dependem deles. Para as disputas, converta para o RPG: HP dividido por 8, os demais por 10. Arredonde ao inteiro mais próximo; na metade exata, HP sobe e outros atributos descem. O máximo de HP nunca fica abaixo de 1.',
 ]);

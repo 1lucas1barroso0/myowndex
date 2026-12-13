@@ -5,7 +5,7 @@ export const GUIDE_WORKED_SCENES_1_2 = Object.freeze({
     "cena": "Pikachu corre atrás de Pidgey na trilha. Pikachu tenta diminuir a distância; Pidgey se defende tentando continuar à frente. Esta é uma disputa de Velocidade, não um ataque e não gasta PP.",
     "como": [
       "Antes de qualquer dado, o Narrador confirma quem está tentando alcançar quem e se existe alguma vantagem ou obstáculo relevante.",
-      "Consulte a Velocidade original de cada Pokémon, com estágios e modificadores válidos. Cada lado rola dois dados de seis faces; multiplique sua soma pela Velocidade usada na disputa.",
+      "Consulte a Velocidade ajustada de cada Pokémon na escala do RPG. Cada lado rola 2d6; some a diferença de Velocidade ao lado mais rápido.",
       "Compare os dois resultados. Só uma vitória de Pikachu encerra a perseguição imediatamente; um empate deixa Pidgey à frente, pois ele está resistindo à tentativa."
     ],
     "resultado": "Registre se Pikachu conseguiu alcançar Pidgey ou se a perseguição prossegue. Se não conseguiu, não invente um segundo teste gratuito: combine o que mudou antes de tentar outra vez.",

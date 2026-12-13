@@ -19,7 +19,7 @@ const token = (id, specialStat) => ({
 });
 
 const ember = {
-    name: "ember", power: 40, accuracy: 100, pp: 25,
+    name: "ember", power: 40, accuracy: 90, pp: 25,
     type: { name: "fire" }, damage_class: { name: "special" },
     target: { name: "selected-pokemon" },
     meta: { ailment: { name: "burn" }, ailment_chance: 50 }, stat_changes: [],

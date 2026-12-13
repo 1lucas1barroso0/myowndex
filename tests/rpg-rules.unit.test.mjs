@@ -6,7 +6,7 @@ import {
   getRpgScale,
   rollAttributeTest,
   rollPercentTest,
-  rollProportionalAttributeTest,
+  rollPokemonOpposition,
   RPG_RULE_SECTIONS,
 } from "../src/core/rpgRules.js";
 import { randomIntFromUint32 } from "../src/core/random.js";
@@ -51,21 +51,18 @@ test("volatile effects have their own rule without changing the current conditio
   assert.match(volatile.bullets[1], /Trocar encerra o efeito/);
 });
 
-test("proportional attribute tests preserve every point without a hard cap", () => {
-  const low = rollProportionalAttributeTest({ attribute: 10, random: sequence([0.5, 0.5]) });
-  const high = rollProportionalAttributeTest({ attribute: 40, random: sequence([0.5, 0.5]) });
-  assert.equal(low.diceTotal, high.diceTotal);
-  assert.equal(low.total, low.diceTotal * 10);
-  assert.equal(high.total, high.diceTotal * 40);
-  assert.equal(high.total, low.total * 4);
-
-  const advantage = rollProportionalAttributeTest({
-    mode: "advantage",
-    attribute: 25,
-    random: sequence([0, 0.5, 0.999]),
-  });
-  assert.deepEqual(advantage.kept, [4, 6]);
-  assert.equal(advantage.total, 250);
+test("opposed Pokémon rolls subtract the common attribute and keep the difference", () => {
+  const a = rollPokemonOpposition({ attackAttribute: 29, defenseAttribute: 20, random: sequence([0.5,0.5,0.5,0.5]) });
+  const b = rollPokemonOpposition({ attackAttribute: 9, defenseAttribute: 0, random: sequence([0.5,0.5,0.5,0.5]) });
+  assert.deepEqual(a, b);
+  assert.equal(a.attack.attribute, 9);
+  assert.equal(a.defense.attribute, 0);
+  assert.equal(a.attack.total, 17);
+  assert.equal(a.defense.total, 8);
+  assert.equal(a.success, true);
+  const d = rollPokemonOpposition({ attackAttribute: 20, defenseAttribute: 29, random: sequence([0.5,0.5,0.5,0.5]) });
+  assert.equal(d.defense.attribute, 9);
+  assert.equal(d.success, false);
 });
 
 test("attribute tests implement normal, advantage and defender-wins-ties", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getHitKillProtectionKey } from "../src/core/automation.js";
-import { applyEndOfRoundEffects, createRoomSnapshot } from "../src/core/room.js";
+import { applyEndOfRoundEffects, createRoomSnapshot, swapTeamPokemonInSnapshot } from "../src/core/room.js";
 import { consumeHeldItem, setAbilitySuppressed } from "../src/core/traitMechanics.js";
 
 const token = (id, patch = {}) => ({
@@ -147,4 +147,14 @@ test("Magic Guard on a seeded target prevents drain, and residual healing never 
   const fainted = end([token("source", { currentHp: 0, item: "big-root", volatileEffects: [{ id: "aqua-ring" }] }), seeded()]);
   assert.equal(partner(fainted).currentHp, 0);
   assert.equal(fainted.effects.some(effect => effect.tokenId === "source" && effect.kind === "heal"), false);
+});
+
+test('a regular switch transfers Leech Seed recovery to the replacement, not the bench',()=>{
+  const room={...createRoomSnapshot('Seed swap'),phase:'batalha',tokens:[token('source',{teamId:'team',currentHp:20}),seeded()],benchTokens:[token('replacement',{teamId:'team',currentHp:20,side:'ally'})]};
+  const switched=swapTeamPokemonInSnapshot(room,'source','replacement');
+  assert.equal(switched.swapped,true);
+  const result=applyEndOfRoundEffects(switched.room,()=>.5);
+  assert.equal(partner(result,'replacement').currentHp,30);
+  assert.equal(partner(result,'target').currentHp,70);
+  assert.equal(result.room.benchTokens[0].currentHp,20);
 });

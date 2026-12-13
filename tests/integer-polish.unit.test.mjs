@@ -20,7 +20,7 @@ import { awardRoomPokemonExperience } from "../src/core/roomExperience.js";
 const token = (patch={}) => normalizeRoomToken({ id:"a", name:"Parceiro", speciesName:"pikachu", speciesId:25, side:"ally", level:20,
     maxHp:10, currentHp:10, moves:["tackle"], pp:[35], canDynamax:true, dynamaxLevel:10,
     types:["normal"], originalStats:{hp:80,attack:40,defense:40,speed:40}, ...patch });
-const move={name:"tackle",power:40,accuracy:null,pp:35,type:{name:"normal"},damage_class:{name:"physical"},target:{name:"selected-pokemon"},meta:{},stat_changes:[]};
+const move={name:"tackle",power:40,accuracy:100,pp:35,type:{name:"normal"},damage_class:{name:"physical"},target:{name:"selected-pokemon"},meta:{},stat_changes:[]};
 
 test("integer remainder sampling has the exact requested mean with no minimum inflation",()=>{
     for(let denominator=1;denominator<=160;denominator++)for(let numerator=0;numerator<=denominator*3;numerator++){

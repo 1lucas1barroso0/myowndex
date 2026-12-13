@@ -528,15 +528,16 @@ export default function CombatAssistant({
                                 return (
                                     <article key={entry.target?.id || `field-${index}`}>
                                         <strong>{targetName}</strong>
+                                        {resolution.profile.damaging && !resolution.profile.requiresOpposedTest && <span>Dano sem disputa de 2d6. Respeita imunidades e bloqueios.</span>}
                                         {resolution.attackTest && resolution.defenseTest && (
                                             <span>
                                                 {resolution.contestSuccess ? "Ataque venceu a disputa." : "Defesa venceu a disputa."}
-                                                {" "}Dados: ataque {resolution.attackTest.diceTotal} · defesa {resolution.defenseTest.diceTotal}. Atributos e modificadores foram aplicados automaticamente.
+                                                {" "}Ataque: {resolution.attackTest.diceTotal}{resolution.attackTest.attribute > 0 ? ` + ${resolution.attackTest.attribute}` : ""} = {resolution.attackTest.total} · Defesa: {resolution.defenseTest.diceTotal}{resolution.defenseTest.attribute > 0 ? ` + ${resolution.defenseTest.attribute}` : ""} = {resolution.defenseTest.total}.
                                             </span>
                                         )}
                                         <span>
                                             {resolution.accuracyTest.automatic
-                                                ? "Sem teste de precisão."
+                                                ? (resolution.accuracyState.baseAccuracy == null ? "Sem teste de precisão." : "Precisão garantida: sem d100.")
                                                 : `Precisão ${resolution.accuracyTest.result} · chance ${resolution.accuracyTest.chance}%${resolution.accuracyTest.rolls.length > 1 ? " com dois d100" : ""}.`}
                                             {resolution.accuracyState.baseAccuracy != null && resolution.accuracyState.baseAccuracy !== resolution.adjustedAccuracy
                                                 ? ` Base ${resolution.accuracyState.baseAccuracy}%, ajustada por Precisão/Evasão.`

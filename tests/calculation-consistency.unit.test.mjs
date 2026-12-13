@@ -6,7 +6,7 @@ import { rollIntegerRatio, rollIntegerHpEffect, resolveExperienceProgress, rollD
 import { rollAttributeTest, rollPercentTest, getNextLevelXp } from '../src/core/rpgRules.js';
 import { countTrainerOutcomes, getGuideLevelProgress } from '../src/core/guideMath.js';
 import { localRollOdds } from '../src/core/localRolls.js';
-import { getBattleContestAttribute, getBattleSpeed } from '../src/core/battleStats.js';
+import { getBattleContestAttribute, getBattleSpeed, getBattleRpgAttribute } from '../src/core/battleStats.js';
 import { localOpposedAttribute } from '../src/core/localPokemonRolls.js';
 import { calculateCaptureChance, CAPTURE_BALLS } from '../src/core/capture.js';
 import { calculateDynamicMovePower } from '../src/core/specialMechanics.js';
@@ -57,19 +57,19 @@ test('the original staged stat drives the same opposition, initiative and dynami
     const expected=Math.max(1,stage>=0?fraction(raw*(2+stage),2):fraction(raw*2,2-stage));
     const p=token({originalStats:{attack:raw,speed:raw},stages:{attack:stage,speed:stage}});
     assert.equal(getBattleContestAttribute(p,'attack'),expected);
-    assert.equal(localOpposedAttribute(p,'attack',{}),expected);
+    assert.equal(localOpposedAttribute(p,'attack',{}),getBattleRpgAttribute(p,'attack'));
     assert.equal(getBattleSpeed(p,{}).speed,expected);
   }
   const a=token({originalStats:{speed:99},stats:{speed:10},item:'choice-scarf',status:'paralysis'});
   const d=token({id:'b',side:'opponent',originalStats:{speed:150},stats:{speed:15}});
   const speed=getBattleSpeed(a,{}).speed;
   assert.equal(speed,74);
-  assert.equal(localOpposedAttribute(a,'speed',{}),speed);
+  assert.equal(localOpposedAttribute(a,'speed',{}),7);
   assert.equal(calculateDynamicMovePower({move:{name:'gyro-ball'},attacker:a,defender:d}).power,Math.floor(25*150/speed)+1);
   const rain=token({ability:'swift-swim',originalStats:{speed:100}});
   assert.equal(calculateDynamicMovePower({move:{name:'electro-ball'},attacker:rain,defender:token({originalStats:{speed:100}}),weather:'chuva'}).power,80);
-  const turn=buildInitiative({...createRoomSnapshot('Velocidade'),tokens:[a,d]},entropy([.8,.8,.1,.1]));
-  assert.equal(turn.results.find(r=>r.tokenId==='a').speedAttribute,speed);
+  const turn=buildInitiative({...createRoomSnapshot('Velocidade'),tokens:[a,d]},entropy([.6,.6,.1,.1]));
+  assert.equal(turn.results.find(r=>r.tokenId==='a').speedAttribute,7);
 });
 
 test('power depending on current HP uses exact integer ratios in every reachable small HP state',()=>{
@@ -185,7 +185,7 @@ test('adaptive attacks choose the real staged stat and apply modifiers of the ch
   const result=calculateMoveResolution({attacker:a,defender:d,move,random:entropy([.7,.7,.1,.1,.1,.5])});
   assert.equal(result.attackKey,'attack');
   assert.equal(result.statProfile.damageClass,'physical');
-  assert.equal(result.contestAttributes.attacker,104);
+  assert.equal(result.contestAttributes.attacker,10);
   const regular=calculateMoveResolution({attacker:{...a,item:''},defender:d,move,random:entropy([.7,.7,.1,.1,.1,.5])});
   assert.ok(result.rawDamagePerHit>regular.rawDamagePerHit);
   assert.equal(result.rawDamagePerHit,24);
@@ -201,15 +201,15 @@ test('stage-ignoring moves preserve the difference between earlier games and Cha
   const invoke=(attacker,defender,selected)=>calculateMoveResolution({attacker,defender,move:selected,random:entropy([.7,.7,.1,.1,.1,.5])});
   const historical=invoke(a,d,move);
   const champions=invoke(a,d,{...move,reference_ruleset:'champions'});
-  assert.equal(historical.contestAttributes.defender,100);
-  assert.equal(champions.contestAttributes.defender,100);
+  assert.equal(historical.contestAttributes.defender,10);
+  assert.equal(champions.contestAttributes.defender,10);
   assert.equal(historical.adjustedAccuracy,100);
   assert.equal(champions.adjustedAccuracy,50);
   const ordinary={...move,name:'tackle',type:{name:'normal'},accuracy:90};
   assert.equal(adjustMoveAccuracy({move:ordinary,attacker:token({ability:'unaware'}),defender:d}).adjustedAccuracy,90);
   assert.equal(adjustMoveAccuracy({move:ordinary,attacker:token({stages:{accuracy:3}}),defender:token({ability:'unaware'})}).adjustedAccuracy,90);
   const foul=invoke(a,token({id:'b',stages:{attack:2}}),{...ordinary,name:'foul-play'});
-  assert.equal(foul.contestAttributes.attacker,200);
+  assert.equal(foul.contestAttributes.attacker,20);
 });
 
 test('HP payment fails before any benefit, and an existing Substitute cannot be replaced for free',async()=>{
@@ -235,4 +235,30 @@ test('HP payment fails before any benefit, and an existing Substitute cannot be 
   const retained=apply(sub,substitute,blocked);
   assert.equal(retained.currentHp,11);
   assert.equal(retained.volatileEffects.find(e=>e.id==='substitute').amount,1);
+});
+
+test('numeric damage, automatic damage and indirect actions use only their required dice',()=>{
+  const move={name:'tackle',power:40,accuracy:100,type:{name:'normal'},damage_class:{name:'physical'},target:{name:'selected-pokemon'}};
+  const attacker=token({originalStats:{attack:290}}), defender=token({id:'b',originalStats:{defense:200}});
+  const resolve=(m,a=attacker,d=defender)=>calculateMoveResolution({attacker:a,defender:d,move:m,random:entropy([.6,.6,.1,.1,.5,.5])});
+  const matched=resolve(move);
+  assert.equal(matched.attackTest.attribute,9);
+  assert.equal(matched.defenseTest.attribute,0);
+  assert.deepEqual(matched.accuracyTest.rolls,[]);
+  assert.equal(matched.damageHit,true);
+  const lower=resolve({...move,accuracy:90});
+  assert.ok(lower.accuracyTest.rolls.length>0);
+  assert.ok(resolve(move,attacker,{...defender,stages:{evasion:1}}).accuracyTest.rolls.length>0);
+  const auto=resolve({...move,accuracy:null},attacker,{...defender,originalStats:{defense:900}});
+  assert.equal(auto.attackTest,null);
+  assert.equal(auto.defenseTest,null);
+  assert.deepEqual(auto.accuracyTest.rolls,[]);
+  assert.equal(auto.damageHit,true);
+  assert.equal(resolve({...move,accuracy:null},attacker,{...defender,types:['ghost']}).damageHit,false);
+  for(const accuracy of [null,100,90]){
+    const status=resolve({...move,name:'growl',power:null,accuracy,damage_class:{name:'status'}});
+    assert.equal(status.attackTest,null);
+    assert.equal(status.defenseTest,null);
+    assert.equal(status.accuracyTest.rolls.length,accuracy===90?1:0);
+  }
 });

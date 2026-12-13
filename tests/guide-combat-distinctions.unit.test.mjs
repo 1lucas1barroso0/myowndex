@@ -29,7 +29,7 @@ test('RPG: increasing an offensive attribute changes the contest and ceiling, no
     const boosted = resolve({ stages: { attack: 2 } });
     assert.equal(regular.damageHit, true);
     assert.equal(boosted.damageHit, true);
-    assert.equal(boosted.attackTest.total, 2 * regular.attackTest.total);
+    assert.equal(boosted.attackTest.total, regular.attackTest.total + 15);
     assert.equal(boosted.ceiling, 2 * regular.ceiling);
     assert.equal(boosted.rawDamagePerHit, regular.rawDamagePerHit);
     const band = resolve({ item: 'choice-band' });
@@ -44,11 +44,11 @@ test('RPG: increasing an offensive attribute changes the contest and ceiling, no
 test('RPG: defense can prevent damage; Assault Vest mitigates without improving the contest', () => {
     const regular = resolve();
     const defended = resolve({}, { stages: { defense: 2 } });
-    assert.equal(defended.defenseTest.total, 2 * regular.defenseTest.total);
+    assert.equal(defended.defenseTest.total, regular.defenseTest.total + 15);
     assert.equal(defended.moveConnected, true);
     assert.equal(defended.damageHit, false);
     assert.equal(defended.damage, 0);
-    const special = { ...move, name: 'swift', power: 60, accuracy: null, damage_class: { name: 'special' } };
+    const special = { ...move, name: 'water-pulse', power: 60, accuracy: 100, damage_class: { name: 'special' } };
     const unmodified = resolve({}, {}, special);
     const vest = resolve({}, { item: 'assault-vest' }, special);
     assert.equal(vest.defenseTest.total, unmodified.defenseTest.total);
@@ -70,7 +70,7 @@ test('Body Press uses Defense in its contest and ceiling; Unaware ignores releva
     const plain = resolve({}, {}, bodyPress);
     const ironDefense = resolve({ stages: { defense: 2 } }, {}, bodyPress);
     const attackBoost = resolve({ stages: { attack: 2 } }, {}, bodyPress);
-    assert.equal(ironDefense.attackTest.total, 2 * plain.attackTest.total);
+    assert.equal(ironDefense.attackTest.total, plain.attackTest.total + 15);
     assert.equal(ironDefense.ceiling, 2 * plain.ceiling);
     assert.equal(ironDefense.rawDamagePerHit, plain.rawDamagePerHit);
     assert.equal(attackBoost.attackTest.total, plain.attackTest.total);
@@ -99,9 +99,9 @@ test('Guide makes turn order, direct KO, passive effects, field and automation l
     assert.match(byId['3.3'].body, /ainda não faz o teste de usos consecutivos/);
     assert.match(byId['3.4'].body, /Guillotine.*Sturdy/);
     assert.match(byId['6.3'].body, /1\/8 do HP máximo/);
-    assert.match(byId['6.4'].body, /Stealth Rock.*não registra automaticamente/s);
+    assert.match(byId['6.4'].body, /não registra automaticamente.*Stealth Rock/s);
     assert.match(byId['7.1'].body, /Stamina, Supreme Overlord e Spicy Spray ainda precisam do Narrador/);
-    assert.match(byId['7.3'].body, /Z-Move.*dispensa precisão.*disputa/);
+    assert.match(byId['7.3'].body, /Z-Move.*dispensa a disputa e o teste de precisão/);
     assert.match(byId['8.2'].body, /não promete automação/);
 });
 

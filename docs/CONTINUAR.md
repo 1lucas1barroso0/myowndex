@@ -1,6 +1,6 @@
 # Estado atual — MyOwnDex 2.4.1
 
-**Versão atual: 2.4.3.**
+**Versão atual: 2.4.4.**
 
 Referência oficial atualizada: catálogo PokeAPI/Showdown, PP fixos de Champions, efeitos e características compartilhados entre ficha e batalha. Consulte `REFERENCIA-OFICIAL-2.3.22.md`.
 
@@ -123,7 +123,7 @@ No Campo dos Dados, Box e Pokémon são escolhas separadas. O contador acompanha
 
 Alterações salvas em outra aba são reconhecidas pela revisão verificada do armazenamento, inclusive no intervalo anterior ao commit do IndexedDB. Uma cópia antiga em memória não pode encobrir essa revisão. A leitura continua protegendo dados quando o dispositivo não permite atualizar uma das cópias.
 
-A iniciativa da Aventura e do Campo usa uma fila comum com sprites. Antes de rolar, cada Pokémon confirma um movimento ou Outra ação, sem gastar PP ou executar o movimento. A prioridade efetiva considera o movimento e as habilidades ativas, incluindo Prankster, Gale Wings e Triage. Dentro da mesma prioridade, permanece a ponderação proporcional de 2d6 pela Velocidade efetiva, com os modificadores existentes e desempate entre os realmente empatados.
+A iniciativa da Aventura e do Campo usa uma fila comum com sprites. Antes de rolar, cada Pokémon confirma um movimento ou Outra ação, sem gastar PP ou executar o movimento. A prioridade efetiva considera o movimento e as habilidades ativas, incluindo Prankster, Gale Wings e Triage. Dentro da mesma prioridade, usa 2d6 mais a diferença da Velocidade efetiva na escala do RPG, com os modificadores existentes e desempate entre os realmente empatados.
 
 Cada rodada oferece somente sua ação atual: escolher, rolar, avançar ou encerrar. A escolha confirmada acompanha a rodada; controles, ações e servidor impedem mudar a prioridade depois da iniciativa ou refazer a ordem no meio dela. Encerrar aplica os efeitos finais, libera novas escolhas e prepara a próxima rolagem. A intervenção do Treinador continua separada do turno do Pokémon. A vantagem do teste secundário depende da diferença dos dados mantidos, com sucesso na disputa quando exigido; os atributos não criam essa vantagem. A Aventura prioriza o campo e recolhe preparação/participantes; o Gerador abre compacto e expande após gerar os resultados.
 

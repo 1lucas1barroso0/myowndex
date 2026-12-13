@@ -522,7 +522,7 @@ test("the internal Guide is the canonical source and explains hit kill protectio
   assert.match(rules, /25% de chance de descongelar/);
   assert.match(localPanel, /lock\.current/);
   assert.match(localPanel, /entry\.id/);
-  assert.match(rules, /cada lado multiplica essa soma pelo atributo original usado no teste/);
+  assert.match(rules, /cada lado soma aos dados o atributo ajustado na escala do RPG/);
   assert.match(rules, /O MyOwnDex faz essa conta/);
   assert.match(localPanel, /\["attribute","2d6","Teste"\]/);
   assert.doesNotMatch(localPanel, /Teste simples|Para testes simples/);
@@ -536,8 +536,7 @@ test("the internal Guide is the canonical source and explains hit kill protectio
   assert.match(guide, /Atributo ou poder ÷ \{RPG_SCALE_DIVISOR\}/);
   assert.match(guide, /HP ÷ \{RPG_HP_DIVISOR\}/);
   assert.doesNotMatch(guide, /÷ 20/);
-  assert.match(combat, /Atributos e modificadores foram aplicados automaticamente/);
-  assert.doesNotMatch(combat, /attackTest\.total/);
+  assert.match(combat, /attackTest\.total/);
   assert.doesNotMatch(combat, /contestAttributes\.attacker/);
 });
 

@@ -1,7 +1,7 @@
 import { applySemLendasRoomPatch, copySemLendasTeam, findSemLendasEntry, semLendasRoutes, validateSemLendasTeam } from "./semLendas.js";
 import { recordSemLendasGimmick, semLendasFormat, SEM_LENDAS_EDITION } from "./semLendasFormat.js";
 import { getGimmickChoices } from "./battleGimmicks.js";
-import { getBattleContestAttribute, getBattleSpeed } from "./battleStats.js";
+import { getBattleRpgAttribute, getBattleRpgSpeed } from "./battleStats.js";
 import { commanderEffect, isCommanderGuest, clearBrokenCommanderLinks } from "./commander.js";
 import { rollDamageVariation, rollIntegerRatio, getBaseMaxHp, getBaseCurrentHp } from "./integerRules.js";
 import { resolveExceptionalWeather,ordinaryWeather,specialWeatherMoveBlocked } from "./exceptionalWeather.js";
@@ -50,7 +50,7 @@ import {
     resolveDamageSequence,
     stageMultiplier,
 } from "./automation.js";
-import { getDamageCeiling, rollPercentTest, rollProportionalAttributeTest } from "./rpgRules.js";
+import { getDamageCeiling, rollPercentTest, rollAttributeTest, rollPokemonOpposition } from "./rpgRules.js";
 import { randomChance, randomChoice, randomInt, randomUnit, rollD6, SecureRandomError } from "./random.js";
 import { compactTeam, createId, getPokemonConsumedItem, getPokemonItemOrigin, normalizeTeam, touchTeam } from "./team.js";
 import { EV_STAT_KEYS, normalizeGrowthData } from "./experience.js";
@@ -937,7 +937,10 @@ export const swapTeamPokemonInSnapshot = (snapshot, outgoingTokenId, incomingTok
         lastActionRound: voluntaryBattleSwitch ? room.round : Math.max(outgoing.lastActionRound, incoming.lastActionRound),
         ...((room.phase === "batalha" || room.initiative.length > 0) ? { battleParticipated: true, battleEntryLevel: incoming.battleEntryLevel || incoming.level } : {}),
     };
-    const tokens = room.tokens.map((token, index) => index === outgoingIndex ? entered : token);
+    const tokens = room.tokens.map((token, index) => index === outgoingIndex ? entered : {
+        ...token, volatileEffects: token.volatileEffects.map(effect => effect.id === "leech-seed" && effect.sourceTokenId === outgoing.id
+            ? { ...effect, sourceTokenId: entered.id, sourceName: entered.name } : effect),
+    });
     const benchTokens = room.benchTokens.map((token, index) => index === incomingIndex ? benched : token);
     const initiative = room.initiative.map(tokenId => tokenId === outgoing.id ? entered.id : tokenId);
     const activated = activateEnteredTokens({ ...room, tokens }, tokens, [entered.id]);
@@ -1912,23 +1915,21 @@ export const buildInitiative = (snapshot, random) => {
         ? { ...token, battleParticipated: true, battleEntryLevel: token.battleEntryLevel || token.level } : token) };
     if (room.initiative.length) throw new RangeError("A rodada já começou. Encerre os turnos antes de rolar uma nova iniciativa.");
     room.tokens=applyMirrorHerbs(room.tokens,activateCommanderPairs(room.tokens,room.round),room.round);
-    const results = room.tokens.filter(token => !token.hidden && !token.captured && token.currentHp > 0 && !isCommanderGuest(token)).map(token => {
-        const { speed: effectiveSpeed, traitState } = getBattleSpeed(token, { weather: ordinaryWeather(isWeatherSuppressed(room.tokens) ? "limpo" : room.weather), round: room.round });
-        const test = rollProportionalAttributeTest({
-            mode: "normal",
-            attribute: effectiveSpeed,
-            random,
-        });
+    const participants = room.tokens.filter(token => !token.hidden && !token.captured && token.currentHp > 0 && !isCommanderGuest(token));
+    const speeds = participants.map(token => {
+        const { speed, traitState } = getBattleRpgSpeed(token, { weather: ordinaryWeather(isWeatherSuppressed(room.tokens) ? "limpo" : room.weather), round: room.round });
+        return { token, speed, traitState };
+    });
+    const results = speeds.map(({ token, speed, traitState }) => {
+        const priority = token.priority || 0;
+        const group = speeds.filter(other => (other.token.priority || 0) === priority);
+        const common = Math.min(...group.map(other => other.speed));
+        const test = group.length > 1 ? rollAttributeTest({ attribute: speed - common, random }) : null;
         return {
-            tokenId: token.id,
-            priority: token.priority || 0,
-            total: test.total,
-            diceTotal: test.diceTotal,
-            speedAttribute: effectiveSpeed,
-            dice: test.kept,
-            tieBreak: null,
-            tieBreakRolls: [],
-            traitState,
+            tokenId: token.id, priority, total: test?.total ?? 0,
+            diceTotal: test?.diceTotal ?? 0, speedAttribute: speed,
+            modifier: speed - common, dice: test?.kept ?? [],
+            tieBreak: null, tieBreakRolls: [], traitState,
         };
     });
     const tiedResults = new Map();
@@ -1991,43 +1992,32 @@ export const calculateMoveResolution = ({
     const statProfile = getMoveStatProfile({ move, attacker, defender });
     const attackKey = statProfile.attackKey;
     const defenseKey = statProfile.defenseKey;
-    const attackerStagesIgnored = profile.requiresDamageContest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
-    const defenderStagesIgnored = profile.requiresDamageContest && (
+    const attackerStagesIgnored = profile.requiresOpposedTest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
+    const defenderStagesIgnored = profile.requiresOpposedTest && (
         (isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware")
         || ["sacred-sword", "chip-away", "darkest-lariat"].includes(normalizeSlug(move?.name))
     );
     const offensiveToken = statProfile.attackSource === "defender" ? defender : attacker;
-    const attackAttribute = profile.requiresDamageContest
-        ? getBattleContestAttribute(offensiveToken, attackKey, attackerStagesIgnored)
+    const attackAttribute = profile.requiresOpposedTest
+        ? getBattleRpgAttribute(offensiveToken, attackKey, attackerStagesIgnored)
         : 1;
-    const defenseAttribute = profile.requiresDamageContest
-        ? getBattleContestAttribute(defender, defenseKey, defenderStagesIgnored)
+    const defenseAttribute = profile.requiresOpposedTest
+        ? getBattleRpgAttribute(defender, defenseKey, defenderStagesIgnored)
         : 1;
-    const attackTest = profile.requiresDamageContest
-        ? rollProportionalAttributeTest({
-            mode,
-            attribute: attackAttribute,
-            random,
-        })
+    const contest = profile.requiresOpposedTest
+        ? rollPokemonOpposition({ attackAttribute, defenseAttribute, mode, random })
         : null;
-    const defenseTest = profile.requiresDamageContest
-        ? rollProportionalAttributeTest({
-            mode: "normal",
-            attribute: defenseAttribute,
-            random,
-        })
-        : null;
-    const contestSuccess = profile.requiresDamageContest
-        ? attackTest.total > defenseTest.total
-        : true;
+    const attackTest = contest?.attack ?? null;
+    const defenseTest = contest?.defense ?? null;
+    const contestSuccess = contest?.success ?? true;
     const accuracyState = adjustMoveAccuracy({ move, attacker, defender, weather: effectiveWeather });
-    const accuracyTest = accuracyState.automatic
+    const accuracyTest = accuracyState.automatic || accuracyState.adjustedAccuracy >= 100
         ? { automatic: true, rolls: [], result: null, chance: accuracyState.adjustedAccuracy, success: true }
         : {
             automatic: false,
             ...rollPercentTest({
                 chance: accuracyState.adjustedAccuracy,
-                advantage: profile.requiresDamageContest && contestSuccess && attackTest.diceTotal - defenseTest.diceTotal > 1,
+                advantage: Boolean(contestSuccess && attackTest && defenseTest && attackTest.diceTotal - defenseTest.diceTotal > 1),
                 random,
             }),
         };
@@ -2159,7 +2149,7 @@ export const calculateMoveResolution = ({
         defenderStagesIgnored,
         statProfile,
         contestSuccess,
-        contestAttributes: profile.requiresDamageContest ? { attacker: attackAttribute, defender: defenseAttribute } : null,
+        contestAttributes: profile.requiresOpposedTest ? { attacker: attackAttribute, defender: defenseAttribute } : null,
         accuracy: accuracyState.baseAccuracy,
         adjustedAccuracy: accuracyState.adjustedAccuracy,
         accuracyState,

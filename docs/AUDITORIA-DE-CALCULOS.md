@@ -44,3 +44,7 @@ Testes de intervalos, fórmulas, fronteiras e casos reais não são uma prova de
 ## Complemento — 2.4.3
 
 As regras 3.3 e 7.1, seus procedimentos de mesa, a descrição de Unaware e o retorno dos cálculos expressam a mesma mecânica: em movimentos de dano, Unaware ignora os estágios ofensivos e de Precisão do atacante ao defender, e os defensivos e de Evasão do alvo ao atacar. O teste de regressão cobre aumentos e reduções, movimentos de Status e a distinção de Sacred Sword em Champions. A revisão não muda o cálculo da 2.4.2.
+
+## Complemento — 2.4.4
+
+Substitui a regra de disputa proporcional das versões anteriores: Aventura, Dados e testes de Pokémon usam 2d6 + atributo ajustado na escala RPG; subtraem o menor atributo dos dois lados (ou do grupo de mesma prioridade na iniciativa). Um golpe de dano com precisão numérica exige essa disputa. O d100 é reservado à precisão ajustada abaixo de 100%; movimentos sem precisão não exigem nem disputa nem d100, embora preservem bloqueios, imunidades, requisitos e variações de dano. Status não disputa atributos. Prioridade decide primeiro; só participantes da mesma prioridade rolam Velocidade. Os atributos originais continuam necessários às fórmulas próprias de movimentos de Poder variável. Leech Seed transfere a recuperação na troca pelo painel. As armadilhas de entrada comuns continuam acompanhadas pelo Narrador; o Guia especifica os danos e condições.

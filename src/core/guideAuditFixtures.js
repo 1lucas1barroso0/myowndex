@@ -71,10 +71,10 @@ export function reproduceGuideCases() {
     const rested=restPokemon({...token('eevee',20),currentHp:1},'short',restScene);
     const group=resolveGroupOutcome([{success:false,essential:true},{success:true,essential:true}]);
     const runner=token('pikachu'),bird=token('pidgey',5,'opponent');
-    const race=rollLocalPokemonOpposition({snapshot:{tokens:[runner,bird]},attackerId:runner.id,defenderId:bird.id,attackerStat:'speed',defenderStat:'speed',mode:'advantage',random:trace([.8,.6,.1,.8,.6])});
+    const race=rollLocalPokemonOpposition({snapshot:{tokens:[runner,bird]},attackerId:runner.id,defenderId:bird.id,attackerStat:'speed',defenderStat:'speed',mode:'advantage',random:trace([.8,.6,.1,.1,.1])});
     let chase={escape:0,danger:0};
     for(let attempt=0;attempt<3;attempt++){
-        const contest=rollLocalPokemonOpposition({snapshot:{tokens:[runner,bird]},attackerId:runner.id,defenderId:bird.id,attackerStat:'speed',defenderStat:'speed',mode:'normal',random:trace([.8,.6,.8,.6])});
+        const contest=rollLocalPokemonOpposition({snapshot:{tokens:[runner,bird]},attackerId:runner.id,defenderId:bird.id,attackerStat:'speed',defenderStat:'speed',mode:'normal',random:trace([.8,.6,.1,.1])});
         chase=advanceChase(chase,contest.success);
     }
     const earth=token('geodude',5,'opponent');
@@ -105,7 +105,7 @@ export function reproduceGuideCases() {
         race:{title:'Pikachu tenta alcançar Pidgey com vantagem',reference:'RPG; disputa de Velocidade nos Dados',
             setup:'Pikachu e Pidgey de teste no nível 5, Hardy, IVs 31 e nenhum EV. O Narrador combinou vantagem para Pikachu antes da disputa. Os resultados de dados desta execução estão registrados abaixo.',
             rows:[['Dados rolados para Pikachu',race.attack.dice.join(', ')],['Dados mantidos para Pikachu',race.attack.kept.join(', ')],['Dados de Pidgey',race.defense.dice.join(', ')],['Quem venceu a disputa?',race.winner]],
-            sources:['src/core/localPokemonRolls.js:rollLocalPokemonOpposition','src/core/rpgRules.js:rollProportionalAttributeTest']},
+            sources:['src/core/localPokemonRolls.js:rollLocalPokemonOpposition','src/core/rpgRules.js:rollPokemonOpposition']},
         survival:{title:'Eevee usa Tackle; Pikachu conserva sua chance de continuar',reference:'RPG; proteção geral disponível',
             setup:'Eevee e Pikachu de teste no nível 20, Hardy, IVs 31 e nenhum EV. Pikachu começa com HP cheio, sem item e sem ter usado a proteção. Nesta execução, Eevee venceu a disputa e o Tackle foi crítico.',
             rows:[['Pikachu antes de Tackle',hp(duel.tokens.find(p=>p.id==='pikachu'))],['Pikachu depois da ação',hp(saved)],['Proteção registrada como usada?',survival.nextSnapshot.hitKillProtectionUsed.length?'Sim':'Não']],

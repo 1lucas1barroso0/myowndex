@@ -329,7 +329,7 @@ test("battle progress returns to the linked Box without erasing journey details"
   assert.equal(untouched[0], team);
 });
 
-test("initiative uses proportional 2d6 weighted by effective Speed", () => {
+test("initiative sums the effective Speed difference", () => {
   const first = addTeamToSnapshot(createRoomSnapshot("Teste"), team, "ally").room;
   const baseSpeed = Math.max(1, first.tokens[0].originalStats.speed);
   const second = {
@@ -346,10 +346,10 @@ test("initiative uses proportional 2d6 weighted by effective Speed", () => {
   };
   const result = buildInitiative(second, sequence([0.999, 0.999, 0, 0]));
   assert.equal(result.room.initiative[0], first.tokens[0].id);
-  assert.equal(result.results[0].total, result.results[0].diceTotal * result.results[0].speedAttribute);
+  assert.equal(result.results[0].total, result.results[0].diceTotal + result.results[0].modifier);
 });
 
-test("initiative keeps the same dice relevance when Speed scales proportionally", () => {
+test("initiative uses additive Speed differences", () => {
   const base = addTeamToSnapshot(createRoomSnapshot("Teste"), team, "ally").room;
   const resolve = (fastSpeed, slowSpeed) => buildInitiative({
     ...base,
@@ -359,12 +359,12 @@ test("initiative keeps the same dice relevance when Speed scales proportionally"
     ],
   }, sequence([0.5, 0.5, 0.5, 0.5]));
   const low = resolve(110, 100);
-  const high = resolve(220, 200);
+  const high = resolve(210, 200);
   assert.equal(low.room.initiative[0], "fast");
   assert.equal(high.room.initiative[0], "fast");
   assert.equal(
-    low.results.find(entry => entry.tokenId === "fast").total / low.results.find(entry => entry.tokenId === "slow").total,
-    high.results.find(entry => entry.tokenId === "fast").total / high.results.find(entry => entry.tokenId === "slow").total,
+    low.results.find(entry => entry.tokenId === "fast").total - low.results.find(entry => entry.tokenId === "slow").total,
+    high.results.find(entry => entry.tokenId === "fast").total - high.results.find(entry => entry.tokenId === "slow").total,
   );
 });
 
@@ -381,7 +381,7 @@ test("initiative spends quick rolls only on participants that are actually tied"
   const alpha = { ...base.tokens[0], id: "alpha", name: "Alpha", priority: 0, stats: { ...base.tokens[0].stats, speed: 0 }, originalStats: { ...base.tokens[0].originalStats, speed: 0 } };
   const beta = { ...alpha, id: "beta", name: "Beta" };
   const faster = { ...base.tokens[0], id: "faster", name: "Faster", priority: 1 };
-  const values = [0, 0, 0, 0, 0, 0, 0, 0.999];
+  const values = [0, 0, 0, 0, 0, 0.999];
   let draws = 0;
   const result = buildInitiative(
     { ...base, tokens: [alpha, beta, faster] },
@@ -389,7 +389,7 @@ test("initiative spends quick rolls only on participants that are actually tied"
   );
 
   const byId = Object.fromEntries(result.results.map(entry => [entry.tokenId, entry]));
-  assert.equal(draws, 8, "three 2d6 tests plus two tie-break dice should be enough");
+  assert.equal(draws, 6, "only two matching priorities roll 2d6 and tie-break");
   assert.equal(byId.faster.tieBreak, null);
   assert.equal(byId.alpha.tieBreak, 1);
   assert.equal(byId.beta.tieBreak, 6);
@@ -536,7 +536,7 @@ test("move resolution honors defender ties, STAB, typing and level ceiling", () 
     attacker,
     defender,
     move,
-    random: sequence([0.8, 0.8, 0, 0, 0, 0, .5]),
+    random: sequence([0.8, 0.8, 0, 0, .5]),
   });
   assert.equal(success.hit, true);
   assert.equal(success.baseDamage, 4);
@@ -572,7 +572,7 @@ test("move resolution honors defender ties, STAB, typing and level ceiling", () 
     attacker: { ...attacker, level: 11 },
     defender,
     move: { ...move, power: 100 },
-    random: sequence([0.8, 0.8, 0, 0, 0, 0, .5]),
+    random: sequence([0.8, 0.8, 0, 0, .5]),
   });
   assert.equal(fractionalCeiling.ceiling, 22);
   assert.equal(fractionalCeiling.damage, 22);
@@ -581,7 +581,7 @@ test("move resolution honors defender ties, STAB, typing and level ceiling", () 
     attacker: { ...attacker, level: 1 },
     defender,
     move,
-    random: sequence([0.8, 0.8, 0, 0, 0, 0, .5]),
+    random: sequence([0.8, 0.8, 0, 0, .5]),
   });
   assert.equal(firstLevelMinimum.ceiling, 2);
   assert.equal(firstLevelMinimum.damage, 2);
@@ -610,7 +610,7 @@ test("one combat resolution rolls both sides of the opposed test automatically",
   const move = {
     name: "tackle",
     power: 40,
-    accuracy: null,
+    accuracy: 100,
     type: { name: "normal" },
     damage_class: { name: "physical" },
   };
@@ -639,11 +639,11 @@ test("one combat resolution rolls both sides of the opposed test automatically",
   assert.equal(typeof resolution.contestSuccess, "boolean");
 });
 
-test("proportional contests keep the same dice relevance when absolute stats scale up", () => {
+test("additive contests preserve equal differences at different absolute stats", () => {
   const move = {
     name: "tackle",
     power: 40,
-    accuracy: null,
+    accuracy: 100,
     type: { name: "normal" },
     damage_class: { name: "physical" },
   };
@@ -668,16 +668,16 @@ test("proportional contests keep the same dice relevance when absolute stats sca
   });
 
   const lowScale = resolve(110, 100, [0.5, 0.5, 0.5, 0.5]);
-  const highScale = resolve(220, 200, [0.5, 0.5, 0.5, 0.5]);
+  const highScale = resolve(210, 200, [0.5, 0.5, 0.5, 0.5]);
   assert.equal(lowScale.contestSuccess, true);
   assert.equal(highScale.contestSuccess, true);
   assert.equal(lowScale.attackTest.diceTotal, highScale.attackTest.diceTotal);
   assert.equal(lowScale.defenseTest.diceTotal, highScale.defenseTest.diceTotal);
-  assert.equal(lowScale.attackTest.total / lowScale.defenseTest.total, highScale.attackTest.total / highScale.defenseTest.total);
+  assert.equal(lowScale.attackTest.total - lowScale.defenseTest.total, highScale.attackTest.total - highScale.defenseTest.total);
 
   const poorRoll = resolve(110, 100, [0, 0, 0.999, 0.999]);
   assert.equal(poorRoll.contestSuccess, false);
-  assert.deepEqual(poorRoll.contestAttributes, { attacker: 110, defender: 100 });
+  assert.deepEqual(poorRoll.contestAttributes, { attacker: 11, defender: 10 });
 });
 
 test("damage applies multipliers before one final rounding and keeps weak and strong hits proportional", () => {
@@ -698,7 +698,7 @@ test("damage applies multipliers before one final rounding and keeps weak and st
     move: {
       name: "tackle",
       power,
-      accuracy: null,
+      accuracy: 100,
       type: { name: "normal" },
       damage_class: { name: "physical" },
       target: { name: "selected-pokemon" },
@@ -716,7 +716,7 @@ test("type effectiveness remains visibly ordered on the wider RPG scale", () => 
   const move = {
     name: "ember",
     power: 40,
-    accuracy: null,
+    accuracy: 100,
     type: { name: "fire" },
     damage_class: { name: "special" },
     target: { name: "selected-pokemon" },
@@ -764,7 +764,7 @@ test("status, declaration and always-hit moves follow distinct resolution paths"
   });
   assert.equal(growl.resolutionKind, "target-effect");
   assert.equal(growl.attackTest, null);
-  assert.equal(growl.accuracyTest.automatic, false);
+  assert.equal(growl.accuracyTest.automatic, true);
   assert.equal(growl.moveConnected, true);
   assert.equal(growl.damageHit, false);
   assert.equal(growl.manualDamage, false);
@@ -800,6 +800,8 @@ test("status, declaration and always-hit moves follow distinct resolution paths"
   assert.equal(swift.resolutionKind, "attack");
   assert.equal(swift.accuracyTest.automatic, true);
   assert.equal(swift.damageHit, true);
+  assert.equal(swift.attackTest, null);
+  assert.equal(swift.defenseTest, null);
 });
 
 test("accuracy and evasion stages adjust even a numeric 100 percent move", () => {

@@ -4,8 +4,8 @@
  */
 export const GUIDE_PAPER_STEPS = Object.freeze({
   "1.1": [
-    "Escolha quem age, quem se opõe e o atributo usado por cada Pokémon. Consulte o valor original, com os ajustes válidos, em suas fichas.",
-    "Cada lado rola dois dados de seis faces e multiplica a soma pelo próprio atributo. O maior resultado vence; no empate, vence quem se defende."
+    "Escolha quem age, quem se opõe e o atributo usado por cada Pokémon. Consulte o valor na escala do RPG, com os ajustes válidos, em suas fichas.",
+    "Cada lado rola 2d6. Some apenas a diferença de atributos ao lado que tem o maior atributo; o outro usa apenas os dados. O maior resultado vence; no empate, vence quem se defende."
   ],
   "1.2": [
     "Antes dos dados, decida se a situação ajuda ou atrapalha a tentativa. Com vantagem, role três d6 e guarde os dois maiores; com desvantagem, os dois menores.",
@@ -24,7 +24,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
     "O passo é a parte inteira de um décimo do dano já calculado e arredondado, com mínimo de 1; dano 1 permanece 1. Aplique o limite comum depois da variação. Não varie cura, veneno, recuo ou custos."
   ],
   "2.1": [
-    "Registre espécie, forma, nível, natureza, IVs, EVs, habilidade e item. Use os atributos originais dessa ficha, incluindo seus ajustes, antes de qualquer conversão.",
+    "Registre espécie, forma, nível, natureza, IVs, EVs, habilidade e item. Use os atributos ajustados na escala do RPG nas disputas.",
     "Anote HP atual/máximo e PP restante de cada movimento; reduzir HP não reduz PP e gastar PP não altera HP."
   ],
   "2.2": [
@@ -45,14 +45,14 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "3.1": [
     "Antes da rodada, cada participante declara movimento, troca, improviso, fuga ou espera. Ordene por prioridade de movimento, começando pela maior.",
-    "Entre declarações com a mesma prioridade, cada lado rola 2d6 multiplicado pela Velocidade atual. Se houver empate, desempate com d6 até separar. A ordem fica fixa nesta rodada."
+    "Entre declarações com a mesma prioridade, some 2d6 à diferença de Velocidade atual em relação à menor do grupo. Se estiver sozinho na prioridade, não role. Se houver empate, desempate com d6 até separar. A ordem fica fixa nesta rodada."
   ],
   "3.2": [
-    "Depois de decidir se o movimento pode atingir o alvo, consulte sua precisão e os ajustes de Precisão e Evasão. Se houver chance numérica, role de 1 a 100.",
-    "Se o resultado superar a chance, o movimento erra. Movimentos que dispensam o teste respeitam sua exceção; efeitos extras têm verificação própria."
+    "Depois de decidir se o movimento pode atingir o alvo, consulte sua precisão e os ajustes de Precisão e Evasão. Se a precisão ajustada for menor que 100%, role de 1 a 100; em 100%, não role d100.",
+    "Se o resultado superar a chance, erra. Movimentos sem precisão numérica dispensam ambos os testes; Status não disputa atributos e só rola d100 abaixo de 100%. Efeitos extras têm verificação própria."
   ],
   "3.3": [
-    "Na vez do Pokémon, consulte o movimento e seu alvo. Físicos comparam Ataque com Defesa; especiais comparam Ataque Especial com Defesa Especial. Efeitos de status seguem sua descrição.",
+    "Na vez do Pokémon, consulte o movimento e seu alvo. Golpes de dano com precisão numérica: físicos comparam Ataque com Defesa; especiais comparam Ataque Especial com Defesa Especial. Sem precisão numérica, dispense a disputa. Status segue sua precisão e efeito.",
     "Resolva disputa e precisão, depois bloqueios, imunidades, Poder, bônus, variação e limite de dano. Atributos alteram a disputa e estágios ofensivos positivos podem elevar o limite; modificadores de dano alteram a quantidade de HP perdida. Se o golpe alcançar o alvo mas perder a disputa, não causa dano direto; confira os efeitos secundários permitidos. Marque PP apenas para uma tentativa válida."
   ],
   "3.4": [

@@ -240,7 +240,7 @@ test("Disguise pays its HP cost and snow restores a broken Ice Face", () => {
 });
 
 test("Mold Breaker resolution bypasses Wonder Guard and Scrappy reaches Ghost", () => {
-  const physical = { name: "tackle", power: 40, accuracy: null, type: { name: "normal" }, damage_class: { name: "physical" }, target: { name: "selected-pokemon" } };
+  const physical = { name: "tackle", power: 40, accuracy: 100, type: { name: "normal" }, damage_class: { name: "physical" }, target: { name: "selected-pokemon" } };
   const ghost = token({ id: "ghost", side: "opponent", ability: "wonder-guard", types: ["ghost"], stats: { defense: 0 } });
   const result = calculateMoveResolution({
     attacker: token({ ability: "mold-breaker", types: ["normal"], stats: { attack: 5 } }),

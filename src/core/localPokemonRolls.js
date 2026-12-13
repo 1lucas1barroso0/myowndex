@@ -1,5 +1,5 @@
-import { getBattleContestAttribute, getBattleSpeed } from "./battleStats.js";
-import { rollProportionalAttributeTest } from "./rpgRules.js";
+import { getBattleRpgAttribute, getBattleRpgSpeed } from "./battleStats.js";
+import { rollPokemonOpposition } from "./rpgRules.js";
 import { isWeatherSuppressed } from "./traitMechanics.js";
 import { normalizeRoomSnapshot } from "./room.js";
 import { ordinaryWeather } from "./exceptionalWeather.js";
@@ -48,13 +48,12 @@ export const removeLocalDiceToken = (value, tokenId) => {
     });
 };
 
-/** The same original stats and stage conventions used by the battle engine.
- * Multiplication remains internal; callers show the dice and the winner. */
+/** The same RPG-scale attributes used by the battle engine. */
 export const localOpposedAttribute = (token, stat, snapshot) => {
     if (!Object.hasOwn(LOCAL_OPPOSED_STATS, stat)) throw new RangeError("Escolha um atributo da ficha.");
-    if (stat !== "speed") return getBattleContestAttribute(token, stat);
+    if (stat !== "speed") return getBattleRpgAttribute(token, stat);
     const weather = ordinaryWeather(isWeatherSuppressed(snapshot?.tokens) ? "limpo" : snapshot?.weather);
-    return getBattleSpeed(token, { weather, round: snapshot?.round }).speed;
+    return getBattleRpgSpeed(token, { weather, round: snapshot?.round }).speed;
 };
 
 export const rollLocalPokemonOpposition = ({ snapshot, attackerId, defenderId, attackerStat = "attack", defenderStat = "defense", mode = "normal", random }) => {
@@ -65,9 +64,7 @@ export const rollLocalPokemonOpposition = ({ snapshot, attackerId, defenderId, a
     // All input validation precedes entropy; a failed selection creates no roll.
     const attackAttribute = localOpposedAttribute(attacker, attackerStat, snapshot);
     const defenseAttribute = localOpposedAttribute(defender, defenderStat, snapshot);
-    const attack = rollProportionalAttributeTest({ attribute: attackAttribute, mode, random });
-    const defense = rollProportionalAttributeTest({ attribute: defenseAttribute, mode: "normal", random });
-    const success = attack.total > defense.total;
+    const { attack, defense, success } = rollPokemonOpposition({ attackAttribute, defenseAttribute, mode, random });
     return { attack, defense, success, winner: success ? attacker.name : defender.name, attackerName: attacker.name, defenderName: defender.name,
         detail: `${success ? attacker.name : defender.name} venceu a disputa.${attack.total === defense.total ? " Empate: a oposição prevalece." : ""}`,
     };

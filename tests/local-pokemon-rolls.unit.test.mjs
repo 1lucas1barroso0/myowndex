@@ -19,29 +19,29 @@ test("cached practice phases cannot suppress the battle field's end-of-round con
     assert.equal(legacy.tokens[0].currentHp, 10);
 });
 
-test("local opposition uses original proportional attributes and rolls both sides once, including strict defensive ties",()=>{
+test("local opposition uses RPG attribute differences and rolls both sides once, including strict defensive ties",()=>{
     const field=snapshot(token("A",50),token("B",100));
     const before=JSON.stringify(field);
-    const result=rollLocalPokemonOpposition({snapshot:field,attackerId:"A",defenderId:"B",random:faces([6,6,3,3])});
-    assert.equal(result.attack.total,600);assert.equal(result.defense.total,600);assert.equal(result.success,false);
+    const result=rollLocalPokemonOpposition({snapshot:field,attackerId:"A",defenderId:"B",random:faces([6,6,4,3])});
+    assert.equal(result.attack.total,12);assert.equal(result.defense.total,12);assert.equal(result.success,false);
     assert.equal(result.winner,"B");assert.match(result.detail,/Empate/);assert.doesNotMatch(result.detail,/600|multiplic|ponderad/);
     assert.equal(JSON.stringify(field),before,"testing never changes a Box, HP or scene");
 });
 
 test("local opposition stages originals once and never reapplies stages to reconstructed current stats",()=>{
     const original={...token("A",100),stages:{attack:2}};
-    assert.equal(localOpposedAttribute(original,"attack",snapshot(original)),200);
+    assert.equal(localOpposedAttribute(original,"attack",snapshot(original)),20);
     const fallback={...token("A"),originalStats:{},stats:{attack:20},stages:{attack:2}};
-    assert.equal(localOpposedAttribute(fallback,"attack",snapshot(fallback)),200);
-    assert.equal(localOpposedAttribute({...token("A"),originalStats:{attack:0}},"attack",snapshot()),1);
+    assert.equal(localOpposedAttribute(fallback,"attack",snapshot(fallback)),20);
+    assert.equal(localOpposedAttribute({...token("A"),originalStats:{attack:0}},"attack",snapshot()),0);
 });
 
 test("local speed opposition includes weather abilities, held items and conditions with directional integer rounding",()=>{
     const swimmer={...token("A",101),ability:"swift-swim",item:"choice-scarf",status:"paralysis"};
     const field={...snapshot(swimmer),weather:"chuva"};
-    assert.equal(localOpposedAttribute(swimmer,"speed",field),152);
+    assert.equal(localOpposedAttribute(swimmer,"speed",field),15);
     const neutral=snapshot(swimmer,{...token("B"),ability:"cloud-nine"});
-    assert.equal(localOpposedAttribute(swimmer,"speed",{...neutral,weather:"chuva"}),75);
+    assert.equal(localOpposedAttribute(swimmer,"speed",{...neutral,weather:"chuva"}),7);
 });
 
 test("invalid or inactive local opposition is rejected before any entropy draw",()=>{

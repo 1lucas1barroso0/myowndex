@@ -577,12 +577,14 @@ export default function CombatAssistant({
                                         {resolution.traitBlock && <span>{resolution.traitBlock.reason}.</span>}
                                         {resolution.specialBlockReason && <span>Condição especial não atendida: {resolution.specialBlockReason}.</span>}
                                         {resolution.accuracyState.noGuard && <span>No Guard dispensou o teste de precisão.</span>}
+                                        {resolution.accuracyState.accuracyStageIgnored && <span>Unaware ignorou os estágios de Precisão do atacante.</span>}
+                                        {resolution.accuracyState.evasionStageIgnored && <span>Os estágios de Evasão do alvo não entraram no teste de precisão.</span>}
                                         {resolution.moveConnected && !resolution.damageHit && resolution.profile.requiresDamageContest && (
                                             <span>O movimento alcançou o alvo, mas a defesa impediu o dano; efeitos secundários ainda são resolvidos.</span>
                                         )}
                                         {resolution.manualDamage && <span>Este dano depende da ação anterior; registre manualmente o valor devolvido.</span>}
                                         {resolution.attackerStagesIgnored && <span>Unaware ignorou os estágios ofensivos do usuário.</span>}
-                                        {resolution.defenderStagesIgnored && <span>Unaware ignorou os estágios defensivos do alvo.</span>}
+                                        {resolution.defenderStagesIgnored && <span>Os estágios defensivos do alvo não entraram na disputa.</span>}
                                     </article>
                                 );
                             })}

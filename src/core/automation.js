@@ -396,6 +396,8 @@ export const adjustMoveAccuracy = ({ move, attacker, defender, weather = "limpo"
         adjustedAccuracy: applyDirectionalIntegerModifier(baseAccuracy, multiplier, { minimum: 0, maximum: 100 }),
         accuracyStage,
         evasionStage,
+        accuracyStageIgnored: defenderUnaware && attackerStages.accuracy !== 0,
+        evasionStageIgnored: (attackerUnaware || ignoresEvasion) && defenderStages.evasion !== 0,
         combinedStage,
         multiplier,
         traitModifiers,

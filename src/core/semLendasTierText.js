@@ -122,7 +122,7 @@ const editorial = {
         "Tera Normal amplia Population Bomb, mas Fantasmas e sua fragilidade limitam o ataque."
     ],
     "skeledirge": [
-        "Torch Song aumenta seu ataque enquanto Unaware e Slack Off sustentam a defesa.",
+        "Torch Song aumenta seu Ataque Especial enquanto Unaware e Slack Off sustentam a defesa.",
         "Tera cobre fraquezas e dá mais tempo para acumular força com Torch Song."
     ],
     "quaquaval": [
@@ -743,7 +743,7 @@ const abilityFacts = {
     "prankster":"Prankster dá prioridade a golpes de Status",
     "regenerator":"Regenerator recupera HP nas trocas",
     "magic-guard":"Magic Guard protege contra dano indireto",
-    "unaware":"Unaware permite ignorar aumentos de atributos relevantes do adversário",
+    "unaware":"Unaware ignora aumentos e reduções de estágios relevantes do adversário",
     "adaptability":"Adaptability fortalece golpes dos próprios tipos",
     "sturdy":"Sturdy pode evitar cair de uma vez quando está com HP cheio",
     "multiscale":"Multiscale reduz o dano recebido enquanto o HP está cheio",

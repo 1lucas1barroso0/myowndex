@@ -129,7 +129,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "7.1": [
     "Anote a habilidade e verifique seu momento de ativação: entrada, contato, dano, clima ou fim de rodada. Uma habilidade só atua se suas condições forem atendidas.",
-    "Registre mudanças de atributos, estado e campo imediatamente no momento permitido. Uma habilidade não se ativa repetidamente só por estar na ficha."
+    "Registre mudanças na etapa correta. Uma habilidade não se ativa repetidamente só por estar na ficha. Para Unaware, em movimentos de dano, ignore os estágios ofensivos e de Precisão do atacante ao defender; os defensivos e de Evasão do alvo ao atacar. Não apague estágios da ficha."
   ],
   "7.2": [
     "Registre qual Pokémon segura o item e se ele está disponível, consumido ou removido. Confira seu gatilho antes de aplicá-lo.",

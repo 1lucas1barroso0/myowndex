@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateMoveResolution } from '../src/core/room.js';
 import { RPG_RULE_SECTIONS } from '../src/core/rpgRules.js';
+import { GUIDE_PAPER_STEPS } from '../src/core/guidePaperSteps.js';
 import { GUIDE_PLAY_STEPS } from '../src/core/guidePlaySteps.js';
 import { CONDITION_HELP } from '../src/core/conditionHelp.js';
 
@@ -102,4 +103,32 @@ test('Guide makes turn order, direct KO, passive effects, field and automation l
     assert.match(byId['7.1'].body, /Stamina, Supreme Overlord e Spicy Spray ainda precisam do Narrador/);
     assert.match(byId['7.3'].body, /Z-Move.*dispensa precisão.*disputa/);
     assert.match(byId['8.2'].body, /não promete automação/);
+});
+
+test('Unaware: Guide and paper rules match both directions of the accuracy calculation', () => {
+    const byId = Object.fromEntries(RPG_RULE_SECTIONS.flatMap(s => s.rules).map(r => [r.id, r]));
+    assert.match(byId['7.1'].body, /Ao defender, ignora os estágios do atributo ofensivo usado pelo atacante e os estágios de Precisão dele/);
+    assert.match(byId['7.1'].body, /Ao atacar, ignora os estágios do atributo defensivo usado pelo alvo e os estágios de Evasão dele/);
+    assert.match(byId['7.1'].body, /Movimentos de Status seguem suas próprias regras/);
+    assert.match(GUIDE_PLAY_STEPS['7.1'].join(' '), /teste de acerto de movimentos de dano/);
+    assert.match(GUIDE_PAPER_STEPS['7.1'].join(' '), /Precisão do atacante ao defender; os defensivos e de Evasão do alvo ao atacar/);
+    const selected = { ...move, accuracy: 75 };
+    for (const stage of [-3, 3]) {
+        const defense = resolve({ stages: { attack: stage, accuracy: stage } }, { ability: 'unaware' }, selected);
+        assert.equal(defense.accuracyState.adjustedAccuracy, 75);
+        assert.equal(defense.accuracyState.accuracyStageIgnored, true);
+        assert.equal(defense.attackTest.total, resolve({}, {}, selected).attackTest.total);
+        const offense = resolve({ ability: 'unaware' }, { stages: { defense: stage, evasion: stage } }, selected);
+        assert.equal(offense.accuracyState.adjustedAccuracy, 75);
+        assert.equal(offense.accuracyState.evasionStageIgnored, true);
+        assert.equal(offense.defenseTest.total, resolve({}, {}, selected).defenseTest.total);
+    }
+    const status = { ...selected, name: 'will-o-wisp', power: null, damage_class: { name: 'status' } };
+    assert.equal(resolve({ ability: 'unaware' }, { stages: { evasion: 3 } }, status).accuracyState.adjustedAccuracy, 37);
+    assert.equal(resolve({ stages: { accuracy: -3 } }, { ability: 'unaware' }, status).accuracyState.adjustedAccuracy, 37);
+    const sword = { ...selected, name: 'sacred-sword', reference_ruleset: 'champions', type: { name: 'fighting' } };
+    const result = resolve({}, { stages: { defense: 3, evasion: 3 } }, sword);
+    assert.equal(result.defenderStagesIgnored, true);
+    assert.equal(result.accuracyState.evasionStageIgnored, false);
+    assert.equal(result.accuracyState.adjustedAccuracy, 37);
 });

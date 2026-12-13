@@ -40,3 +40,7 @@ Testes de intervalos, fórmulas, fronteiras e casos reais não são uma prova de
 - Custos de HP: a mesma fórmula verifica a possibilidade de pagar e aplica o valor. Não se concede aumento de atributos quando o custo é impagável. Substitute ativo impede outro; a tentativa mantém o gasto de PP, sem pagar HP nem substituir a proteção existente.
 - Conversion 2: a seleção de tipos válidos usa o intervalo correto da fonte aleatória.
 - Referências adicionais: [Unaware](https://bulbapedia.bulbagarden.net/wiki/Unaware_(Ability)), [Sacred Sword](https://bulbapedia.bulbagarden.net/wiki/Sacred_Sword_(move)), [Darkest Lariat](https://bulbapedia.bulbagarden.net/wiki/Darkest_Lariat_(move)), [Chip Away](https://bulbapedia.bulbagarden.net/wiki/Chip_Away_(move)).
+
+## Complemento — 2.4.3
+
+As regras 3.3 e 7.1, seus procedimentos de mesa, a descrição de Unaware e o retorno dos cálculos expressam a mesma mecânica: em movimentos de dano, Unaware ignora os estágios ofensivos e de Precisão do atacante ao defender, e os defensivos e de Evasão do alvo ao atacar. O teste de regressão cobre aumentos e reduções, movimentos de Status e a distinção de Sacred Sword em Champions. A revisão não muda o cálculo da 2.4.2.

@@ -271,16 +271,34 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
         const family = evolutionListRef.current;
         const anchor = evolutionViewportRef.current;
         if (!dialog || !family || anchor == null) return;
-        const familyOffset = family.getBoundingClientRect().top - dialog.getBoundingClientRect().top + dialog.scrollTop;
-        const target = Math.max(0, Math.min(familyOffset - anchor, dialog.scrollHeight - dialog.clientHeight));
-        if (Math.abs(dialog.scrollTop - target) > .5) dialog.scrollTop = target;
+        const restoreViewport = () => {
+            const currentAnchor = evolutionViewportRef.current;
+            if (!currentAnchor || !family.isConnected) return;
+            const familyOffset = family.getBoundingClientRect().top - dialog.getBoundingClientRect().top + dialog.scrollTop;
+            const target = Math.max(0, Math.min(familyOffset - currentAnchor.top, dialog.scrollHeight - dialog.clientHeight));
+            if (Math.abs(dialog.scrollTop - target) > .5) dialog.scrollTop = target;
+            currentAnchor.scroll = dialog.scrollTop;
+        };
+        restoreViewport();
+        // Async record text and art can resize either column after React commits.
+        // Keep the original anchor even when the intermediate scroll range is smaller.
+        if (typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(restoreViewport);
+        observer.observe(dialog);
+        observer.observe(family);
+        Array.from(dialog.children).forEach(child => observer.observe(child));
+        return () => observer.disconnect();
     });
     const releaseEvolutionViewport = () => { evolutionViewportRef.current = null; };
     const openEvolutionMember = async node => {
         const target = getEvolutionRecordTarget(node);
         if (!target || evolutionPending) return;
         if (evolutionListRef.current && dialogRef.current) {
-            evolutionViewportRef.current = evolutionListRef.current.getBoundingClientRect().top - dialogRef.current.getBoundingClientRect().top;
+            const current = evolutionViewportRef.current;
+            const scroll = dialogRef.current.scrollTop;
+            if (!current || Math.abs(scroll - current.scroll) > 1) {
+                evolutionViewportRef.current = {top:evolutionListRef.current.getBoundingClientRect().top - dialogRef.current.getBoundingClientRect().top,scroll};
+            }
         }
         const request = ++evolutionRequestRef.current;
         setEvolutionPending(node.name);

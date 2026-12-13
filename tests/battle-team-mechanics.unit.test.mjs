@@ -84,3 +84,40 @@ test("repeated Protect has a geometric chance, and failure clears its chain",()=
  const after=applyMoveConsequences({tokens:[current,b],attackerId:"a",targetId:"a",move:p,resolution:second,round:2,random:()=>0.99});
  assert.equal(resolve(after.tokens[0],after.tokens[0],p,{round:3}).protectionDenominator,1);
 });
+test("critical stages add together; extra roll never replaces accuracy or a contest",()=>{
+ const a=token("a"),b=token("b"),m=move("stone-edge");
+ let r=resolve(a,b,m,{random:()=>0});
+ assert.equal(r.criticalState.stage,1);
+ assert.equal(r.criticalState.denominator,8);
+ assert.equal(r.criticalState.roll,1);
+ assert.equal(r.criticalHit,true);
+ r=resolve(a,b,m,{random:()=>0.99});
+ assert.equal(r.criticalHit,false);
+ r=resolve(token("a",{item:"scope-lens",ability:"super-luck"}),b,m,{random:()=>0.99});
+ assert.equal(r.criticalState.stage,3);
+ assert.equal(r.criticalState.roll,null);
+ assert.equal(r.criticalHit,true);
+ assert.equal(resolve(token("a",{item:"scope-lens",ability:"super-luck"}),token("b",{ability:"battle-armor"}),m).criticalHit,false);
+ assert.equal(resolve(a,b,move("seismic-toss",{meta:{crit_rate:2}})).criticalHit,false);
+});
+test("Focus Energy persists and high-critical moves become guaranteed; Lansat reacts to low HP",()=>{
+ const a=token("a"),b=token("b"),focus=move("focus-energy",{power:0,damage_class:{name:"status"},target:{name:"user"}});
+ const focused=applyMoveConsequences({tokens:[a,b],attackerId:"a",targetId:"a",move:focus,resolution:resolve(a,a,focus),round:1,random:()=>0.5}).tokens[0];
+ assert.equal(focused.volatileEffects.find(e=>e.id==="critical-focus").amount,2);
+ assert.equal(resolve(focused,b,move("night-slash")).criticalHit,true);
+ assert.equal(resolve(focused,focused,focus).hit,false);
+ const low=token("b",{currentHp:7,item:"lansat-berry"});
+ const r=applyMoveConsequences({tokens:[a,low],attackerId:"a",targetId:"b",move:move("tackle",{power:10}),resolution:resolve(a,low,move("tackle",{power:10}),{random:()=>0.5}),round:2,random:()=>0.5});
+ assert.equal(r.tokens.find(t=>t.id==="b").item,"");
+ assert.equal(r.tokens.find(t=>t.id==="b").volatileEffects.find(e=>e.id==="critical-focus").amount,2);
+});
+test("protection piercing respects normal protection, Max Guard and contact",()=>{
+ const a=token("a",{ability:"unseen-fist"}),b=token("b",{volatileEffects:[{id:"protection",sourceMove:"protect",turns:1}]});
+ const contact=move("tackle",{reference_flags:["contact"]});
+ assert.equal(resolve(a,b,contact).protectionFactor,0.25);
+ assert.equal(resolve(a,b,move("hyper-drill")).protectionFactor,1);
+ const max={...b,volatileEffects:[{id:"protection",sourceMove:"max-guard",turns:1}]};
+ assert.equal(resolve(a,max,contact).hit,false);
+ assert.equal(resolve(a,max,move("hyper-drill")).hit,false);
+ assert.equal(resolve(a,max,move("feint")).protectionFactor,1);
+});

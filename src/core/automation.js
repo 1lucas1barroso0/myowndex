@@ -22,7 +22,7 @@ import { randomInt, randomChoice } from "./random.js";
 import { confusionDuration, sleepDuration, THAW_TARGET_MOVES } from "./battleConditions.js";
 import {
     copyObservedMove,
-    getMoveSpecialProfile, SELF_PROTECTION_MOVES, PROTECTION_CHAIN_MOVES,
+    getMoveSpecialProfile, SELF_PROTECTION_MOVES, PROTECTION_CHAIN_MOVES, PROTECTION_BREAK_MOVES,
     getMoveHpCostBlockReason,
     getLastBattleMove,
     normalizeSpecialState,
@@ -34,6 +34,7 @@ import {
     assignHeldItem,
     consumeHeldItem,
     getAccuracyTraitModifiers,
+    addCriticalFocus,
     getSurvivalTrait,
     getSurvivalTraitSources,
     isAbilityActive, isGrounded, bypassesDefensiveAbility,
@@ -1116,6 +1117,17 @@ export const applyMoveConsequences = ({
         if (moveConnected && PROTECTION_CHAIN_MOVES.has(moveName)) markers.push("protect-chain:"+Math.min(6,(resolution.protectionCount || 0)+1)+":"+round);
         replaceEntity(attacker.id,{...attacker,traitState:{...state,markers}});
     }
+    if (moveConnected && moveName === "focus-energy" && applySelfChanges) {
+        replaceEntity(attacker.id,addCriticalFocus(attacker,2,moveName));
+        trackedEffect=moveName;
+    }
+    if (moveConnected && moveName === "dragon-cheer" && target && target.id!==attacker.id && target.side===attacker.side) {
+        replaceEntity(target.id,addCriticalFocus(target,getDefensiveTypes(target).includes("dragon")?2:1,moveName));
+        trackedEffect=moveName;
+    }
+    if (moveConnected && target && PROTECTION_BREAK_MOVES.has(moveName)) {
+        replaceEntity(target.id,{...target,volatileEffects:normalizeVolatileEffects(target.volatileEffects).filter(effect=>effect.id!=="protection"||effect.sourceMove==="max-guard")});
+    }
     if (moveConnected && moveName === "laser-focus") {
         const effects = normalizeVolatileEffects(attacker.volatileEffects).filter(effect=>effect.id!=="laser-focus");
         effects.push({id:"laser-focus",sourceMove:moveName,turns:2});
@@ -1820,6 +1832,13 @@ export const applyMoveConsequences = ({
         if (PINCH_HEAL_BERRIES.has(itemId) && ratio <= 1 / 4) {
             let changed = consumeTraitItem(entity, `${formatName(itemId)} foi ativada por HP crítico`);
             return applyTraitHealing(changed, getBaseMaxHp(changed) / 3, "item", itemId, `HP crítico ativou ${formatName(itemId)}`);
+        }
+        if (itemId==="lansat-berry" && ratio <= (isAbilityActive(entity)&&traitSlug(entity.ability)==="gluttony"?0.5:0.25)
+            && !entity.volatileEffects?.some(effect=>effect.id==="critical-focus")) {
+            const consumed=consumeTraitItem(entity,"Lansat Berry: HP baixo");
+            const focused=addCriticalFocus(consumed,2,itemId);
+            replaceEntity(focused.id,focused);
+            return focused;
         }
         if (PINCH_STAGE_BERRIES[itemId] && ratio <= 1 / 4) {
             let changed = consumeTraitItem(entity, `${formatName(itemId)} foi ativada por HP crítico`);

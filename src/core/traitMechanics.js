@@ -1,4 +1,5 @@
 import { ordinaryWeather,specialWeatherMoveBlocked,specialWeatherFlyingDefense } from "./exceptionalWeather.js";
+import { randomInt } from "./random.js";
 import { formatEnglishName } from "./names.js";
 import {
     clampFinite as clamp,
@@ -295,16 +296,40 @@ export const bypassesDefensiveAbility = (attacker, defender) => isAbilityActive(
     && !(isHeldItemActive(defender) && traitSlug(defender.item) === "ability-shield");
 
 const ALWAYS_CRITICAL_MOVES = new Set(["storm-throw", "frost-breath", "zippy-zap", "surging-strikes", "wicked-blow", "flower-trick"]);
-export const getCriticalState = ({move, attacker, defender, diceCritical = false} = {}) => {
+const FIXED_CRITICAL_EXCLUSIONS = new Set(["dragon-rage","sonic-boom","night-shade","seismic-toss","final-gambit","psywave","super-fang","natures-madness","ruination","endeavor","guardian-of-alola","fissure","guillotine","horn-drill","sheer-cold","bide","comeuppance","counter","metal-burst","mirror-coat"]);
+const HIGH_CRITICAL_MOVES = new Set(["aeroblast","air-cutter","aqua-cutter","attack-order","blaze-kick","crabhammer","cross-chop","cross-poison","drill-run","esper-wing","karate-chop","leaf-blade","night-slash","poison-tail","psycho-cut","razor-leaf","razor-wind","shadow-claw","slash","spacial-rend","stone-edge","triple-arrows","snipe-shot"]);
+export const addCriticalFocus = (token, stages=2, sourceMove="focus-energy") => {
+    const effects=asArray(token?.volatileEffects);
+    if (effects.some(effect=>effect.id==="critical-focus")) return token;
+    return {...token,volatileEffects:[...effects,{id:"critical-focus",sourceMove,amount:integerInRange(stages,1,2,2),turns:null}]};
+};
+export const addChiStrike = token => {
+    const effects=asArray(token?.volatileEffects);
+    const prior=effects.find(effect=>effect.id==="chi-strike");
+    return {...token,volatileEffects:[...effects.filter(effect=>effect.id!=="chi-strike"),{id:"chi-strike",sourceMove:"g-max-chi-strike",amount:Math.min(3,integerInRange(prior?.amount,0,3,0)+1),turns:null}]};
+};
+export const getCriticalState = ({move, attacker, defender, diceCritical = false, hit = true, random} = {}) => {
+    const name=traitSlug(move?.name);
     const damaging = ["physical", "special"].includes(traitSlug(move?.damage_class?.name));
-    if (!damaging) return {critical:false, guaranteed:false, blocked:false};
-    const guaranteed = ALWAYS_CRITICAL_MOVES.has(traitSlug(move?.name))
-        || (isAbilityActive(attacker) && traitSlug(attacker.ability) === "merciless" && ["poison", "bad-poison"].includes(defender?.status))
-        || asArray(attacker?.volatileEffects).some(effect => traitSlug(effect?.id) === "laser-focus");
+    if (!damaging || FIXED_CRITICAL_EXCLUSIONS.has(name)) return {critical:false, guaranteed:false, blocked:false, stage:0, denominator:null, roll:null};
+    const effects=asArray(attacker?.volatileEffects);
+    const ability=isAbilityActive(attacker)?traitSlug(attacker?.ability):"";
+    const item=isHeldItemActive(attacker)?traitSlug(attacker?.item):"";
+    const species=traitSlug(attacker?.speciesName||attacker?.formName);
+    const moveStage= name==="10-000-000-volt-thunderbolt" ? 2 : Math.max(integerInRange(move?.meta?.crit_rate,0,2,0),HIGH_CRITICAL_MOVES.has(name)?1:0);
+    const itemStage=["scope-lens","razor-claw"].includes(item)?1: (["stick","leek"].includes(item)&&/^(farfetchd|farfetch-d|sirfetchd|sirfetch-d)(-|$)/.test(species))||(item==="lucky-punch"&&species==="chansey")?2:0;
+    const stage=Math.min(3,moveStage+itemStage+(ability==="super-luck"?1:0)
+      +integerInRange(effects.find(effect=>effect.id==="critical-focus")?.amount,0,2,0)
+      +integerInRange(effects.find(effect=>effect.id==="chi-strike")?.amount,0,3,0));
+    const guaranteed = stage>=3 || ALWAYS_CRITICAL_MOVES.has(name)
+        || (ability==="merciless" && ["poison", "bad-poison"].includes(defender?.status))
+        || effects.some(effect => traitSlug(effect?.id) === "laser-focus");
     const blocked = (!bypassesDefensiveAbility(attacker,defender) && isAbilityActive(defender)
         && ["battle-armor","shell-armor"].includes(traitSlug(defender.ability)))
         || asArray(defender?.volatileEffects).some(effect => traitSlug(effect?.id) === "lucky-chant");
-    return {critical: Boolean((guaranteed || diceCritical) && !blocked), guaranteed, blocked};
+    const denominator=stage===1?8:stage===2?2:null;
+    const roll=hit&&!blocked&&!guaranteed&&!diceCritical&&denominator?randomInt(denominator,random)+1:null;
+    return {critical: Boolean(hit && !blocked && (guaranteed || diceCritical || roll===1)), guaranteed, blocked, stage, denominator, roll};
 };
 
 export const getSupremeOverlordCount = token => {
@@ -319,6 +344,7 @@ export const setSupremeOverlordCount = (token,count) => {
 const profile = (id, summary, trigger, automation = "contextual") => ({ id, title: formatEnglishName(id), summary, trigger, automation });
 
 const ABILITY_PROFILES = Object.freeze({
+    "super-luck": profile("super-luck","Soma +1 estágio de crítico, sem alterar Ataque ou acerto.","Dano causado","automatic"),
     stamina: profile("stamina", "Aumenta Defesa em um estágio por impacto que causa dano ao usuário.", "Impacto recebido", "automatic"),
     "spicy-spray": profile("spicy-spray", "Queima quem causa dano direto, mesmo sem contato e se o usuário desmaiar.", "Impacto recebido", "automatic"),
     "supreme-overlord": profile("supreme-overlord", "Ao entrar, cada parceiro da própria equipe já desmaiado aumenta o dano em 10%, até 50%.", "Entrada e dano", "automatic"),

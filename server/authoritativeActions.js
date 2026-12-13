@@ -661,7 +661,7 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
                     protectionUsed: room.hitKillProtectionUsed.includes(getHitKillProtectionKey(currentTarget)),
                     protectionDisabled: hasHitKillProtectionDisabled(room.hitKillProtectionDisabled, currentTarget),
                     survivalGrace: hasHitKillSurvivalGrace(room.hitKillSurvivalGrace, currentTarget),
-                    critical: Boolean(resolution.attackTest?.critical),
+                    critical: Boolean(resolution.criticalHit),
                     defenderFumble: Boolean(resolution.defenseTest?.fumble),
                     directKnockout: resolution.directKnockout || isDirectKnockoutMove(resolvedMove),
                 })
@@ -770,6 +770,8 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
                 defense: entry.resolution.defenseTest?.dice || [],
                 defenseKept: entry.resolution.defenseTest?.kept || [],
                 accuracy: entry.resolution.accuracyTest?.rolls || [],
+                critical: entry.resolution.criticalState || null,
+                protection: entry.resolution.protectionRoll ?? null,
                 damageVariation: entry.resolution.damageVariations || [],
             })),
             modifiers: { attackerId: attacker.id, defenderId: defender?.id || null, moveName: resolvedMove.name },

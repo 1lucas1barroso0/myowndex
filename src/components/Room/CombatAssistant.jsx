@@ -553,6 +553,7 @@ export default function CombatAssistant({
                                                 )}
                                             </span>
                                         )}
+                                        {resolution.criticalState?.roll != null && <span>Crítico: d{resolution.criticalState.denominator} = {resolution.criticalState.roll} (1 vira crítico).</span>}
                                         {resolution.criticalHit && <span className="combat-damage-exception">Acerto crítico: o limite comum não se aplica; a proteção contra Hit Kill ainda pode agir conforme seus requisitos.</span>}
                                         {resolution.attackTest?.critical && !resolution.criticalHit && <span>Dois 6 não garantem um crítico: confira o acerto e a proteção do alvo.</span>}
                                         {resolution.damageHit && resolution.defenseTest?.fumble && <span>Erro crítico do defensor: resolva também uma consequência coerente com a cena; isso não remove a proteção contra Hit Kill por si só.</span>}

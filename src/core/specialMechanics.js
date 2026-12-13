@@ -17,6 +17,7 @@ const unique = values => [...new Set(values.filter(Boolean))];
  * Max variants have already replaced the original sequence at this boundary. */
 export const getGuidedSequenceReason = ({ move, attacker, defender } = {}) => {
     const name=slug(move?.name);
+    if (["endure","quick-guard","wide-guard","baneful-bunker","burning-bulwark","kings-shield","obstruct","silk-trap","spiky-shield"].includes(name)) return "Esta proteção tem efeito próprio (sobrevivência, lado do campo ou reação ao contato). Resolva com o Narrador; não use Protect como substituto.";
     if (move?.reference_ruleset === "champions") {
         const guided = {
             "salt-cure": "Além do golpe, Salt Cure tira 1/16 do HP máximo por rodada (1/8 se Water ou Steel), até o alvo sair. Registre com o Narrador.",
@@ -25,7 +26,7 @@ export const getGuidedSequenceReason = ({ move, attacker, defender } = {}) => {
         }[name];
         if (guided) return guided;
     }
-    if (["triple-kick","triple-axel","population-bomb","beat-up","dragon-darts","surging-strikes"].includes(name))
+    if (["triple-kick","triple-axel","population-bomb","beat-up","dragon-darts"].includes(name))
         return "Esta sequência tem precisão, poder, equipe ou alvos próprios. Resolva os impactos com o Narrador e registre PP, dano, proteção e ação uma vez.";
     if (isAbilityActive(attacker) && traitSlug(attacker.ability) === "unseen-fist" && moveHasTrait(move, "contact")
         && asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection"))
@@ -34,7 +35,7 @@ export const getGuidedSequenceReason = ({ move, attacker, defender } = {}) => {
     const ability=isAbilityActive(defender)?traitSlug(defender?.ability):"";
     const item=isHeldItemActive(defender)?traitSlug(defender?.item):"";
     const contact=moveHasTrait(move,"contact") && !(isHeldItemActive(attacker) && traitSlug(attacker?.item)==="punching-glove" && moveHasTrait(move,"punch"));
-    const perHitAbilities=new Set(["disguise","ice-face","multiscale","shadow-shield","tera-shell","color-change","stamina","weak-armor","water-compaction","anger-shell","berserk","emergency-exit","wimp-out","cotton-down","seed-sower","thermal-exchange"]);
+    const perHitAbilities=new Set(["disguise","ice-face","multiscale","shadow-shield","tera-shell","color-change","spicy-spray","weak-armor","water-compaction","anger-shell","berserk","emergency-exit","wimp-out","cotton-down","seed-sower","thermal-exchange"]);
     const contactAbilities=new Set(["rough-skin","iron-barbs","static","flame-body","poison-point","gooey","tangling-hair"]);
     if (perHitAbilities.has(ability) || (contact && (contactAbilities.has(ability) || item==="rocky-helmet"
         || (isAbilityActive(attacker)&&traitSlug(attacker?.ability)==="poison-touch")))
@@ -697,6 +698,26 @@ export const getMoveHpCostBlockReason = (name, attacker) => {
     return "";
 };
 
+export const getProtectionDamageFactor = (move, defender) => {
+    const name = slug(move?.name);
+    if (["g-max-one-blow","g-max-rapid-flow"].includes(name)) return 1;
+    const protection = asArray(defender?.volatileEffects).find(effect=>slug(effect?.id || effect)==="protection");
+    if (!protection || PROTECTION_BYPASS_MOVES.has(slug(move?.name))) return 1;
+    if (["physical","special"].includes(slug(move?.damage_class?.name))
+        && ["z","max","gmax-move"].includes(move?.battlePresentationKind)
+        && protection.sourceMove !== "max-guard") return 0.25;
+    return 0;
+};
+
+export const SELF_PROTECTION_MOVES = new Set(["baneful-bunker","burning-bulwark","detect","kings-shield","max-guard","obstruct","protect","silk-trap","spiky-shield"]);
+export const PROTECTION_CHAIN_MOVES = new Set([...SELF_PROTECTION_MOVES,"endure","quick-guard","wide-guard"]);
+export const getProtectionChain = (token,round) => {
+    const marker = asArray(token?.traitState?.markers).find(m=>/^protect-chain:[1-6]:[0-9]+$/.test(m));
+    if (!marker) return 0;
+    const [,count,last] = marker.split(":");
+    return Number(last) === Number(round)-1 ? Number(count) : 0;
+};
+
 export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = {}) => {
     const name = slug(move?.name);
     const costBlock = getMoveHpCostBlockReason(name, attacker);
@@ -709,8 +730,8 @@ export const getSpecialMoveBlockReason = ({ move, attacker, defender, round } = 
     const protectedTarget = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "protection");
     const targetName = slug(move?.target?.name);
     const damageClass = slug(move?.damage_class?.name);
-    const opponentDirected = !["user", "users-field", "user-and-allies", "all-allies", "entire-field", "all-pokemon"].includes(targetName);
-    if (protectedTarget && opponentDirected && !PROTECTION_BYPASS_MOVES.has(name)) return "a proteção ativa bloqueou o movimento";
+    const opponentDirected = !["user", "users-field", "user-and-allies", "all-allies", "entire-field", "all-pokemon", "opponents-field"].includes(targetName);
+    if (protectedTarget && opponentDirected && !PROTECTION_BYPASS_MOVES.has(name) && getProtectionDamageFactor(move, defender) === 0) return "a proteção ativa bloqueou o movimento";
     const substituteActive = asArray(defender?.volatileEffects).some(effect => slug(effect?.id || effect) === "substitute");
     if (
         substituteActive

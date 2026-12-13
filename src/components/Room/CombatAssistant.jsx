@@ -202,7 +202,7 @@ export default function CombatAssistant({
     const guidedSequence = previewMove ? getGuidedSequenceReason({ move: previewMove, attacker, defender }) : "";
     const originalTraitBlock = moveData ? getTraitMoveBlock({ move: moveData, attacker, defender }) : null;
     const roundBlock = moveData ? getRoundMoveBlockReason({ snapshot, token: attacker, move: moveData }) : "";
-    const effectivePriority = moveData ? snapshot.initiative.length && attacker?.declaredMove === moveData.name ? attacker.priority : getEffectiveMovePriority({ token: attacker, move: moveData }) : 0;
+    const effectivePriority = moveData ? snapshot.initiative.length && attacker?.declaredMove === moveData.name ? attacker.priority : getEffectiveMovePriority({ token: attacker, move: moveData, terrain: snapshot.terrain }) : 0;
     const canResolve = Boolean(
         attacker
         && moveName
@@ -554,7 +554,7 @@ export default function CombatAssistant({
                                             </span>
                                         )}
                                         {resolution.criticalHit && <span className="combat-damage-exception">Acerto crítico: o limite comum não se aplica; a proteção contra Hit Kill ainda pode agir conforme seus requisitos.</span>}
-                                        {resolution.attackTest?.critical && !resolution.criticalHit && <span>Dois 6: crítico potencial, mas sem acerto com dano.</span>}
+                                        {resolution.attackTest?.critical && !resolution.criticalHit && <span>Dois 6 não garantem um crítico: confira o acerto e a proteção do alvo.</span>}
                                         {resolution.damageHit && resolution.defenseTest?.fumble && <span>Erro crítico do defensor: resolva também uma consequência coerente com a cena; isso não remove a proteção contra Hit Kill por si só.</span>}
                                         {resolution.directKnockout && <span className="combat-damage-exception">Nocaute direto: ignora o limite comum e a proteção geral contra Hit Kill; efeitos próprios, como Sturdy ou Focus Sash, são resolvidos separadamente.</span>}
                                         {resolution.fixedDamage != null && <span className="combat-damage-exception">Dano fixo: usa o valor próprio do movimento em vez do limite comum.</span>}

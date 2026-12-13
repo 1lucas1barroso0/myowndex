@@ -63,6 +63,7 @@ import {
     getMoveStatProfile,
     getGuidedSequenceReason,
     getSpecialMoveBlockReason,
+    getProtectionDamageFactor, getProtectionChain, PROTECTION_CHAIN_MOVES,
     ignoresGhostTypeImmunity,
     normalizeSpecialState,
     revealBattleIllusion,
@@ -72,7 +73,7 @@ import {
 } from "./specialMechanics.js";
 import {
     consumeHeldItem,
-    getDamageTraitModifiers,
+    getDamageTraitModifiers, getCriticalState, isGrounded, bypassesDefensiveAbility, setSupremeOverlordCount,
     getMultiHitTraitState,
     getTraitMoveBlock,
     isAbilityActive,
@@ -418,7 +419,13 @@ export const startNewRoomBattle = snapshot => {
         round: 1,
         turnIndex: 0,
         initiative: [],
-        tokens: room.tokens.map(token => resetToken(token, true)),
+        tokens: room.tokens.map(token => {
+            const reset = resetToken(token, true);
+            if (!reset.battleParticipated || traitSlug(reset.ability) !== "supreme-overlord" || !isAbilityActive(reset)) return reset;
+            const count = new Set([...room.tokens, ...room.benchTokens].filter(candidate => candidate.id !== token.id && candidate.currentHp <= 0 && candidate.side === token.side
+                && ((token.teamShareId && candidate.teamShareId === token.teamShareId) || (token.teamId && candidate.teamId === token.teamId))).map(candidate => candidate.id)).size;
+            return setSupremeOverlordCount(reset,count);
+        }),
         benchTokens: room.benchTokens.map(token => resetToken(token, false)),
         trainerInterventions: [],
         ...(room.semLendas ? { semLendasUsed: [] } : {}),
@@ -683,6 +690,15 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
         const ability = traitSlug(entered.ability);
         const gasInCombinedScene = combined.some(candidate => candidate.currentHp > 0 && traitSlug(candidate.ability) === "neutralizing-gas");
         if (gasInCombinedScene && ability !== "neutralizing-gas" && traitSlug(entered.item) !== "ability-shield") continue;
+        if (ability === "supreme-overlord") {
+            const roster = [...combined, ...asArray(room.benchTokens)];
+            const allies = new Map(roster.filter(candidate=>candidate.id !== entered.id && candidate.currentHp <= 0
+                && ((entered.teamShareId && candidate.teamShareId === entered.teamShareId)
+                    || (entered.teamId && candidate.teamId === entered.teamId))
+                && candidate.side === entered.side).map(candidate=>[candidate.id,candidate]));
+            entered = setSupremeOverlordCount(entered,allies.size);
+            entered = recordTraitEvent(entered,{kind:"ability",sourceId:ability,label:"Supreme Overlord",detail:Math.min(5,allies.size)+" parceiros desmaiados na entrada",round:room.round});
+        }
         if (weatherAbilities[ability]) {
             weather = weatherAbilities[ability];
             weatherClearedByTeraformZero=false;
@@ -844,7 +860,7 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
         ? { ...token, battleParticipated: true, battleEntryLevel: token.battleEntryLevel || token.level } : token);
     let combined = [...room.tokens, ...tokens];
     const enteredIds = new Set(tokens.map(token => token.id));
-    const activated = activateEnteredTokens(room, combined, enteredIds);
+    const activated = activateEnteredTokens({...room,benchTokens:[...remainingBenchTokens,...benchTokens]}, combined, enteredIds);
     combined = activated.tokens;
 
     const normalizedRoom = normalizeRoomSnapshot({
@@ -887,7 +903,7 @@ const prepareTokenForSwitch = tokenInput => {
         traitState: {
             ...traitState,
             ability: { ...traitState.ability, suppressed: false, suppressionReason: "" },
-            markers: traitState.markers.filter(marker => !marker.startsWith("choice-lock:")),
+            markers: traitState.markers.filter(marker => !marker.startsWith("choice-lock:") && !marker.startsWith("protect-chain:") && !marker.startsWith("supreme-overlord:")),
         },
         specialState: {
             ...normalizeSpecialState(token.specialState),
@@ -943,7 +959,7 @@ export const swapTeamPokemonInSnapshot = (snapshot, outgoingTokenId, incomingTok
     });
     const benchTokens = room.benchTokens.map((token, index) => index === incomingIndex ? benched : token);
     const initiative = room.initiative.map(tokenId => tokenId === outgoing.id ? entered.id : tokenId);
-    const activated = activateEnteredTokens({ ...room, tokens }, tokens, [entered.id]);
+    const activated = activateEnteredTokens({ ...room, tokens, benchTokens }, tokens, [entered.id]);
     const normalizedRoom = normalizeRoomSnapshot({
         ...room,
         tokens: activated.tokens,
@@ -1383,12 +1399,12 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
             });
         }
         if (activeAbility === "moody") {
-            const stats = ["attack", "defense", "special-attack", "special-defense", "speed", "accuracy", "evasion"];
-            const raisedStat = randomChoice(stats, random) || "attack";
-            const loweredOptions = stats.filter(stat => stat !== raisedStat);
-            const loweredStat = randomChoice(loweredOptions, random) || "defense";
-            workingToken = applyStageChange(workingToken, raisedStat, 2);
-            workingToken = applyStageChange(workingToken, loweredStat, -1);
+            const stats = ["attack", "defense", "special-attack", "special-defense", "speed"];
+            const stages = normalizeStageMap(workingToken.stages);
+            const raisedStat = randomChoice(stats.filter(stat => stages[stat] < 6), random);
+            const loweredStat = randomChoice(stats.filter(stat => stat !== raisedStat && stages[stat] > -6), random);
+            if (raisedStat) workingToken = applyStageChange(workingToken, raisedStat, 2);
+            if (loweredStat) workingToken = applyStageChange(workingToken, loweredStat, -1);
             workingToken = recordTraitEvent(workingToken, {
                 kind: "ability",
                 sourceId: activeAbility,
@@ -1403,7 +1419,7 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
                 damage: 0,
                 remainingHp: currentHp,
                 fainted: false,
-                sources: [`Moody: ${formatName(raisedStat)} +2, ${formatName(loweredStat)} -1`],
+                sources: [`Moody: ${raisedStat ? formatName(raisedStat) + " +2" : "sem aumento"}, ${loweredStat ? formatName(loweredStat) + " -1" : "sem redução"}`],
             });
         }
 
@@ -1438,7 +1454,7 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
             persistentHealing += residualAmount(getBaseMaxHp(token), 1, 8);
             healingSources.push("Poison Heal");
         }
-        const grounded = !token.types.includes("flying") && activeAbility !== "levitate" && activeItem !== "air-balloon";
+        const grounded = isGrounded(workingToken);
         if (room.terrain === "gramado" && grounded) {
             persistentHealing += residualAmount(getBaseMaxHp(token), 1, 16);
             healingSources.push("Terreno de Grama");
@@ -1767,12 +1783,13 @@ export const applyEndOfRoundEffects = (snapshot, random) => {
 // Canonical heal-flag set checked against pokemon-showdown/data/moves.ts and
 // Triage's onModifyPriority, 2026-10-04; effect metadata handles future additions.
 const PRIORITY_HEALING_MOVES = new Set(["absorb", "bitter-blade", "bouncy-bubble", "draining-kiss", "drain-punch", "dream-eater", "floral-healing", "giga-drain", "healing-wish", "heal-order", "heal-pulse", "horn-leech", "jungle-healing", "leech-life", "life-dew", "lunar-blessing", "lunar-dance", "matcha-gotcha", "mega-drain", "milk-drink", "moonlight", "morning-sun", "oblivion-wing", "parabolic-charge", "purify", "recover", "rest", "revival-blessing", "roost", "shore-up", "slack-off", "soft-boiled", "strength-sap", "swallow", "synthesis", "wish"]);
-export const getEffectiveMovePriority = ({ token, move }) => {
+export const getEffectiveMovePriority = ({ token, move, terrain = "nenhum" }) => {
     if (!move) return 0;
     const maxActive=["dyna","gmax"].includes(normalizeGimmickState(token?.gimmickState,token).active);
     if(maxActive)return move.damage_class?.name==="status"?4:0;
     const ability = isAbilityActive(token) ? traitSlug(token?.ability) : "";
     let priority = integerInRange(move.priority, -7, 7, 0);
+    if (normalizeSlug(move.name) === "grassy-glide" && terrain === "gramado" && isGrounded(token)) priority += 1;
     if (ability === "prankster" && move.damage_class?.name === "status") priority += 1;
     if (ability === "gale-wings" && move.type?.name === "flying" && token.currentHp > 0 && token.currentHp === token.maxHp) priority += 1;
     if (ability === "triage" && (Number(move.meta?.healing) > 0 || Number(move.meta?.drain) > 0 || move.flags?.heal || PRIORITY_HEALING_MOVES.has(normalizeSlug(move.name)))) priority += 3;
@@ -1786,8 +1803,8 @@ export const getMovePriorityBlock = ({ token: attacker, defender, move, terrain 
     const target = normalizeSlug(move?.target?.name);
     if (["user", "users-field", "user-and-allies", "all-allies", "all-pokemon", "entire-field", "opponents-field"].includes(target)) return null;
     if (ability === "prankster" && move?.damage_class?.name === "status" && defender.types?.includes("dark")) return { kind: "ability", sourceId: "prankster", reason: "O tipo Dark bloqueou o movimento da categoria Status fortalecido por Prankster", absorbed: false };
-    const priority = rolledPriority == null ? getEffectiveMovePriority({ token: attacker, move }) : integerInRange(rolledPriority, -7, 7, 0);
-    const grounded = !defender.types?.includes("flying") && !(isAbilityActive(defender) && traitSlug(defender.ability) === "levitate") && !(isHeldItemActive(defender) && traitSlug(defender.item) === "air-balloon");
+    const priority = rolledPriority == null ? getEffectiveMovePriority({ token: attacker, move, terrain }) : integerInRange(rolledPriority, -7, 7, 0);
+    const grounded = isGrounded(defender);
     if (priority > 0 && terrain === "psiquico" && grounded) return { kind: "environment", sourceId: "psychic-terrain", reason: "Psychic Terrain protegeu o alvo no chão contra prioridade positiva", absorbed: false };
     return null;
 };
@@ -1808,7 +1825,7 @@ export const declareRoomMove = (snapshot, tokenId, move = null) => {
     const moveName = normalizeSlug(move?.name);
     if (move && (!moveName || !token.moves.includes(moveName))) throw new RangeError("Escolha um movimento da ficha deste Pokémon.");
     if (move && getMovePpState(token, move, moveName).remaining === 0) throw new RangeError("Este movimento está sem PP. Escolha outra ação.");
-    const priority = move ? getEffectiveMovePriority({ token, move }) : 0;
+    const priority = move ? getEffectiveMovePriority({ token, move, terrain: room.terrain }) : 0;
     return { ...room, tokens: room.tokens.map(candidate => candidate.id === token.id ? { ...candidate, declaredMove: moveName, declaredAction, declaredDamageClass: move?.damage_class?.name || "", priority } : candidate) };
 };
 
@@ -1984,6 +2001,7 @@ export const calculateMoveResolution = ({
     terrain = "nenhum",
     weatherSuppressed = false,
     movePriority = null,
+    lastToAct = false,
 }) => {
     const guidedSequence = getGuidedSequenceReason({ move, attacker, defender });
     if (guidedSequence) throw new RangeError(guidedSequence);
@@ -1992,17 +2010,17 @@ export const calculateMoveResolution = ({
     const statProfile = getMoveStatProfile({ move, attacker, defender });
     const attackKey = statProfile.attackKey;
     const defenseKey = statProfile.defenseKey;
-    const attackerStagesIgnored = profile.requiresOpposedTest && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
+    const attackerStagesIgnored = profile.requiresOpposedTest && !bypassesDefensiveAbility(attacker,defender) && isAbilityActive(defender) && normalizeSlug(defender?.ability) === "unaware";
     const defenderStagesIgnored = profile.requiresOpposedTest && (
         (isAbilityActive(attacker) && normalizeSlug(attacker?.ability) === "unaware")
         || ["sacred-sword", "chip-away", "darkest-lariat"].includes(normalizeSlug(move?.name))
     );
     const offensiveToken = statProfile.attackSource === "defender" ? defender : attacker;
     const attackAttribute = profile.requiresOpposedTest
-        ? getBattleRpgAttribute(offensiveToken, attackKey, attackerStagesIgnored)
+        ? getBattleRpgAttribute(offensiveToken, attackKey, attackerStagesIgnored,{weather:effectiveWeather})
         : 1;
     const defenseAttribute = profile.requiresOpposedTest
-        ? getBattleRpgAttribute(defender, defenseKey, defenderStagesIgnored)
+        ? getBattleRpgAttribute(defender, defenseKey, defenderStagesIgnored,{weather:effectiveWeather})
         : 1;
     const contest = profile.requiresOpposedTest
         ? rollPokemonOpposition({ attackAttribute, defenseAttribute, mode, random })
@@ -2041,13 +2059,21 @@ export const calculateMoveResolution = ({
     const typeBlocked = effectiveness === 0
         && (profile.requiresDamageContest || typeSensitiveStatusMoves.has(normalizeSlug(move?.name)));
     const weatherMoveBlocked=specialWeatherMoveBlocked({weather,moveType,weatherSuppressed});
-    const specialBlockReason = getSpecialMoveBlockReason({ move, attacker, defender, round });
+    const protectionCount = PROTECTION_CHAIN_MOVES.has(normalizeSlug(move?.name)) ? getProtectionChain(attacker,round) : 0;
+    const protectionDenominator = 3 ** protectionCount;
+    const protectionTooLate = lastToAct && PROTECTION_CHAIN_MOVES.has(normalizeSlug(move?.name));
+    const protectionRoll = !protectionTooLate && protectionDenominator > 1 ? randomInt(protectionDenominator,random)+1 : null;
+    const protectionFailed = protectionRoll != null && protectionRoll !== 1;
+    const specialBlockReason = getSpecialMoveBlockReason({ move, attacker, defender, round })
+        || (protectionTooLate ? "a proteção falhou porque o usuário agiu por último" : protectionFailed ? "a proteção consecutiva falhou" : "");
+    const protectionFactor = profile.damaging ? getProtectionDamageFactor(move,defender) : 1;
     const abilityBlock = getAbilityMoveBlock({ move, attacker, defender, effectiveness });
     const traitBlock = getTraitMoveBlock({ move, attacker, defender }) || getMovePriorityBlock({ token: attacker, move, defender, terrain, priority: movePriority });
     const moveConnected = accuracyTest.success && !typeBlocked && !specialBlockReason && !abilityBlock && !traitBlock && !weatherMoveBlocked;
     const damageHit = profile.requiresDamageContest && contestSuccess && moveConnected;
     const hit = moveConnected;
-    const criticalMultiplier = attackTest?.critical ? 1.5 : 1;
+    const criticalState = getCriticalState({move,attacker,defender,diceCritical:attackTest?.critical});
+    const criticalMultiplier = criticalState.critical ? 1.5 : 1;
     const traitModifiers = getDamageTraitModifiers({
         attacker,
         defender,
@@ -2056,7 +2082,7 @@ export const calculateMoveResolution = ({
         stab: baseStab,
         weather: effectiveWeather,
         terrain,
-        critical: Boolean(attackTest?.critical),
+        critical: criticalState.critical,
         round,
     });
     const stab = traitModifiers.stab;
@@ -2106,6 +2132,7 @@ export const calculateMoveResolution = ({
         criticalMultiplier,
         flashFireMultiplier,
         traitModifiers.multiplier,
+        protectionFactor,
     ], { minimum: 0, maximum: MAX_SAFE_GAME_INTEGER, fallback: 0 });
     const calculatedDamagePerHit = roundRpgScaledValue(safeDivide(multipliedPower, RPG_SCALE_DIVISOR, 0), {
         minimumWhenPositive: multipliedPower > 0 ? 1 : 0,
@@ -2115,7 +2142,7 @@ export const calculateMoveResolution = ({
         ? directKnockout
             ? integerInRange(defender?.currentHp, 1, MAX_BATTLE_HP, 1)
             : fixedDamage != null
-                ? fixedDamage
+                ? protectionFactor < 1 ? Math.max(1, Math.floor(fixedDamage * protectionFactor)) : fixedDamage
                 : manualDamage
                     ? 0
                     : calculatedDamagePerHit
@@ -2124,13 +2151,13 @@ export const calculateMoveResolution = ({
     const ceilingMultiplier = Math.max(1, stageMultiplier(offensiveStage)) * Math.max(1, effectiveness);
     const baseCeiling = getDamageCeiling(attacker?.level);
     const ceiling = applyDirectionalIntegerModifier(baseCeiling, ceilingMultiplier, { minimum: baseCeiling, maximum: 99999 });
-    const damagePerHit = attackTest?.critical || directKnockout || fixedDamage != null || manualDamage
+    const damagePerHit = criticalState.critical || directKnockout || fixedDamage != null || manualDamage
         ? rawDamagePerHit
         : Math.min(rawDamagePerHit, ceiling);
     const damageVariations = Array.from({ length: hitCount }, () => damageHit && !directKnockout && fixedDamage == null && !manualDamage
         ? rollDamageVariation(rawDamagePerHit, random)
         : { base: damagePerHit, die: null, step: 0, damage: damagePerHit });
-    const hitDamages = damageVariations.map(entry => attackTest?.critical || directKnockout || fixedDamage != null || manualDamage
+    const hitDamages = damageVariations.map(entry => criticalState.critical || directKnockout || fixedDamage != null || manualDamage
         ? entry.damage : Math.min(entry.damage, ceiling));
     const damage = integerInRange(hitDamages.reduce((total, value) => total + value, 0), 0, MAX_SAFE_GAME_INTEGER, 0);
     return {
@@ -2143,7 +2170,8 @@ export const calculateMoveResolution = ({
         attackKey,
         defenseKey,
         attackTest,
-        criticalHit: damageHit && Boolean(attackTest?.critical),
+        criticalHit: damageHit && criticalState.critical,
+        criticalState, protectionFactor, protectionCount, protectionRoll, protectionDenominator,
         defenseTest,
         attackerStagesIgnored,
         defenderStagesIgnored,

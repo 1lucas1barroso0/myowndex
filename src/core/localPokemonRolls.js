@@ -51,8 +51,8 @@ export const removeLocalDiceToken = (value, tokenId) => {
 /** The same RPG-scale attributes used by the battle engine. */
 export const localOpposedAttribute = (token, stat, snapshot) => {
     if (!Object.hasOwn(LOCAL_OPPOSED_STATS, stat)) throw new RangeError("Escolha um atributo da ficha.");
-    if (stat !== "speed") return getBattleRpgAttribute(token, stat);
     const weather = ordinaryWeather(isWeatherSuppressed(snapshot?.tokens) ? "limpo" : snapshot?.weather);
+    if (stat !== "speed") return getBattleRpgAttribute(token, stat, false, {weather});
     return getBattleRpgSpeed(token, { weather, round: snapshot?.round }).speed;
 };
 

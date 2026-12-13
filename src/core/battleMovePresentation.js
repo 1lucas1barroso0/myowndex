@@ -91,7 +91,7 @@ export const moveVariantForResolution=(move,presentation)=>{
  if(presentation.kind==="tera-move")return {...move,type:{name:presentation.type}};
  const evoboost=presentation.label==="Extreme Evoboost", guard=presentation.kind==="max-guard";
  const isStatus=guard||evoboost;
- return {...move,name:presentation.label.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,""),
+ return {...move,battlePresentationKind:presentation.kind,name:presentation.label.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,""),
    power:isStatus||presentation.label==="Guardian of Alola"?0:presentation.power,type:{name:presentation.type},
    target:{name:isStatus?"user":presentation.label==="Clangorous Soulblaze"?"all-opponents":"selected-pokemon"},
    accuracy:null,

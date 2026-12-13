@@ -99,7 +99,7 @@ export const applyAuthoritativeMovePriorities = (snapshot, movePriorities = new 
                 declaredDamageClass: typeof movePriorities.get(declaredMove) === "object" ? movePriorities.get(declaredMove)?.damage_class?.name || "" : token.declaredDamageClass,
                 priority: declaredMove && movePriorities.has(declaredMove)
                     ? typeof movePriorities.get(declaredMove) === "object"
-                        ? getEffectiveMovePriority({ token, move: movePriorities.get(declaredMove) })
+                        ? getEffectiveMovePriority({ token, move: movePriorities.get(declaredMove), terrain: room.terrain })
                         : exactInteger(movePriorities.get(declaredMove), -7, 7, "A prioridade do movimento")
                     : 0,
             };
@@ -614,11 +614,12 @@ export const resolveCombatAction = ({ snapshot, role, request, move, calledMove 
             weather: room.weather,
             terrain: room.terrain,
             weatherSuppressed: isWeatherSuppressed(workingTokens),
+            lastToAct: room.initiative.length > 0 && !room.initiative.slice(room.turnIndex + 1).some(id => workingTokens.some(token => token.id === id && token.currentHp > 0 && !token.hidden && !token.captured)),
             // Called moves inherit the chosen caller's priority; the active order
             // also keeps the priority frozen when HP/abilities change after rolling.
             movePriority: room.initiative.length && attacker.declaredMove === move.name
                 ? attacker.priority
-                : getEffectiveMovePriority({ token: attacker, move: gimmickMove }),
+                : getEffectiveMovePriority({ token: attacker, move: gimmickMove, terrain: room.terrain }),
         });
 
         if (role === "narrator") {

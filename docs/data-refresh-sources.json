@@ -3,11 +3,11 @@
   "sources": {
     "pokeapi": {
       "repository": "PokeAPI/pokeapi",
-      "commit": "cd5f6c6232f23430aa6089896d96230f5f7ecef4"
+      "commit": "5787c890a4d0650e4c624bf1d17e5e7286b4500c"
     },
     "showdown": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "f1040ecb5f5dba252e0e351e392dc409a5089ace"
+      "commit": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7"
     },
     "go": {
       "repository": "PokeMiners/pogo_assets",

@@ -7,7 +7,7 @@
     },
     "showdown": {
       "repository": "smogon/pokemon-showdown",
-      "commit": "bbd68c4f94134dda37434b8be0590e90b29db18a"
+      "commit": "a458f9d8c3b5782eb1053bd1a6b317f3163ea5a1"
     },
     "go": {
       "repository": "PokeMiners/pogo_assets",

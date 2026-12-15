@@ -1,4 +1,4 @@
-const CACHE_NAME = "myowndex-shell-v2.4.7";
+const CACHE_NAME = "myowndex-shell-v2.4.8";
 const CACHE_PREFIX = "myowndex-shell-";
 const ASSET_CACHE_NAME = "myowndex-assets-v3";
 const ASSET_CACHE_PREFIX = "myowndex-assets-";

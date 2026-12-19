@@ -71,6 +71,8 @@ UNAVAILABLE = set(DATA["unavailable_champions_items"])
 UNAVAILABLE_ABILITIES = set(DATA["unavailable_champions_abilities"])
 USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENCO])
 MECHANICS = {m: set(flags) for m,flags in DATA["mechanics"].items()}
+# Verified Sheer Force affected moves; utility scores are not secondary-effect flags.
+SHEER_FORCE=set('airslash ancientpower astonish bite blizzard bodyslam bounce breakingswipe bubble bubblebeam bugbuzz bulldoze burningjealousy chargebeam chillingwater confusion crunch crushclaw darkpulse dragonrush dragonbreath dynamicpunch earthpower ember esperwing extrasensory fakeout fireblast firefang firepunch flamecharge flamewheel flamethrower flareblitz flashcannon focusblast forcepalm gunkshot headbutt heatwave hurricane icebeam icefang icepunch iciclecrash icywind ironhead irontail lavaplume liquidation lowsweep lunge metalclaw mudbomb muddywater mudshot mudslap mysticalfire playrough poisonfang poisonjab poisonsting poisontail pounce poweruppunch psybeam psychic psychicnoise razorshell rockclimb rockslide rocksmash rocktomb sandsearstorm scald scorchingsands secretpower shadowball signalbeam skittersmack skyattack sludgebomb sludgewave snarl snore steelwing stomp stoneaxe strugglebug throatchop thunder thunderfang thunderbolt thunderpunch trailblaze twister upperhand waterpulse waterfall zapcannon zenheadbutt acid acidspray alluringvoice anchorshot appleacid aquastep aurawheel aurorabeam axekick barbbarrage bittermalice blazekick blazingtorque bleakwindstorm blueflare boltstrike boneclub buzzybuzz ceaselessedge chatter clangoroussoulblaze combattorque constrict crosspoison diamondstorm direclaw discharge dizzypunch doubleironbash drumbeating eeriespell electroshot electroweb energyball fierydance fierywrath firelash floatyfall freezedry freezeshock freezingglare genesissupernova glaciate gravapple heartstamp hyperfang iceburn infernalparade inferno leaftornado lick luminacrash lusterpurge magicaltorque malignantchain matchagotcha meteormash mirrorshot mistball moonblast mortalspin mountaingale mysticalpower needlearm nightdaze noxioustorque nuzzle octazooka ominouswind orderup powdersnow psyshieldbash pyroball rapidspin relicsong rollingkick sacredfire saltcure searingshot seedflare shadowbone shellsidearm silverwind sizzlyslide sludge smog spark sparklingaria spiritbreak spiritshackle splishysplash springtidestorm steameruption steamroller stokedsparksurfer strangesteam syrupbomb thundershock thunderouskick torchsong triattack triplearrows tropkick twineedle volttackle wickedtorque wildboltstorm zingzap'.split())
 MULTI_HIT = set("armthrust barrage bonesrush bonerush bulletseed cometpunch doubleslap furyattack furyswipes iciclespear pinmissile rockblast scaleshot spikecannon tailslap watershuriken".split())
 def raw_move_powers():
     catalog=json.loads((ROOT.parent/'public/catalog/v1/move.json').read_text())['entries']
@@ -94,7 +96,7 @@ DANO_INDIRETO={'willowisp','toxic','leechseed','sandstorm','stealthrock','spikes
 PESO_ALVO={'lowkick','grassknot'}
 PESO_REL={'heavyslam','heatcrash'}
 CLIMA={'sunnyday':'Drought','raindance':'Drizzle','sandstorm':'Sand Stream','snowscape':'Snow Warning'}
-CONDITIONS={'focuspunch':.55,'solarbeam':.69,'solarblade':.69,'waterspout':.83,
+CONDITIONS={'futuresight':.55,'doomdesire':.55,'fakeout':.30,'counter':.55,'mirrorcoat':.55,'metalburst':.55,'comeuppance':.55,'eruption':.72,'waterspout':.72,'dragonenergy':.72,'hardpress':.75,'outrage':.8,'thrash':.8,'petaldance':.8,'focuspunch':.55,'solarbeam':.69,'solarblade':.69,'waterspout':.83,
             'eruption':.83,'lastresort':.73,'phantomforce':.76,'meteorbeam':.70}
 
 def tipo_dano(atk,defender):
@@ -173,6 +175,8 @@ class Perfil:
             _, stats, chance, _ = self.states
             df=df*(1-chance)+stats[2]*chance
             sd=sd*(1-chance)+stats[4]*chance
+        df+=20; sd+=20
+        hp=1 if hp==1 else hp+75
         if self.item=='eviolite': df*=1.5; sd*=1.5
         if self.item=='assaultvest': sd*=1.5
         if self.ability in ('Multiscale','Shadow Shield','Sturdy','Disguise','Ice Face'): df*=1.12; sd*=1.12
@@ -183,7 +187,7 @@ class Perfil:
         factor *= {"leftovers":1.075,"sitrusberry":1.06,"lifeorb":.93,
                    "heavydutyboots":1.07,"focussash":1.06,"blacksludge":1.075,
                    "shellbell":1.05,"lumberry":1.03,"covertcloak":1.04}.get(self.item,1.)
-        return np.array([max(43,math.sqrt(hp*df)),max(43,math.sqrt(hp*sd))])*factor
+        return np.array([max(43,90*math.sqrt(hp*df/(165*110))),max(43,90*math.sqrt(hp*sd/(165*110)))])*factor
 
 def row_profile(kind, values, key, card_version=None):
     ts,stats,a,w,v,ms=values
@@ -206,6 +210,10 @@ class Alvo:
     mass: np.ndarray
     maxed: np.ndarray
     wonder: np.ndarray
+    attack: np.ndarray
+    hp: np.ndarray
+    removable: np.ndarray
+    abilities: np.ndarray
 
 def alvo(sets, alterations=True):
     def values(p, fld='', ability=None, contact=False, transition=''):
@@ -245,6 +253,10 @@ def alvo(sets, alterations=True):
         np.asarray([p.effective_mass() for p in sets]),
         np.asarray([p.is_max for p in sets]),
         np.asarray([p.ability=='Wonder Guard' for p in sets]),
+        np.asarray([(p.stats[1]+20)*(1+.5*p.preparation[0]) for p in sets]),
+        np.asarray([1 if p.stats[0]==1 else (p.stats[0]+75)*(2 if p.is_max else 1) for p in sets]),
+        np.asarray([bool(p.item) and p.ability!='Sticky Hold' and p.kind not in ('Mega','Mega Z','Z-Move') for p in sets]),
+        np.asarray([p.ability for p in sets]),
     )
 
 NORMAL=alvo(BASE)
@@ -265,6 +277,7 @@ def golpes(p, pool, target):
         _,stats,chance,_=p.states
         atk=atk*(1-chance)+stats[1]*chance
         spa=spa*(1-chance)+stats[3]*chance
+    atk+=20; spa+=20; de+=20
     if p.ability=='Battle Bond' or p.bond:
         factor={'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context]
         atk*=factor; spa*=factor
@@ -290,7 +303,9 @@ def golpes(p, pool, target):
         (m for m in pool if card(p,m)[0]!='Status' and (not p.z_type or card(p,m)[1]==p.z_type) and m not in PESO_REL|PESO_ALVO),
         key=lambda m: (card(p,m)[2],m), default=None,
     ) if p.kind=='Z-Move' and not p.is_max else None
-    field = [target.changed[typ] for m,typ in FIELD_TYPES.items() if m in p.pool and typ in target.changed]
+    # A type-changing move must occupy a selected status slot.
+    active_status={m for _,(_,m) in utility_roles(p,p.context)}
+    field = [target.changed[typ] for m,typ in FIELD_TYPES.items() if m in active_status and typ in target.changed]
     own_weather = TYPE_WEATHER.get(p.ability)
     for m in pool:
         cat,t,power,_,_,prio=card(p,m)
@@ -322,7 +337,7 @@ def golpes(p, pool, target):
             if p.ability=='Iron Fist' and 'punch' in flags: power=np.asarray(power)*1.2
             if p.ability=='Mega Launcher' and 'pulse' in flags: power=np.asarray(power)*1.5
             if p.ability=='Punk Rock' and 'sound' in flags: power=np.asarray(power)*1.3
-            if p.ability=='Sheer Force' and card(p,m)[3]>0 and cat!='Status': power=np.asarray(power)*1.18
+            if p.ability=='Sheer Force' and m in SHEER_FORCE: power=np.asarray(power)*1.18
             if m=='lastrespects': power=np.asarray(power)*{'duelo':.59,'dupla':1.,'grupo':1.45,'equipe':1.8}[p.context]
             if m in ('fishiousrend','boltbeak'): power=np.asarray(power)*(1+.65*np.clip((p.stats[5]-40)/90,0,1))
         # Multi-hit cards already encode the unassisted mean (2.96 hits).
@@ -346,17 +361,22 @@ def golpes(p, pool, target):
         if p.ability=='Analytic':
             # Expected effect in slower matchups; not unconditional 30%.
             power=np.asarray(power)*(1+.3*np.clip((90-p.stats[5])/90,0,1))
-        boost=(1.46 if p.ability=='Adaptability' else 1.32) if t in p.tipos else 1.
+        boost=(2.0 if p.ability=='Adaptability' else 1.5) if t in p.tipos else 1.
         if p.ability in ('Protean','Libero') and not p.tera and t not in p.tipos:
-            boost=1.12
-        if p.tera=='Stellar': boost*=1.08
-        elif p.tera==t: boost*=1.12 if t in p.tipos else 1.24
+            boost=1.25  # one activation per entry in modern games
+        if p.tera and p.tera!='Stellar' and p.ability=='Adaptability' and t in p.tipos and t!=p.tera: boost=1.5
+        if p.tera=='Stellar': boost*=1.08  # temporary type-specific boost
+        elif p.tera==t:
+            boost=2.25 if p.ability=='Adaptability' and t in p.tipos else 2.0 if t in p.tipos or p.ability=='Adaptability' else 1.5
         metric=spa if c else atk
         if m=='bodypress': metric=de
-        if m in ('foulplay','nightshade','seismictoss','superfang','ruination','naturesmadness'):
-            metric=max(metric,85)
+        if m=='foulplay' and not p.is_max: metric=target.attack
+        if m in ('storedpower','powertrip') and not p.is_max:
+            power=20+20*sum(max(0,v) for v in p.preparation)
+        if m=='facade' and item in ('flameorb','toxicorb') and not p.is_max: power*=1.65
         if m==crystal: power=np.asarray(power)*1.25
         if p.kind=='Mega Z': power=np.asarray(power)*.90
+        if m=='knockoff' and not p.is_max: power=np.asarray(power)*np.where(target.removable,1.5,1.)
         if item=='lifeorb': power=np.asarray(power)*1.24
         if TYPE_BOOST_ITEMS.get(item)==t: power=np.asarray(power)*1.2
         if (item=='muscleband' and not c) or (item=='wiseglasses' and c): power=np.asarray(power)*1.1
@@ -376,16 +396,27 @@ def golpes(p, pool, target):
             # A separate action to alter a target's type costs time. The best
             # available direct move is still evaluated against the original type.
             shifted=np.maximum.reduce([s[:,j] for s in field])
-            effectiveness=np.maximum(effectiveness,.64*shifted)
+            effectiveness=effectiveness+.30*np.maximum(shifted-effectiveness,0.)
+        if p.ability not in BYPASS and p.ability!='Neutralizing Gas':
+            blocked=(np.isin(target.abilities,['Dazzling','Queenly Majesty','Armor Tail']) if prio>0 and not p.is_max else np.zeros(N,dtype=bool))
+            if 'sound' in flags and not p.is_max: blocked|=target.abilities=='Soundproof'
+            if 'bullet' in flags and not p.is_max: blocked|=target.abilities=='Bulletproof'
+            effectiveness=np.where(blocked,0.,effectiveness)
         if p.ability=='Gale Wings' and t=='Flying' and not p.is_max:
             prio+=.45
         # Priority helps slow attackers actually land a hit; Max attacks lose
         # the base move's priority. Conditional move availability is in cards.
         if p.is_max: prio=0.
         priority_bonus=(.07+.10*np.clip((95-p.stats[5])/75,0,1))*min(2,max(0,prio))
-        value=availability*power*boost*math.sqrt(max(1,metric)/90)*(1+priority_bonus)
+        value=availability*power*boost*(np.maximum(1,metric)/110)*(1+priority_bonus)
         bulk = target.bulk_suppressed if p.ability in BYPASS or p.ability=='Neutralizing Gas' else target.bulk
-        result.append((m,np.log1p(value*effectiveness/bulk[:,c])))
+        if m in ('nightshade','seismictoss','dragonrage','sonicboom','superfang','ruination','naturesmadness') and not p.is_max:
+            # Fixed damage ignores resistance, not immunity. Standardized level 50.
+            fixed={'nightshade':50,'seismictoss':50,'dragonrage':40,'sonicboom':20}.get(m)
+            fraction=np.minimum(1,fixed/target.hp) if fixed is not None else .40
+            result.append((m,np.log1p(3*fraction*(effectiveness>0)*availability)))
+        else:
+            result.append((m,np.log1p(value*effectiveness*90/(bulk[:,c]**2))))
     return result
 
 
@@ -544,7 +575,7 @@ def best_legal_profile(i,p,context,mode):
         average=float(WEIGHTS[i]@np.maximum.reduce([row for _,row in attack])) if attack else 0
         susceptibility=float(defesa(option.tipos,option.ability,option.item).mean())
         durability=float(option.bulk().mean())
-        return average-.14*susceptibility+.0016*durability+.015*option.util+.018*(option.ability==p.ability)
+        return average-.14*susceptibility+.0016*durability+.015*option.util+.10*unrestricted_value(ELENCO[i],context,mode,option)[0]
     options=[selecionar(i,replace(p,ability=a),context) for a in abilities]
     if 'Imposter' in abilities and not any(card(p,m)[0]!='Status' for m in p.pool):
         return next(r for r in options if r.ability=='Imposter')
@@ -665,11 +696,21 @@ def velocidade(sets):
         for p in sets
     ])
 
+def rock_entry_pressure(att, defenders):
+    # Only a selected Stealth Rock slot contributes; one expected entry,
+    # not perpetual damage. No Boots/Magic Guard entry loss.
+    rock=np.array([0. if p.item=='heavydutyboots' or p.ability=='Magic Guard'
+        else .125*math.prod(tipo_dano('Rock',t) for t in p.tipos) for p in defenders])
+    has=np.array([any(m=='stealthrock' for _,(_,m) in utility_roles(p,p.context))
+        and p.context!='duelo' for p in att])
+    return has[:,None]*rock[None,:]*.55
+
 def margin(a,b,press_a,press_b,group_weight):
     av,bv=velocidade(a),velocidade(b)
     init=.115*np.tanh((av[:,None]-bv[None,:])/42)
     support=np.array([p.util for p in a])[:,None]-np.array([p.util for p in b])[None,:]
-    clash=np.tanh(1.10*(press_a-press_b.T+init+group_weight*support))
+    hazards=rock_entry_pressure(a,b)-rock_entry_pressure(b,a).T
+    clash=np.tanh(1.10*(press_a-press_b.T+init+group_weight*support+hazards))
     ai=np.array([p.ability=='Imposter' for p in a])
     bi=np.array([p.ability=='Imposter' for p in b])
     if ai.any() or bi.any():
@@ -687,9 +728,12 @@ def margin(a,b,press_a,press_b,group_weight):
 # No competitive clauses: evaluate repeatable win conditions, enabling support
 # and counterplay across separate duel and team contexts. These are comparative
 # tactical weights, not damage multipliers or probabilities of victory.
-def unrestricted_value(raw, context, mode):
-    moves=set(raw['kit'][-1])
-    abilities=set(raw['abilities'])
+def unrestricted_value(raw, context, mode, profile):
+    moves=set(profile.pool)
+    abilities={profile.ability}
+    # A single legal configuration, not every ability/item simultaneously.
+    if profile.item in ('assaultvest','choiceband','choicespecs','choicescarf') or profile.is_max:
+        moves={m for m in moves if card(profile,m)[0]!='Status'}
     hp,atk,df,spa,sd,speed=raw['kit'][1]
     bulk=math.sqrt(hp*(df+sd)/2)
     survival=float(np.clip((bulk-40)/80,.15,1.0))
@@ -728,7 +772,7 @@ def unrestricted_value(raw, context, mode):
     if moves&{'revivalblessing','lastrespects','ragefist','shedtail'}: routes.append(.17)
     if moves&{'assist','copycat'} and team: routes.append(.06)
     routes.sort(reverse=True)
-    engine=routes[0]+(.18*routes[1] if len(routes)>1 else 0.)
+    engine=routes[0]
     support=max(
         ((.14 if 'spore' in moves else .07) if sleep else 0.),
         (.12 if team and moves&{'entrainment','skillswap','acupressure','psychup','doodle','simplebeam'} else 0.),
@@ -744,10 +788,10 @@ def unrestricted_value(raw, context, mode):
         (.14 if abilities&{'Insomnia','Vital Spirit','Purifying Salt','Soundproof','Overcoat','Sturdy'} else 0.),
         (.10 if moves&{'sacredsword','darkestlariat','chipaway','snarl','acidspray'} else 0.),
     )
-    return min(.66,engine+.60*support),counter
+    return min(.50,max(engine,.60*support)),counter
 
-def unrestricted_matchups(matrix, context, mode):
-    values=np.array([unrestricted_value(p,context,mode) for p in ELENCO])
+def unrestricted_matchups(matrix, context, mode, profiles):
+    values=np.array([unrestricted_value(p,context,mode,profile) for p,profile in zip(ELENCO,profiles)])
     attack,counter=values.T
     gain=attack[:,None]*(1-counter[None,:])
     # Counterplay reduces the opponent's tactical premium symmetrically; it
@@ -761,7 +805,7 @@ def read_scenario(context, mode):
     p0=press(regular,regular)
     m0=margin(regular,regular,p0,p0,w)
     if mode=='without':
-        return unrestricted_matchups(m0,context,mode)
+        return unrestricted_matchups(m0,context,mode,regular)
     freq=np.zeros((N,len(TIPOS)))
     for i,p in enumerate(regular):
         for m in p.pool:
@@ -783,7 +827,7 @@ def read_scenario(context, mode):
              'grupo':(.36,.26,.14,.14,.10),'equipe':(.43,.23,.12,.12,.10)}[context]
     mix=sum(x*z for x,z in zip((m0,m1,m2,m3,m4),factors))
     print(f'{context}: {sum(s[2] for s in tries)} candidate configurations',flush=True)
-    return unrestricted_matchups(mix,context,mode)
+    return unrestricted_matchups(mix,context,mode,regular)
 
 def label(v):
     return next(l for l,c in CORTES if v>=c)
@@ -824,7 +868,18 @@ def evaluate(mode):
             results=list(pool.map(evaluate_context,[(context,mode) for context in ROLES]))
     # Fixed absolute transformation of the average matchup margin; no
     # published note, no other mode score, no target tier quota.
-    vals=np.mean([(matrix*WEIGHTS).sum(axis=1) for matrix in results],axis=0)
+    combined=np.mean(results,axis=0)
+    preliminary=(combined*WEIGHTS).sum(axis=1)
+    # A broad roster is still important, but actual threats must count more
+    # than beating dozens of weak unevolved opponents. Continuous weighting
+    # is derived independently from this very mode, never prior tier/typing.
+    peers=np.exp(3*preliminary)
+    peer_weights=np.broadcast_to(peers,(N,N)).copy()
+    np.fill_diagonal(peer_weights,0)
+    peer_weights/=peer_weights.sum(axis=1,keepdims=True)
+    vals=.75*preliminary+.25*(combined*peer_weights).sum(axis=1)
+    if os.environ.get('AUDIT_MATRICES'):
+        np.savez_compressed(os.environ['AUDIT_MATRICES']+'-'+mode+'.npz', *results)
     print(mode,'net range',np.min(vals),np.quantile(vals,[.05,.25,.5,.75,.95]),np.max(vals),flush=True)
     scores=np.clip(70+48*vals,1,100)
     ranked={p['id']:{'score':round(float(scores[i]),1),'tier':label(round(float(scores[i]),1))} for i,p in enumerate(ELENCO)}
@@ -833,6 +888,17 @@ def evaluate(mode):
 
 def main():
     published=json.loads(Path(sys.argv[1]).read_text())
+    # All 324 attacker/defender pairs must match the current game catalogue.
+    normalized={k.title():[sorted(t.title() for t in lane) for lane in row]
+                for k,row in published['chart'].items()}
+    assert normalized=={k:[sorted(lane) for lane in row] for k,row in DATA['chart'].items()}
+    assert multiplicador('Psychic',('Dark','Poison'))==0
+    assert multiplicador('Ground',('Electric','Flying'))==0
+    assert multiplicador('Ground',('Electric',),'Levitate')==0
+    assert multiplicador('Ice',('Ground','Flying'))==4
+    assert multiplicador('Fire',('Water','Dragon'))==.25
+    assert multiplicador('Ice',('Water','Ground'),override='freezedry')==4
+    assert multiplicador('Fighting',('Ghost','Normal'),override='spectral')==2
     by_id={p['id']:p for p in published['profiles']}
     assert set(by_id)=={p['id'] for p in ELENCO}
     for p in ELENCO:

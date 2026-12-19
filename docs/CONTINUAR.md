@@ -1,10 +1,10 @@
 # Estado atual — MyOwnDex 2.4.1
 
-**Versão atual: 2.4.10.**
+**Versão atual: 2.4.11.**
 
 Referência oficial atualizada: catálogo PokeAPI/Showdown, PP fixos de Champions, efeitos e características compartilhados entre ficha e batalha. Consulte `REFERENCIA-OFICIAL-2.3.22.md`.
 
-Sem Lendas: em 2.4.10, os tiers superiores exigem cortes de 90/80/70 (S/A/B), sem cotas nem alterações de notas. Consulte `SEM-LENDAS-2.4.10.md`. Sem Lendas v4: as duas classificações foram recalculadas em 2.4.9 sem clauses competitivas adicionais e sem habilidades iniciais personalizadas. Consulte `SEM-LENDAS-2.4.9.md`. A revisão histórica 2.3.21 permanece documentada; veja `SEM-LENDAS-2.3.21.md` para método, resultados e limites. Revisão Sem Lendas: leitura breve dos tiers, alinhamento de regras e golpes, modalidade nas equipes apenas no campeonato, sem vínculo no PC, cruzamento de tipos por tier. Consulte `SEM-LENDAS-2.3.17.md` para a Battle Bond exclusiva e o novo cálculo, e `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
+Sem Lendas: 2.4.11 revisa tipagens, cobertura, condições de golpes e habilidades, defesa e adversários competitivos. Consulte `SEM-LENDAS-2.4.11.md`. Em 2.4.10, os tiers superiores exigem cortes de 90/80/70 (S/A/B), sem cotas nem alterações de notas. Consulte `SEM-LENDAS-2.4.10.md`. Sem Lendas v4: as duas classificações foram recalculadas em 2.4.9 sem clauses competitivas adicionais e sem habilidades iniciais personalizadas. Consulte `SEM-LENDAS-2.4.9.md`. A revisão histórica 2.3.21 permanece documentada; veja `SEM-LENDAS-2.3.21.md` para método, resultados e limites. Revisão Sem Lendas: leitura breve dos tiers, alinhamento de regras e golpes, modalidade nas equipes apenas no campeonato, sem vínculo no PC, cruzamento de tipos por tier. Consulte `SEM-LENDAS-2.3.17.md` para a Battle Bond exclusiva e o novo cálculo, e `SEM-LENDAS-2.3.16.md` para a auditoria independente e seus limites. Grade progressiva medida pela tela, descoberta opcional, registros em português e orientações contextuais. Consulte `REVISAO-2.3.0.md`.
 
 ## Revisão anterior — 2.2.1
 

@@ -367,8 +367,8 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
 
 test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:19,A:202,B:281,C:368,D:66,E:19});
-    assert.deepEqual(counts("with"), {S:18,A:209,B:276,C:368,D:65,E:19});
+    assert.deepEqual(counts("without"), {S:12,A:195,B:274,C:304,D:134,E:36});
+    assert.deepEqual(counts("with"), {S:8,A:182,B:289,C:314,D:129,E:33});
 });
 test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
     const roster = { pokemon: [

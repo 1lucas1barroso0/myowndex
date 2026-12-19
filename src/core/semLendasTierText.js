@@ -13,6 +13,27 @@ const typeList = values => join(values.map(t => types[t]));
 
 // Signature mechanics and exceptional cases that cannot be explained by base stats alone.
 const editorial = {
+    "glalie": [
+        "Moody e Protect ajudam a acumular estágios; Substitute protege e Sheer Cold ameaça nocautes.",
+        "Tera cobre fraquezas durante a preparação de Moody; Sheer Cold ameaça alvos compatíveis."
+    ],
+    "scovillain": [
+        "Moody, Leech Seed, Protect e Substitute favorecem a preparação, mas exigem espaço para agir.",
+        "Tera pode sustentar a estratégia de Moody; a Mega Evolução troca essa habilidade pela própria da forma."
+    ],
+    "octillery": [
+        "Moody pode fortalecer Octillery com o tempo; a lentidão limita sua chance de preparação.",
+        "Dynamax ou Tera ampliam suas opções; Moody ainda precisa de tempo para gerar vantagem."
+    ],
+    "bibarel": [
+        "Simple, Unaware e Moody são opções diferentes: pode acumular, ignorar ou buscar aumentos aleatórios.",
+        "Tera protege contra fraquezas; Simple, Unaware e Moody continuam sendo alternativas, não efeitos simultâneos."
+    ],
+    "passimian": [
+        "Receiver pode herdar a habilidade de um aliado derrotado; Defiant é uma alternativa ofensiva.",
+        "Tera melhora resistências e Receiver pode herdar habilidades compatíveis em duplas."
+    ],
+
     "incineroar": [
         "Intimidate, Fake Out e Parting Shot enfraquecem os rivais e dão espaço aos aliados.",
         "Tera prolonga sua presença em campo; Intimidate e Parting Shot continuam valiosos contra Pokémon transformados."
@@ -142,8 +163,8 @@ const editorial = {
         "Imposter continua útil contra rivais fortalecidos, mas não garante acesso às gimmicks copiadas."
     ],
     "smeargle": [
-        "Sketch oferece enorme variedade de golpes de apoio, mas seus atributos são baixos.",
-        "Sketch oferece opções de apoio e Z-Moves, mas Smeargle continua muito frágil."
+        "Sketch combina Spore, Moody e Baton Pass; o baixo HP e as Defesas exigem proteção.",
+        "Moody e Baton Pass criam apoios fortes; Tera pode proteger Smeargle, mas sua fragilidade permanece."
     ],
     "shedinja": [
         "Wonder Guard bloqueia muitos ataques, mas qualquer dano que passe derruba seu único HP.",
@@ -154,8 +175,8 @@ const editorial = {
         "Tera melhora resistências, mas não corrige a falta de força ofensiva."
     ],
     "slaking": [
-        "Ataque e HP enormes, limitados por Truant, que impede agir a cada vez.",
-        "Battle Bond substitui Truant e ainda aumenta a força após o primeiro nocaute."
+        "Truant limita Slaking em duelo; Skill Swap de um aliado pode liberar seu Ataque e HP enormes.",
+        "Skill Swap de um aliado remove Truant; Tera e Dynamax podem ampliar sua ameaça."
     ],
     "palafin": [
         "Zero to Hero libera uma forma muito forte após a troca; Jet Punch ataca com prioridade.",
@@ -175,7 +196,7 @@ const editorial = {
     ],
     "aerodactyl": [
         "Velocidade altíssima, Rock Slide e Stealth Rock dão controle desde o início da luta.",
-        "Mega Aerodactyl soma Tough Claws à ótima Velocidade; Battle Bond pode fortalecê-lo antes da Mega."
+        "Mega Aerodactyl soma Tough Claws à ótima Velocidade; Tera pode cobrir suas fraquezas."
     ],
     "dracovish": [
         "Strong Jaw torna Fishious Rend devastador quando Dracovish age primeiro.",
@@ -367,7 +388,7 @@ const editorial = {
     ],
     "darmanitangalar": [
         "Gorilla Tactics e Ataque enorme causam dano imediato; fica preso ao golpe escolhido.",
-        "Battle Bond permite trocar Gorilla Tactics, mas perde sua força imediata e continua frágil."
+        "Tera Gelo reforça seus ataques; Gorilla Tactics dá força imediata, mas limita sua escolha de golpes."
     ],
     "sigilyph": [
         "Magic Guard evita dano indireto e permite aproveitar Calm Mind e recuperação.",
@@ -375,7 +396,7 @@ const editorial = {
     ],
     "archeops": [
         "Ataque e Velocidade altos, mas Defeatist reduz sua força quando perde muito HP.",
-        "Battle Bond substitui Defeatist, permitindo manter o alto Ataque mesmo com HP baixo."
+        "Dynamax aumenta a resistência, mas Defeatist ainda reduz sua força quando o HP baixa."
     ],
     "reuniclus": [
         "Muito HP e Ataque Especial; Magic Guard e Trick Room ajudam a atacar por mais tempo.",
@@ -455,7 +476,7 @@ const editorial = {
     ],
     "golisopod": [
         "First Impression aproveita o alto Ataque e a Defesa é ótima; Emergency Exit força trocas.",
-        "Mega Golisopod melhora seus atributos; Battle Bond pode substituir Emergency Exit na forma regular."
+        "Mega Golisopod melhora seus atributos; Emergency Exit limita a permanência da forma regular."
     ],
     "turtonator": [
         "Boa Defesa e Shell Smash permitem preparar ataques especiais fortes.",
@@ -943,9 +964,32 @@ export function semLendasTierExplanation(entry, mode, shown = entry) {
     const ownAttack = t.damage.find(([move,type,category])=>move===t.primary && entry.types.includes(type) && category===t.role);
     const offensive = ownAttack && t.bestOffense>=85 ? `Tera ${types[ownAttack[1]]} reforça ${formatEnglishName(t.primary)}` : "";
     if (t.severe.length && tera) return combined(tera, t.strength);
-    if (t.speed>=105 && t.bestOffense>=105 && t.primary && !t.ability) return sentence(`Battle Bond pode aumentar sua força e Velocidade após um nocaute com ${formatEnglishName(t.primary)}`);
+    if (t.speed>=105 && t.bestOffense>=105 && t.primary && !t.ability) return sentence(`Velocidade e força ajudam a aproveitar ${formatEnglishName(t.primary)}; Tera pode mudar suas resistências`);
     if (rank.tier==="B" && t.weakness) return combined(offensive || tera || max || "Dynamax aumenta seu HP", t.strength || t.weakness);
     if (offensive) return combined(offensive, t.strength && !t.strength.includes(formatEnglishName(t.primary)) ? t.strength : t.useful && !t.strength.includes(formatEnglishName(t.useful[0])) ? t.useful[1] : "");
     if (tera && t.bulk>=75) return combined(tera, t.strength);
     return combined(max || tera || "Dynamax aumenta seu HP", t.strength);
+}
+
+// Verified repertoire indicators for all eligible entries, not a second score.
+// A listed option may require a different set from the other options.
+export function semLendasStrategicOptions(entry) {
+    const m = new Set(semLendasMoves(entry));
+    const a = new Set(entry.abilities);
+    const has = (...names) => names.some(name => m.has(name));
+    const ability = (...names) => names.some(name => a.has(name));
+    return [
+        [has("baton-pass","stored-power","power-trip","shell-smash","quiver-dance","acupressure") || ability("moody","simple","contrary","speed-boost"), "preparação de atributos"],
+        [has("minimize","double-team"), "evasão"],
+        [has("spore","sleep-powder","hypnosis","lovely-kiss","yawn"), "sono"],
+        [has("fissure","sheer-cold","guillotine","horn-drill"), "KO instantâneo"],
+        [has("skill-swap","entrainment","doodle","simple-beam") || ability("receiver","power-of-alchemy","imposter","trace"), "mudança de habilidade"],
+        [has("haze","clear-smog","taunt","encore","perish-song","roar","whirlwind") || ability("unaware","magic-bounce","good-as-gold","neutralizing-gas","no-guard"), "controle de ameaças"],
+        [has("tailwind","trick-room","icy-wind","electroweb","thunder-wave") || ability("prankster","chlorophyll","swift-swim","sand-rush"), "controle de velocidade"],
+        [has("stealth-rock","spikes","toxic-spikes","sticky-web","rapid-spin","defog","mortal-spin"), "controle do campo"],
+        [has("fake-out","follow-me","rage-powder","wide-guard","reflect","light-screen","aurora-veil") || ability("intimidate","friend-guard","armor-tail"), "proteção de aliados"],
+        [has("u-turn","volt-switch","flip-turn","parting-shot","chilly-reception","teleport") || ability("regenerator"), "trocas e posicionamento"],
+        [has("recover","roost","slack-off","soft-boiled","strength-sap","rest","leech-seed"), "recuperação"],
+        [has("revival-blessing","last-respects","rage-fist","shed-tail"), "efeitos especiais de equipe"],
+    ].filter(([available]) => available).map(([,label]) => label);
 }

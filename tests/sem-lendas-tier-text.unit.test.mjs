@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { semLendasTierExplanation } from "../src/core/semLendasTierText.js";
+import { semLendasTierExplanation, semLendasStrategicOptions } from "../src/core/semLendasTierText.js";
 import { semLendasData, semLendasBattleForms, semLendasEntry } from "../src/core/semLendas.js";
 
 test("each of the 955 representatives has a concise distinct reading for either modality", () => {
@@ -23,7 +23,7 @@ test("each of the 955 representatives has a concise distinct reading for either 
 test("recognizable exceptions reflect the relevant mechanic rather than generic stats", () => {
     const explain = (id, mode) => semLendasTierExplanation(semLendasEntry(id),mode);
     assert.match(explain("slaking","without"),/Truant/);
-    assert.match(explain("slaking","with"),/Battle Bond/);
+    assert.match(explain("slaking","with"),/Skill Swap/);
     assert.match(explain("shedinja","without"),/Wonder Guard/);
     assert.match(explain("palafin","without"),/Zero to Hero/);
     assert.match(explain("ceruledge","without"),/Bitter Blade/);
@@ -37,4 +37,16 @@ test("the examples describe the strong interaction rather than isolated attribut
     assert.match(explain("toucannon"), /Skill Link.*Bullet Seed.*Rock Blast/);
     assert.match(explain("porygon2"), /Eviolite.*Recover/);
     assert.match(explain("medicham"), /Pure Power/);
+});
+
+test("strategic options report actual repertoire and are available across the entire roster", () => {
+    for (const entry of semLendasData.profiles) {
+        const options = semLendasStrategicOptions(entry);
+        assert.equal(new Set(options).size, options.length);
+        assert.ok(options.every(option => typeof option === "string" && option.length > 0));
+    }
+    assert.ok(semLendasStrategicOptions(semLendasEntry("smeargle")).includes("evasão"));
+    assert.ok(semLendasStrategicOptions(semLendasEntry("incineroar")).includes("proteção de aliados"));
+    assert.ok(semLendasStrategicOptions(semLendasEntry("gholdengo")).includes("controle de ameaças"));
+    assert.ok(!semLendasStrategicOptions(semLendasEntry("magikarp")).includes("KO instantâneo"));
 });

@@ -533,7 +533,7 @@ def selecionar(i,p,context):
 
 def best_legal_profile(i,p,context,mode):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
-    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities'],*(['Battle Bond'] if mode=='with' else [])]))
+    abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities']]))
     if 32 in (p.version,p.cards_version):
         current=tuple(a for a in abilities if re.sub('[^a-z]','',a.lower()) not in UNAVAILABLE_ABILITIES)
         abilities=current or (p.ability,)
@@ -683,13 +683,84 @@ def margin(a,b,press_a,press_b,group_weight):
     # Model contribution in those openings independently of the supporter's attack.
     return .69*clash+.31*np.tanh(.17*support)
 
+# No competitive clauses: evaluate repeatable win conditions, enabling support
+# and counterplay across separate duel and team contexts. These are comparative
+# tactical weights, not damage multipliers or probabilities of victory.
+def unrestricted_value(raw, context, mode):
+    moves=set(raw['kit'][-1])
+    abilities=set(raw['abilities'])
+    hp,atk,df,spa,sd,speed=raw['kit'][1]
+    bulk=math.sqrt(hp*(df+sd)/2)
+    survival=float(np.clip((bulk-40)/80,.15,1.0))
+    team=context!='duelo'
+    recovery=bool(moves&{'recover','roost','slackoff','softboiled','milkdrink','shoreup','strengthsap','synthesis','moonlight','morningsun','rest','leechseed'})
+    shelter=bool(moves&{'protect','detect','spikyshield','kingsshield','banefulbunker','silktrap','burningbulwark','obstruct'}) and 'substitute' in moves
+    patience=.52+.35*survival+.08*recovery+.12*shelter
+    passable='batonpass' in moves
+    snowball=bool(moves&{'storedpower','powertrip'})
+    prep=bool(moves&(SETUP_MOVES|{'acupressure','cosmicpower','amnesia','bellydrum','irondefense'}))
+    fast_prep=bool(moves&{'shellsmash','quiverdance','shiftgear','acupressure','geomancy'})
+    evasion=bool(moves&{'minimize','doubleteam'})
+    ohko=bool(moves&{'fissure','sheercold','guillotine','horndrill'})
+    sleep=bool(moves&{'spore','sleeppowder','hypnosis','sing','lovelykiss','darkvoid','yawn'})
+    # Compare distinct plausible routes, rather than adding the entire learnset.
+    # A setup, payload, recovery and protection compete for four moves.
+    routes=[0.]
+    if 'Moody' in abilities:
+        routes.append(.30*patience+.06*shelter+.04*snowball)
+    if evasion:
+        routes.append((.19 if 'minimize' in moves else .11)*patience+.04*snowball)
+    if passable and (prep or evasion or 'Moody' in abilities):
+        routes.append(.15+.10*fast_prep+.07*('Magic Bounce' in abilities)+
+                      .09*(evasion or 'Moody' in abilities)+.12*('spore' in moves)+.05*team)
+    if snowball and (prep or team):
+        offensive=float(np.clip(max(atk,spa)/110,.18,1.))
+        routes.append(.20*patience*offensive+.045*fast_prep)
+    if ohko: routes.append(.20*patience+.14*('No Guard' in abilities))
+    if 'Wonder Guard' in abilities and mode=='with': routes.append(.25)
+    if 'Imposter' in abilities: routes.append(.32)
+    if 'Simple' in abilities and prep: routes.append(.20*patience)
+    if abilities&{'Speed Boost','Contrary'} and prep: routes.append(.13*patience)
+    if team and 'Truant' in abilities: routes.append(.34)
+    if team and abilities&{'Receiver','Power of Alchemy','Costar'}: routes.append(.19*survival)
+    if team and 'Moody' in abilities and 'entrainment' in moves: routes.append(.44+.05*('spore' in moves))
+    if moves&{'revivalblessing','lastrespects','ragefist','shedtail'}: routes.append(.17)
+    if moves&{'assist','copycat'} and team: routes.append(.06)
+    routes.sort(reverse=True)
+    engine=routes[0]+(.18*routes[1] if len(routes)>1 else 0.)
+    support=max(
+        ((.14 if 'spore' in moves else .07) if sleep else 0.),
+        (.12 if team and moves&{'entrainment','skillswap','acupressure','psychup','doodle','simplebeam'} else 0.),
+        (.11 if team and moves&{'followme','ragepowder','wideguard','fakeout','quickguard','allyswitch'} else 0.),
+        (.08 if moves&{'trick','switcheroo','knockoff','defog','rapidspin'} else 0.),
+    )
+    # Counterplay is weighted by the opposing tactical threat, not by type quotas.
+    counter=max(
+        (.25 if moves&{'haze','topsyturvy','perishsong'} else 0.),
+        (.18 if moves&{'clearsmog','roar','whirlwind','dragontail','circlethrow','encore','taunt','heartswap'} else 0.),
+        (.27 if abilities&{'Unaware','No Guard','Neutralizing Gas'} else 0.),
+        (.20 if abilities&{'Magic Bounce','Good as Gold','Imposter','Shadow Tag','Arena Trap','Infiltrator'} else 0.),
+        (.14 if abilities&{'Insomnia','Vital Spirit','Purifying Salt','Soundproof','Overcoat','Sturdy'} else 0.),
+        (.10 if moves&{'sacredsword','darkestlariat','chipaway','snarl','acidspray'} else 0.),
+    )
+    return min(.66,engine+.60*support),counter
+
+def unrestricted_matchups(matrix, context, mode):
+    values=np.array([unrestricted_value(p,context,mode) for p in ELENCO])
+    attack,counter=values.T
+    gain=attack[:,None]*(1-counter[None,:])
+    # Counterplay reduces the opponent's tactical premium symmetrically; it
+    # does not imply automatic success, bypassing immunities, or guaranteed KO.
+    diff=gain-gain.T
+    return np.tanh(np.arctanh(np.clip(matrix,-.999999,.999999)) + diff)
+
 def read_scenario(context, mode):
     regular=[best_legal_profile(i,p,context,mode) for i,p in enumerate(BASE)]
     w={'duelo':.012,'dupla':.028,'grupo':.04,'equipe':.04}[context]
     p0=press(regular,regular)
     m0=margin(regular,regular,p0,p0,w)
     if mode=='without':
-        return m0
+        return unrestricted_matchups(m0,context,mode)
     freq=np.zeros((N,len(TIPOS)))
     for i,p in enumerate(regular):
         for m in p.pool:
@@ -711,7 +782,7 @@ def read_scenario(context, mode):
              'grupo':(.36,.26,.14,.14,.10),'equipe':(.43,.23,.12,.12,.10)}[context]
     mix=sum(x*z for x,z in zip((m0,m1,m2,m3,m4),factors))
     print(f'{context}: {sum(s[2] for s in tries)} candidate configurations',flush=True)
-    return mix
+    return unrestricted_matchups(mix,context,mode)
 
 def label(v):
     return next(l for l,c in CORTES if v>=c)

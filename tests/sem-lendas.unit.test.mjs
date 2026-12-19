@@ -273,7 +273,7 @@ test("independent trainer permissions allow Tera, Max and Z without losing persi
     roster.pokemon[0].canDynamax = true;
     roster.pokemon[0].dynamaxLevel = 10;
     roster.pokemon[0].ability = "battle-bond";
-    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    assert.deepEqual(validateSemLendasTeam(roster, "with", 3), []);
     const first = addRoster(initial, roster, "a");
     const second = addRoster(first.room, team("dois"), "b", "opponent");
     const room = startNewRoomBattle(second.room);
@@ -302,9 +302,9 @@ test("Mundo Perdido remains legal without altering the confirmed configuration",
         pokemon("dracovish", "fishious-rend", { ability: "strong-jaw", item: "choice-band", teraType: "grass", moves: ["fishious-rend","crunch","psychic-fangs","ice-fang"] }),
         pokemon("samurotthisui", "ceaseless-edge", { ability: "sharpness", item: "assault-vest", teraType: "poison", shiny: true, moves: ["ceaseless-edge","razor-shell","sacred-sword","sucker-punch"] }),
     ].map(p => ({ ...p, canDynamax: true, dynamaxLevel: 10 })) };
-    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    assert.deepEqual(validateSemLendasTeam(roster, "with", 3), []);
     roster.pokemon[1].item = "normalium-z";
-    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    assert.deepEqual(validateSemLendasTeam(roster, "with", 3), []);
     const initial = setup("with", 3);
     const first = addRoster(initial, roster, "a");
     assert.equal(first.reason, undefined);
@@ -332,11 +332,11 @@ test("Mundo Perdido remains legal without altering the confirmed configuration",
     assert.equal(tera.benchTokens.find(t=>t.semLendasEntry==="samurotthisui").shiny,true);
 });
 
-test("the current competition allows the custom Battle Bond only with gimmicks", () => {
+test("the historical v3 competition allows the custom Battle Bond only with gimmicks", () => {
     const roster = { id: "bond", name: "Bond", pokemon: [pokemon("aerodactyl", "rock-slide", { ability: "battle-bond" })] };
-    assert.equal(semLendasFormat("without").rules, 3);
-    assert.match(validateSemLendasTeam(roster, "without")[0], /Battle Bond.*Com gimmicks/);
-    assert.deepEqual(validateSemLendasTeam(roster, "with"), []);
+    assert.equal(semLendasFormat("without", 3).rules, 3);
+    assert.match(validateSemLendasTeam(roster, "without", 3)[0], /Battle Bond.*Com gimmicks/);
+    assert.deepEqual(validateSemLendasTeam(roster, "with", 3), []);
     const without = addRoster(setup("without", 3), roster, "a");
     assert.match(without.reason, /Battle Bond/);
     assert.equal(without.room.tokens.length + without.room.benchTokens.length, 0);
@@ -346,7 +346,7 @@ test("the current competition allows the custom Battle Bond only with gimmicks",
     assert.equal(joined.tokens[0].ability, "battle-bond");
     assert.equal(joined.tokens[0].semLendasRules, 3);
     assert.equal(joined.tokens[0].semLendasMode, "with");
-    assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat("with"));
+    assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat("with", 3));
     // Existing rules-2 rooms retain their historical choice, not silently rewritten.
     assert.deepEqual(validateSemLendasTeam(roster, "without", 2), []);
     const historical = addRoster(setup("without", 2), roster, "a");
@@ -365,14 +365,30 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
     assert.deepEqual(getGimmickChoices(joined.tokens[0], { snapshot: joined }), []);
 });
 
-test("the revised counts are independent and retain the Battle Bond distinction", () => {
+test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:24,A:327,B:292,C:241,D:54,E:17});
-    assert.deepEqual(counts("with"), {S:15,A:340,B:274,C:259,D:53,E:14});
-    assert.equal(semLendasRanking(semLendasEntry("slaking"),"without").tier,"B");
-    assert.equal(semLendasRanking(semLendasEntry("slaking"),"with").tier,"S");
+    assert.deepEqual(counts("without"), {S:82,A:279,B:262,C:247,D:66,E:19});
+    assert.deepEqual(counts("with"), {S:82,A:270,B:259,C:260,D:65,E:19});
 });
-
+test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
+    const roster = { pokemon: [
+        pokemon("smeargle", "spore", { ability:"moody", item:"focus-sash", moves:["spore","baton-pass","minimize","entrainment"] }),
+        pokemon("smeargle", "spore", { ability:"moody", item:"focus-sash", moves:["spore","baton-pass","minimize","entrainment"] }),
+        pokemon("glalie", "sheer-cold", { ability:"moody", moves:["sheer-cold","protect","substitute"] }),
+    ] };
+    assert.equal(semLendasFormat("without").rules, 4);
+    for (const mode of ["without", "with"]) {
+        assert.deepEqual(validateSemLendasTeam(roster, mode), []);
+        const init = setup(mode, 4);
+        const result = addRoster(init, { ...roster, id:"legal" }, "a");
+        assert.equal(result.reason, undefined);
+        const joined = updateSemLendasRoomSnapshot(init, result.room);
+        assert.equal(joined.semLendas.rules, 4);
+        assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat(mode));
+        const fake = { pokemon: [pokemon("aerodactyl", "rock-slide", {ability:"battle-bond"})] };
+        assert.match(validateSemLendasTeam(fake, mode)[0], /habilidade oficial/);
+    }
+});
 test("Battle Bond actually triggers once on a direct KO in the current with-gimmicks room", () => {
     const me = { id: "me", name: "Me", pokemon: [pokemon("gengar", "shadow-ball", { ability: "battle-bond" })] };
     const them = { id: "them", name: "Them", pokemon: [pokemon("magikarp", "tackle")] };

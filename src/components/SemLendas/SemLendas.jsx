@@ -10,7 +10,7 @@ import { formatEnglishName } from "../../core/names.js";
 import { createId } from "../../core/team.js";
 import { revealInScrollArea } from "../../core/scroll.js";
 import { selectDexSpecies } from "../../core/dexCollection.js";
-import { semLendasTierExplanation } from "../../core/semLendasTierText.js";
+import { semLendasTierExplanation, semLendasStrategicOptions } from "../../core/semLendasTierText.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
     searchSemLendas, prepareSemLendasPartner, semLendasData, semLendasEntry,
@@ -87,10 +87,12 @@ function SectionNav({ options, icons, label, value, onChange }) {
 const RULES = [
     ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
     ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
-    ["Sem gimmicks", "Apenas habilidades e formas naturais. Transformações independentes de gimmicks, como Palafin Hero, valem nos dois modos."],
+    ["Sem clauses", "Nenhuma proibição competitiva extra: Moody, Baton Pass, evasão, sono, golpes de KO, espécies e itens repetidos valem. Cada Pokémon deve ter golpes, habilidade inicial e item legítimos."],
+    ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças de habilidade em batalha e transformações como Palafin Hero valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
-    ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. Combine Mega, Dynamax e Tera, ou Tera e Z-Move, respeitando o item e a janela de Max Moves."],
-    ["Battle Bond", "Só com gimmicks. Pode substituir a habilidade natural de qualquer Pokémon sob autorização explícita. Se sobreviver ao primeiro nocaute direto que causar, ganha +1 em Ataque, Ataque Especial e Velocidade, uma vez por batalha. A habilidade pode ser substituída em batalha, como por exemplo mediante uma megaevolução."],
+    ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
+    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando a regra do jogo permitir. Baton Pass transfere estágios, não habilidades. Limites próprios dos golpes, itens e transformações continuam valendo."],
+    ["Classificação", "Os tiers estimam força, consistência, apoio, cobertura, sinergias e respostas às estratégias sem clauses. São comparações gerais em duelo, dupla, grupo e equipe; não garantias de vitória."],
 ];
 
 function Rules() {
@@ -140,6 +142,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
     const shown = forms.find(form => form.pokemonId === Number(appearance)) || initial;
     const record = shown?.pokemonId === initial?.pokemonId ? selected?.record : null;
     const ranking = entry && semLendasRanking(entry, mode);
+    const strategic = entry ? semLendasStrategicOptions(entry) : [];
     useEffect(() => {
         const dialog = ref.current;
         if (entry && !dialog.open) {
@@ -165,7 +168,6 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                     <div className="record-types">{shown.types.map(type => <Type key={type} type={type} />)}</div>
                     <dl className="sl-profile-facts">
                         <div><dt>Habilidades oficiais</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade neste jogo"}</dd></div>
-                        {mode === "with" && (shown === entry || shown.gimmick === "gmax") && <div><dt>Habilidade personalizada</dt><dd>Battle Bond</dd></div>}
                         {shown.weight > 0 && <div><dt>Peso</dt><dd>{displayNumber(shown.weight / 10)} kg</dd></div>}
                     </dl>
                     {teamFull
@@ -183,6 +185,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                             <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>Tier {ranking.tier}{shown !== entry && <span> de {entry.name}</span>}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
                                 <p>{semLendasTierExplanation(entry, mode, shown)}</p>
+                                {strategic.length > 0 && <p className="sl-muted"><strong>Opções da forma regular:</strong> {strategic.join(" · ")}.</p>}
                             </section>
                             {record && <div className="species-description sl-record-detail"><h3>{record.measure} <strong>{displayNumber(record.value)}</strong></h3>{record.explanation && <p>{record.explanation}</p>}</div>}
                             <section className="record-stats sl-profile-stats" aria-label="Atributos base">

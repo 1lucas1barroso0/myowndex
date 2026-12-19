@@ -17,7 +17,8 @@ CARTAS = DATA['cards']
 TIPOS = tuple(DATA['chart'])
 TIPO = {t:i for i,t in enumerate(TIPOS)}
 N = len(ELENCO)
-CORTES = (('S',86),('A',76),('B',65),('C',54),('D',43),('E',0))
+# Upper bands require positive average margins: B >= neutral, A >= 10 points, S >= 20.
+CORTES = (('S',90),('A',80),('B',70),('C',54),('D',43),('E',0))
 # Minimum useful head-to-head gap: approximately half a regular tier step
 # on the existing 70 + 48 * margin score scale. Not a win probability.
 MIN_TIER_MARGIN = 0.10

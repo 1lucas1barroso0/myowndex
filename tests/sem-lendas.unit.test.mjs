@@ -252,7 +252,7 @@ test("battle galleries resolve each eligible transformation with its own 2D spri
 });
 
 test("rankings are complete and explicitly keyed by the selected modality", () => {
-    const cuts = [["S",86],["A",76],["B",65],["C",54],["D",43],["E",0]];
+    const cuts = [["S",90],["A",80],["B",70],["C",54],["D",43],["E",0]];
     for (const mode of ["without","with"]) {
         const ranks = semLendasData.profiles.map(p => semLendasRanking(p, mode));
         assert.equal(ranks.length,955);
@@ -367,8 +367,8 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
 
 test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:82,A:279,B:262,C:247,D:66,E:19});
-    assert.deepEqual(counts("with"), {S:82,A:270,B:259,C:260,D:65,E:19});
+    assert.deepEqual(counts("without"), {S:19,A:202,B:281,C:368,D:66,E:19});
+    assert.deepEqual(counts("with"), {S:18,A:209,B:276,C:368,D:65,E:19});
 });
 test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
     const roster = { pokemon: [

@@ -92,7 +92,7 @@ const RULES = [
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
     ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
     ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando a regra do jogo permitir. Baton Pass transfere estágios, não habilidades. Limites próprios dos golpes, itens e transformações continuam valendo."],
-    ["Classificação", "Os tiers comparam dano, fraquezas, resistências, imunidades, cobertura, habilidades, itens, apoio e estratégias legítimas. Golpes e bônus condicionais têm limites. Quanto maior o tier, maior a exigência. As notas são estimativas, não garantias de vitória."],
+    ["Classificação", "As notas avaliam dano, defesa, tipos, golpes, habilidades, itens, apoio e estratégias de equipe contra adversários variados, com referências competitivas quando disponíveis. Quanto maior o tier, maior a exigência. São estimativas, não resultados de partidas do Sem Lendas."],
 ];
 
 function Rules() {

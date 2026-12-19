@@ -75,7 +75,16 @@ test("attribute tests implement normal, advantage and defender-wins-ties", () =>
   assert.deepEqual(critical.dice, [6, 6]);
   assert.equal(critical.total, 14);
   assert.equal(critical.critical, true);
-  assert.equal(critical.success, false);
+  assert.equal(critical.success, true);
+  assert.equal(rollAttributeTest({attribute:2,opposition:27,random:sequence([.999,.999])}).success,true);
+  assert.equal(rollAttributeTest({attribute:2,opposition:28,random:sequence([.999,.999])}).success,false);
+  const win = rollPokemonOpposition({attackAttribute:6,defenseAttribute:25,random:sequence([.999,.999,0,0])});
+  assert.equal(win.attack.critical,true);
+  assert.deepEqual(win.criticalTotals,{attack:18,defense:27,blocked:false});
+  assert.equal(win.success,true);
+  const blocked = rollPokemonOpposition({attackAttribute:6,defenseAttribute:34,random:sequence([.999,.999,0,0])});
+  assert.equal(blocked.success,false);
+  assert.deepEqual(blocked.criticalTotals,{attack:18,defense:36,blocked:true});
 
   const advantage = rollAttributeTest({
     mode: "advantage",

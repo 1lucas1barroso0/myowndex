@@ -19,12 +19,12 @@ test("cached practice phases cannot suppress the battle field's end-of-round con
     assert.equal(legacy.tokens[0].currentHp, 10);
 });
 
-test("local opposition uses RPG attribute differences and rolls both sides once, including strict defensive ties",()=>{
+test("local opposition uses RPG attribute differences and rolls both sides once, including the critical tie exception",()=>{
     const field=snapshot(token("A",50),token("B",100));
     const before=JSON.stringify(field);
     const result=rollLocalPokemonOpposition({snapshot:field,attackerId:"A",defenderId:"B",random:faces([6,6,4,3])});
-    assert.equal(result.attack.total,12);assert.equal(result.defense.total,12);assert.equal(result.success,false);
-    assert.equal(result.winner,"B");assert.match(result.detail,/Empate/);assert.doesNotMatch(result.detail,/600|multiplic|ponderad/);
+    assert.equal(result.attack.total,12);assert.equal(result.defense.total,12);assert.equal(result.success,true);
+    assert.equal(result.winner,"A");assert.match(result.detail,/sucesso crítico/);assert.doesNotMatch(result.detail,/600|multiplic|ponderad/);
     assert.equal(JSON.stringify(field),before,"testing never changes a Box, HP or scene");
 });
 

@@ -3,7 +3,7 @@ import { countTrainerOutcomes } from '../../core/guideMath.js';
 export default function PaperCalculations() {
     return <section aria-label="Contas para jogar sem aplicativo" className="guide-paper-calculations">
         <h3>Dificuldade de um teste do Treinador</h3>
-        <p>Role dois dados de seis lados e some os resultados. Para passar, a soma precisa ser maior que a dificuldade.</p>
+        <p>Role dois dados de seis lados e some os resultados. Normalmente a soma precisa superar a dificuldade. Dois 6 também passam com dificuldade menor que o dobro da soma.</p>
         <table><caption>Teste normal (regra 8.5)</caption><thead><tr><th scope="col">Dificuldade</th><th scope="col">Soma que passa</th><th scope="col">Chances de passar</th></tr></thead><tbody>{[5,7,9].map(value=>{
             const outcome=countTrainerOutcomes(value);
             return <tr key={value}><th scope="row">{value}</th><td>{value+1} a 12</td><td>{outcome.successes} de {outcome.total}</td></tr>;

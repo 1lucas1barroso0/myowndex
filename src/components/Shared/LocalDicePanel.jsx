@@ -16,7 +16,7 @@ const modeHelp = spec => {
     return spec.mode === "advantage" ? "Mantém os dois dados mais altos." : "Mantém os dois mais baixos.";
 };
 const rollTime = new Intl.DateTimeFormat("pt-BR", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
-const rollOutcome = record => record.fumble ? "Erro crítico" : record.critical ? "Crítico potencial" : record.success == null ? "" : record.success ? "Sucesso" : "Falha";
+const rollOutcome = record => record.fumble ? "Erro crítico" : record.critical ? (record.criticalRule===2 && record.success!==null ? (record.success?"Sucesso crítico":"Crítico bloqueado") : "Crítico potencial") : record.success == null ? "" : record.success ? "Sucesso" : "Falha";
 
 function RollTimestamp({ value }) {
     const date = new Date(value);
@@ -232,7 +232,7 @@ export default function LocalDicePanel({ context="central", onRoll, compact=fals
         {(inAdventure || page==="simple") && result?.version===2 && !result.legacy && <article className="local-dice-result" key={result.id} aria-live="polite" aria-atomic="true">
             <header><div><small>{rollLabel(result.spec)}</small><h4>{result.spec.label || "Resultado"}</h4></div><strong className="local-dice-total">{result.total}</strong></header>
             <Faces record={result} />
-            <div className="local-dice-verdict">{result.critical && <b>Crítico potencial</b>}{result.fumble && <b>Erro crítico</b>}{result.success!==null && <strong className={result.success ? "is-success" : "is-failure"}>{result.success ? "Sucesso" : "Falha"}<small>{result.spec.kind==="percent" ? `Chance base ${result.spec.chance}%` : `Dificuldade ${result.spec.opposition}${result.margin===0 ? " · empate" : ""}`}</small></strong>}</div>
+            <div className="local-dice-verdict">{result.critical && <b>{rollOutcome(result)}</b>}{result.fumble && <b>Erro crítico</b>}{result.success!==null && <strong className={result.success ? "is-success" : "is-failure"}>{result.success ? "Sucesso" : "Falha"}<small>{result.spec.kind==="percent" ? `Chance base ${result.spec.chance}%` : `Dificuldade ${result.spec.opposition}${result.margin===0 ? " · empate" : ""}`}</small></strong>}</div>
             {result.suggestion && <p>Sugestão para o erro crítico: {result.suggestion}</p>}
             {changed && <><small className="local-dice-config-note">Os ajustes mudaram desde esta rolagem.</small><div className="local-dice-result-actions"><button type="button" disabled={busy} onClick={()=>setDraft({...DEFAULTS,...result.spec})}>Usar de novo</button></div></>}
         </article>}

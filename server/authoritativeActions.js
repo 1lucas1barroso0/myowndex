@@ -321,7 +321,7 @@ const quickAttribute = (request, random) => {
     return {
         result: {
             title: test.critical
-                ? "Crítico potencial"
+                ? (test.success == null ? "Crítico potencial" : test.success ? "Sucesso crítico" : "Crítico bloqueado")
                 : test.fumble
                     ? "Erro crítico"
                     : test.success == null
@@ -332,6 +332,7 @@ const quickAttribute = (request, random) => {
         nextSnapshot: null,
         audit: {
             type: "attribute",
+            criticalRule: 2,
             mode: test.mode,
             rawDice: test.dice,
             keptDice: test.kept,

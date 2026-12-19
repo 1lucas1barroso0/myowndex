@@ -91,8 +91,8 @@ const RULES = [
     ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças de habilidade em batalha e transformações como Palafin Hero valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
     ["Combinações", "Tera e Dynamax estão disponíveis a todos, assim como Z-Moves de dano ou de Status, respeitando as regras para cada uso. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
-    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando a regra do jogo permitir. Baton Pass transfere estágios, não habilidades. Limites próprios dos golpes, itens e transformações continuam valendo."],
-    ["Classificação", "As notas avaliam dano, defesa, tipos, golpes, habilidades, itens, apoio e estratégias de equipe contra adversários variados, com referências competitivas quando disponíveis. Quanto maior o tier, maior a exigência. São estimativas, não resultados de partidas do Sem Lendas."],
+    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Baton Pass transfere estágios, não habilidades. Limites próprios dos golpes, itens e transformações continuam valendo."],
+    ["Classificação", "Este é o meta do RPG MyOwnDex, não dos jogos eletrônicos. As notas estimam dano, disputas, tipos, golpes, habilidades, itens, apoio e estratégias permitidas aqui. Tiers, bans e popularidade de outros jogos não contam na nota. Itens ajudam a explorar as capacidades do Pokémon; não recebem nota própria. Quanto maior o tier, maior a exigência. São estimativas, não resultados de partidas."],
 ];
 
 function Rules() {
@@ -268,7 +268,7 @@ function MetaData({ mode, onFilter, onRecord }) {
                 <BarList label="Quantidade por tipo" rows={Object.entries(typeCounts).sort((a, b) => b[1] - a[1])} typed onPick={type => onFilter({ type })} />
             </section>
             <section className="game-panel sl-panel"><h3>Por tier</h3>
-                <p className="sl-muted">{SEM_LENDAS_MODES[mode]} · estimativa comparativa do meta</p>
+                <p className="sl-muted">{SEM_LENDAS_MODES[mode]} · meta do RPG MyOwnDex</p>
                 <p className="sl-muted">{pokemonCount(profiles.length)} · {excluded.excluded_dex.length + 66} fora do formato</p>
                 <BarList label="Quantidade por tier" rows={Object.entries(tierCounts(mode))} onPick={tier => onFilter({ tier })} />
             </section>

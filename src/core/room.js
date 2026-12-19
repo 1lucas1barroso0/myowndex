@@ -2185,6 +2185,7 @@ export const calculateMoveResolution = ({
         defenderStagesIgnored,
         statProfile,
         contestSuccess,
+        criticalTotals: contest?.criticalTotals ?? null,
         contestAttributes: profile.requiresOpposedTest ? { attacker: attackAttribute, defender: defenseAttribute } : null,
         accuracy: accuracyState.baseAccuracy,
         adjustedAccuracy: accuracyState.adjustedAccuracy,

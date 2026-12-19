@@ -13,6 +13,10 @@ O MyOwnDex deve permitir viver uma aventura Pokémon: conhecer criaturas, explor
 - Respeitar as condições e a identidade de cada transformação. Não distribuir formas incompatíveis para equilibrar encontros; não tratar todo fenômeno como o mesmo bônus de atributos.
 - Apelido, aparência, amizade e acontecimentos pertencem ao mesmo parceiro no PC, na ficha, na cena e no registro. Evoluir, atualizar ou sincronizar não deve apagar sua continuidade nem seus gastos.
 
+## Meta do Sem Lendas
+
+Classificar o elenco com base exclusivamente nas possibilidades e consequências das regras vigentes do RPG MyOwnDex. Referências oficiais identificam espécies, formas e efeitos; tiers, popularidade, banimentos e limitações de formatos externos não são evidência de mérito no campeonato. As compatibilidades e repertórios registrados pelo próprio aplicativo definem as configurações elegíveis. Itens, parceiros e outras condições externas são contexto de uso, não atributos nem mérito independente do Pokémon. Comparar também sem itens comuns, sem retirar os requisitos próprios das gimmicks. Distinguir estimativa tática de resultados observados em partidas próprias.
+
 ## A aventura que as regras devem sustentar
 
 Exploração, amizade, cuidado, descoberta, treinamento, cooperação e batalhas fazem parte do jogo. A captura deve ser um encontro com um futuro parceiro, e o crescimento deve acompanhar sua jornada. Evitar transformar a experiência numa sequência de cálculos, consumo de recursos e recompensas repetidas.

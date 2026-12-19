@@ -64,8 +64,8 @@ export const rollLocalPokemonOpposition = ({ snapshot, attackerId, defenderId, a
     // All input validation precedes entropy; a failed selection creates no roll.
     const attackAttribute = localOpposedAttribute(attacker, attackerStat, snapshot);
     const defenseAttribute = localOpposedAttribute(defender, defenderStat, snapshot);
-    const { attack, defense, success } = rollPokemonOpposition({ attackAttribute, defenseAttribute, mode, random });
-    return { attack, defense, success, winner: success ? attacker.name : defender.name, attackerName: attacker.name, defenderName: defender.name,
-        detail: `${success ? attacker.name : defender.name} venceu a disputa.${attack.total === defense.total ? " Empate: a oposição prevalece." : ""}`,
+    const { attack, defense, success, criticalTotals } = rollPokemonOpposition({ attackAttribute, defenseAttribute, mode, random });
+    return { attack, defense, success, criticalTotals, winner: success ? attacker.name : defender.name, attackerName: attacker.name, defenderName: defender.name,
+        detail: `${success ? attacker.name : defender.name} venceu a disputa.${criticalTotals ? (criticalTotals.blocked ? ` Dois 6 bloqueados: ${criticalTotals.defense} é pelo menos o dobro de ${criticalTotals.attack}.` : ` Dois 6: sucesso crítico (${criticalTotals.attack} contra ${criticalTotals.defense}).`) : attack.total === defense.total ? " Empate: a oposição prevalece." : ""}`,
     };
 };

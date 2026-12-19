@@ -1,5 +1,5 @@
 import { rollDie, secureRandomId } from "./random.js";
-import { getFumbleSuggestion, rollAttributeTest, rollPercentTest } from "./rpgRules.js";
+import { getFumbleSuggestion, rollAttributeTest, rollPercentTest, attributeTestSucceeds } from "./rpgRules.js";
 import { normalizeRollHistory, normalizeRollRecord } from "./rollHistory.js";
 import { getScopedBrowserStorage, getStorageScope, readDurableStorage, readStorage, writeDurableStorage, writeStorage } from "./storage.js";
 
@@ -39,7 +39,7 @@ export function localRollOdds(input) {
         const values = spec.mode === "normal" ? [a,b] : [a,b,c].sort((x,y)=>x-y);
         const kept = spec.mode === "advantage" ? values.slice(-2) : values.slice(0,2);
         outcomes++;
-        if (kept[0]+kept[1]+spec.attribute > spec.opposition) successes++;
+        if (attributeTestSucceeds(kept[0]+kept[1]+spec.attribute,spec.opposition,kept.every(v=>v===6))) successes++;
         if (kept.every(v=>v===6)) criticals++;
         if (kept.every(v=>v===1)) fumbles++;
     }
@@ -55,7 +55,7 @@ export function performLocalRoll(input, options = {}) {
     let result;
     if (spec.kind === "attribute") {
         const test = rollAttributeTest({ ...spec, random });
-        result = { values: test.dice, kept: test.kept, total: test.total, success: test.success, critical: test.critical, fumble: test.fumble, margin: test.margin };
+        result = { values: test.dice, kept: test.kept, total: test.total, success: test.success, critical: test.critical, fumble: test.fumble, margin: test.margin, criticalRule: 2 };
         if (test.fumble) result.suggestion = getFumbleSuggestion(random);
     } else if (spec.kind === "percent") {
         const test = rollPercentTest({ ...spec, random });
@@ -99,10 +99,10 @@ export function normalizeLocalRollReceipt(value) {
         const kept = spec.kind === "attribute" ? spec.mode === "advantage" ? ordered.slice(-2) : spec.mode === "disadvantage" ? ordered.slice(0,2) : value.values : spec.kind === "percent" ? [spec.mode === "disadvantage" ? Math.max(...value.values) : Math.min(...value.values)] : value.values;
         const total = kept.reduce((a,b)=>a+b,0)+(spec.attribute ?? spec.modifier ?? 0);
         if (total !== value.total || JSON.stringify(kept) !== JSON.stringify(value.kept)) return null;
-        const success = spec.kind === "percent" ? total <= spec.chance : spec.kind === "attribute" && spec.opposition !== null ? total > spec.opposition : null;
+        const success = spec.kind === "percent" ? total <= spec.chance : spec.kind === "attribute" && spec.opposition !== null ? (value.criticalRule === 2 ? attributeTestSucceeds(total,spec.opposition,kept.every(v=>v===6)) : total > spec.opposition) : null;
         if (value.success !== success) return null;
         if (spec.kind === "attribute" && (value.critical !== kept.every(v=>v===6) || value.fumble !== kept.every(v=>v===1))) return null;
-        return Object.freeze({ version:2, id:value.id, createdAt:value.createdAt, spec:Object.freeze(spec), values:Object.freeze([...value.values]), kept:Object.freeze([...kept]), total, success, critical:spec.kind === "attribute" && kept.every(v=>v===6), fumble:spec.kind === "attribute" && kept.every(v=>v===1), margin:spec.kind === "attribute" && spec.opposition !== null ? total-spec.opposition : null, context:localContext(value.context), suggestion:spec.kind === "attribute" && value.fumble ? String(value.suggestion || "").slice(0,300) : "" });
+        return Object.freeze({ version:2, ...(value.criticalRule===2 ? {criticalRule:2} : {}), id:value.id, createdAt:value.createdAt, spec:Object.freeze(spec), values:Object.freeze([...value.values]), kept:Object.freeze([...kept]), total, success, critical:spec.kind === "attribute" && kept.every(v=>v===6), fumble:spec.kind === "attribute" && kept.every(v=>v===1), margin:spec.kind === "attribute" && spec.opposition !== null ? total-spec.opposition : null, context:localContext(value.context), suggestion:spec.kind === "attribute" && value.fumble ? String(value.suggestion || "").slice(0,300) : "" });
     } catch { return null; }
 }
 const validReceipt = normalizeLocalRollReceipt;
@@ -118,7 +118,7 @@ export function authoritativeLocalRollReceipt(response, input) {
     if (spec.kind !== audit.type) return null;
     const stamp = response.createdAt;
     const createdAt = typeof stamp === "number" ? stamp : Date.parse(typeof stamp === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp) ? stamp.replace(" ", "T")+"Z" : stamp);
-    return normalizeLocalRollReceipt({ version:2, id:response.id, createdAt, context:"aventura", spec,
+    return normalizeLocalRollReceipt({ version:2, id:response.id, createdAt, context:"aventura", spec, criticalRule:audit.criticalRule,
         values:audit.rawDice, kept:audit.keptDice, total:audit.result, success:audit.success, critical:Boolean(audit.critical), fumble:Boolean(audit.fumble), suggestion:audit.fumbleSuggestion,
     });
 }
@@ -194,8 +194,8 @@ export function localRollText(record) {
     const modifier = spec.attribute ?? spec.modifier ?? 0;
     const equation = `${record.kept.join(" + ")}${modifier ? modifier < 0 ? ` − ${Math.abs(modifier)}` : ` + ${modifier}` : ""} = ${record.total}`;
     const kind = spec.kind === "free" ? `${spec.quantity}d${spec.sides}` : spec.kind === "percent" ? "d100" : spec.mode === "normal" ? "2d6" : "3d6";
-    const verdict = record.critical ? " · Crítico potencial" : record.fumble ? " · Erro crítico" : "";
-    const target = spec.kind === "percent" ? ` · chance ${spec.chance}%` : spec.opposition !== null && spec.opposition !== undefined ? ` · dificuldade ${spec.opposition} (é preciso superar)` : "";
+    const verdict = record.critical ? (record.criticalRule===2 && record.success!==null ? (record.success?" · Sucesso crítico":" · Crítico bloqueado") : " · Crítico potencial") : record.fumble ? " · Erro crítico" : "";
+    const target = spec.kind === "percent" ? ` · chance ${spec.chance}%` : spec.opposition !== null && spec.opposition !== undefined ? ` · dificuldade ${spec.opposition} (dois 6 têm a exceção da regra 1.3)` : "";
     return `${spec.label ? spec.label+" · " : ""}${kind} · ${LOCAL_ROLL_MODES[spec.mode]}\nDados: ${record.values.join(" • ")}\nCálculo: ${equation}${target}${record.success === null ? "" : record.success ? " · Sucesso" : " · Falha"}${verdict}${record.suggestion ? `\nSugestão: ${record.suggestion}` : ""}\n${new Date(record.createdAt).toISOString()} · ${record.id} · ${record.context} · Rolagem local`;
 }
 

@@ -6,10 +6,10 @@ export const GUIDE_WORKED_SCENES_1_2 = Object.freeze({
     "como": [
       "Antes de qualquer dado, o Narrador confirma quem está tentando alcançar quem e se existe alguma vantagem ou obstáculo relevante.",
       "Consulte a Velocidade ajustada de cada Pokémon na escala do RPG. Cada lado rola 2d6; some a diferença de Velocidade ao lado mais rápido.",
-      "Compare os dois resultados. Só uma vitória de Pikachu encerra a perseguição imediatamente; um empate deixa Pidgey à frente, pois ele está resistindo à tentativa."
+      "Compare os dois resultados. Só uma vitória de Pikachu encerra a perseguição imediatamente; um empate comum deixa Pidgey à frente, pois ele está resistindo à tentativa."
     ],
     "resultado": "Registre se Pikachu conseguiu alcançar Pidgey ou se a perseguição prossegue. Se não conseguiu, não invente um segundo teste gratuito: combine o que mudou antes de tentar outra vez.",
-    "porQue": "A regra não recompensa somente quem age. Quem está impedindo a ação também tem uma chance real de vencer, e o empate não muda uma situação que o atacante tentou alterar."
+    "porQue": "A regra não recompensa somente quem age. Quem está impedindo a ação também tem uma chance real de vencer, e o empate comum não muda uma situação que o atacante tentou alterar."
   },
   "1.2": {
     "quando": "Antes de uma tentativa incerta, quando há ajuda concreta ou um obstáculo capaz de mudar as chances. Vantagem e desvantagem são decididas antes de conhecer os dados.",
@@ -23,12 +23,12 @@ export const GUIDE_WORKED_SCENES_1_2 = Object.freeze({
     "porQue": "Uma ajuda precisa mudar a ação narrada, não produzir uma cadeia de bônus matemáticos sem relação com o cenário."
   },
   "1.3": {
-    "quando": "Depois de uma disputa ou teste em que os dois dados mantidos mostram ambos 6 ou ambos 1. O possível crítico não substitui a precisão, a efetividade nem as proteções.",
+    "quando": "Depois de uma disputa ou teste em que os dois dados mantidos mostram ambos 6 ou ambos 1. O crítico vence a disputa, salvo oposição com pelo menos o dobro do total completo; não substitui a precisão, a efetividade nem as proteções.",
     "cena": "Bulbasaur estende Vine Whip para puxar uma corda pendurada na ponte quebrada. Seu Treinador quer atravessar em segurança, não causar dano em outro Pokémon. A aplicação na corda é um improviso combinado, não um efeito oficial novo de Vine Whip.",
     "como": [
       "Defina antes da rolagem se a corda está ao alcance, que teste será usado e o que acontece se Bulbasaur falhar.",
       "Role os dados previstos. Com vantagem ou desvantagem, observe somente os dois resultados conservados. Dois resultados 1 podem significar que a vinha se prende ao galho errado, se o Narrador e o grupo considerarem coerente.",
-      "Num ataque verdadeiro, dois resultados 6 indicam crítico apenas se o movimento acertar e vencer as verificações. Aumente então o dano conforme a regra completa, sem ignorar imunidade."
+      "Num ataque verdadeiro, dois 6 de quem age vencem a disputa mesmo com total inferior, salvo quando a oposição alcança o dobro do total completo. Precisão e bloqueios continuam valendo. Aumente então o dano conforme a regra completa, sem ignorar imunidade."
     ],
     "resultado": "Registre a consequência concreta da cena ou o dano realmente causado. A corda não se transforma em alvo de um golpe completo que também dá dano gratuito.",
     "porQue": "Os dados tornam uma ação mais dramática, mas não concedem poderes que Bulbasaur não tem nem anulam restrições de batalha."

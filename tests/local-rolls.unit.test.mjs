@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authoritativeLocalRollReceipt, clearLocalRolls, clearLocalRollsDurable, deleteLocalRollDurable, flushLocalRollHistoryWrites, LOCAL_ROLL_HISTORY_KEY, LOCAL_ROLL_LIMIT, LOCAL_ROLL_PREFIX, localRollEvent, localRollOdds, localRollSpec, localRollText, mergeLocalRolls, performLocalRoll, readLocalRollHistoryDurable, readLocalRolls, saveLocalRoll, saveLocalRollDurable } from "../src/core/localRolls.js";
+import { authoritativeLocalRollReceipt, clearLocalRolls, clearLocalRollsDurable, deleteLocalRollDurable, flushLocalRollHistoryWrites, LOCAL_ROLL_HISTORY_KEY, LOCAL_ROLL_LIMIT, LOCAL_ROLL_PREFIX, localRollEvent, localRollOdds, localRollSpec, localRollText, normalizeLocalRollReceipt, mergeLocalRolls, performLocalRoll, readLocalRollHistoryDurable, readLocalRolls, saveLocalRoll, saveLocalRollDurable } from "../src/core/localRolls.js";
 import { resolveAuthoritativeAction } from "../server/authoritativeActions.js";
 import { rollAttributeTest } from "../src/core/rpgRules.js";
 import { getStorageScope, resolveStorageKey, setStorageScope } from "../src/core/storage.js";
@@ -72,15 +72,19 @@ async function durableStorage(t) {
   return {storage,locks};
 }
 
-test("local receipts retain exact raw and kept dice, modifiers and strict target ties", () => {
+test("local receipts retain exact raw and kept dice, modifiers and critical target ties", () => {
   const input={kind:"attribute",mode:"advantage",attribute:3,opposition:15,label:"Investigar"};
   const roll=performLocalRoll(input,{...options,random:faces([6,1,6])});
   assert.deepEqual(roll.values,[6,1,6]);
   assert.deepEqual(roll.kept,[6,6]);
   assert.equal(roll.total,15);
   assert.equal(roll.critical,true);
-  assert.equal(roll.success,false);
+  assert.equal(roll.success,true);
   assert.equal(roll.margin,0);
+  assert.equal(normalizeLocalRollReceipt(roll).success,true);
+  // Previously stored receipts are not retroactively changed.
+  const legacy={...roll,success:false};delete legacy.criticalRule;
+  assert.equal(normalizeLocalRollReceipt(legacy).success,false);
   input.attribute=90;
   assert.equal(roll.spec.attribute,3);
   assert.ok(Object.isFrozen(roll) && Object.isFrozen(roll.spec) && Object.isFrozen(roll.values) && Object.isFrozen(roll.kept));

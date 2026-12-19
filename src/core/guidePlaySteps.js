@@ -1,8 +1,8 @@
 /** First reading: decisions before arithmetic. Full paper procedures stay available. */
 export const GUIDE_PLAY_STEPS = Object.freeze({
-    '1.1': ['Diga o que seu Pokémon quer fazer e quem tenta impedir.', 'O Narrador escolhe o atributo. Cada lado rola 2d6; some a diferença de atributos ao lado mais forte. O resultado maior vence. No empate, vence quem se defende.'],
+    '1.1': ['Diga o que seu Pokémon quer fazer e quem tenta impedir.', 'O Narrador escolhe o atributo. Cada lado rola 2d6; some a diferença de atributos ao lado mais forte. Normalmente vence o maior; empate favorece a defesa.', 'Dois 6 de quem age vencem, salvo se o total completo do outro for pelo menos o dobro.'],
     '1.2': ['Antes de rolar, vejam se algo ajuda ou atrapalha a tentativa.', 'Com ajuda, guarde os dois dados maiores. Com dificuldade, os dois menores. Ajuda e dificuldade juntas se anulam.'],
-    '1.3': ['Dois dados iguais a 6 podem dar um golpe crítico. Dois iguais a 1 podem trazer uma complicação.', 'Primeiro confira se o movimento acertou e pode afetar o alvo. O Narrador explica a consequência.'],
+    '1.3': ['Dois 6 de quem age vencem a disputa, salvo se o total completo do outro chegar ao dobro. Dois iguais a 1 podem trazer uma complicação.', 'Precisão, imunidades e bloqueios ainda valem. O Narrador explica a consequência.'],
     '1.4': ['Acertar o movimento e causar seu efeito extra são coisas diferentes.', 'Confira cada chance no momento certo. Um ataque pode acertar sem causar paralisia, por exemplo.'],
     '1.5': ['Um golpe pode tirar um pouco mais ou um pouco menos de HP.', 'Faça a variação só depois de saber que ele acertou. Cura e veneno não recebem essa variação do golpe.'],
     '2.1': ['Use a ficha do seu Pokémon e os movimentos que ele realmente conhece.', 'HP mostra sua vida. PP mostra quantas vezes cada movimento ainda pode ser usado. Anote os dois separadamente.', 'Para planejar a equipe, confira o nível real, a natureza, os IVs e os EVs. O mesmo Pokémon pode atuar de modo diferente em níveis e treinamentos distintos.'],

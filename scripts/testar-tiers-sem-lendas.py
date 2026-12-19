@@ -42,7 +42,17 @@ for key,move in [('basculegion','lastrespects'),('annihilape','ragefist')]:
     a=dict(m['golpes'](replace(p,context='duelo'),(move,),m['NORMAL']))[move]
     b=dict(m['golpes'](replace(p,context='equipe'),(move,),m['NORMAL']))[move]
     assert np.mean(b)>np.mean(a),(key,move)
-assert m['evidence_value'](by_id['gengar'],'with','natDexTier')>m['evidence_value'](by_id['gengar'],'without','natDexTier')
-assert not m['clause_gap'](by_id['rotomheat'],'without','tier') # Double Team alone is no pass to elite.
-assert m['clause_gap'](by_id['smeargle'],'without','tier')
+# Exact standard 2d6 contest: defender wins ties; damage is independent of stats.
+assert abs(float(m['contest_probability'](100,100)) - 576/1296)<1e-12
+assert float(m['contest_probability'](200,80))==1.
+assert float(m['contest_probability'](80,200))>0.
+assert float(m['contest_probability'](0,240))==0.
+assert float(m['contest_probability'](0,220))==0.
+assert float(m['contest_probability'](0,210))>0.
+assert m['rpg_attr'](105)==10 and m['rpg_attr'](106)==11
+f=m['expected_direct']
+assert np.isclose(f(100,1,1,1,20,.5,True),.25)
+assert np.isclose(f(100,1,0,1,20,1,True),0)
+assert np.isclose(f(200,1,1,1,20,1,True),.975)
+assert np.isclose(f(200,1,1,1,20,1,False),1)
 print(f"{checked} legal route checks and targeted mechanical regression cases passed.")

@@ -1,5 +1,7 @@
 # Referência mecânica preservada — 2.1.9
 
+> Registro histórico da versão 2.1.9. A regra vigente de críticos foi alterada na 2.5.1; consulte o Guia atual.
+
 Esta referência registra as definições técnicas da 2.1.8, sem alterar o núcleo de cálculo. O Guia agora apresenta procedimentos de jogo e casos reproduzidos; os exemplos abstratos antigos desta referência são históricos, não casos conferidos nem instruções novas.
 
 ## 1.1 — Vamos rolar os dados

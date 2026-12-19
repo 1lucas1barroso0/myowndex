@@ -5,14 +5,14 @@
 export const GUIDE_PAPER_STEPS = Object.freeze({
   "1.1": [
     "Escolha quem age, quem se opõe e o atributo usado por cada Pokémon. Consulte o valor na escala do RPG, com os ajustes válidos, em suas fichas.",
-    "Cada lado rola 2d6. Some apenas a diferença de atributos ao lado que tem o maior atributo; o outro usa apenas os dados. O maior resultado vence; no empate, vence quem se defende."
+    "Cada lado rola 2d6. Some apenas a diferença de atributos ao lado que tem o maior atributo; o outro usa apenas os dados. O maior resultado vence; no empate comum, vence quem se defende. Dois 6 de quem age seguem a regra 1.3, usando totais antes da subtração."
   ],
   "1.2": [
     "Antes dos dados, decida se a situação ajuda ou atrapalha a tentativa. Com vantagem, role três d6 e guarde os dois maiores; com desvantagem, os dois menores.",
     "Se houver vantagem e desvantagem juntas, role dois d6 normalmente. Não acumule dados adicionais por várias ajudas."
   ],
   "1.3": [
-    "Confira os dois dados mantidos: dois 6 indicam possível crítico; dois 1, possível complicação. Confirme primeiro acerto, precisão e imunidades.",
+    "Confira os dois dados mantidos: dois 6 de quem age vencem a disputa, exceto se a oposição chegar ao dobro do total completo (dados + atributo antes da subtração); dois 1 podem trazer complicação. Precisão e imunidades ainda valem.",
     "Some os estágios de crítico. Se não saiu crítico nos dados da disputa, sorteie 1 em 8 com +1, 1 em 2 com +2; +3 garante crítico. Não há teste extra de acerto.",
     "Se houver dano crítico válido, multiplique-o por três e divida por dois, seguindo o arredondamento geral. A complicação é combinada pelo Narrador e não inventa efeitos de movimentos."
   ],
@@ -174,7 +174,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "8.5": [
     "O Treinador diz o objetivo e o Narrador define a dificuldade antes da tentativa: 5 favorável, 7 exigente, 9 muito difícil.",
-    "Role 2d6, ou 3d6 mantendo dois conforme vantagem e desvantagem. O total precisa superar a dificuldade; empate falha."
+    "Role 2d6, ou 3d6 mantendo dois conforme vantagem e desvantagem. O total precisa superar a dificuldade, salvo dois 6 quando a dificuldade é menor que o dobro do total."
   ],
   "8.6": [
     "Antes de improvisar com Vine Whip, diga o que Bulbasaur tenta alcançar, o que pode acontecer e quem é afetado.",
@@ -189,7 +189,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
     "Uma boa preparação ou um plano diferente permite outro teste sem essa desvantagem, mas não apaga consequências já ocorridas."
   ],
   "8.9": [
-    "Para fugir numa batalha, declare a intenção antes da iniciativa e dispute Velocidade com quem bloqueia. O empate favorece quem impede a saída.",
+    "Para fugir numa batalha, declare a intenção antes da iniciativa e dispute Velocidade com quem bloqueia. O empate comum favorece quem impede a saída; dois 6 seguem a regra 1.3.",
     "Numa perseguição longa, desenhe marcadores Fuga e Perigo de 0 a 3; aumente um por rodada conforme o resultado e encerre ao chegar a 3."
   ],
   "8.10": [

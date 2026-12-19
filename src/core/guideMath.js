@@ -1,3 +1,4 @@
+import { attributeTestSucceeds } from './rpgRules.js';
 import { integerInRange } from './math.js';
 import { requiredXpForNextLevel } from './integerRules.js';
 
@@ -8,14 +9,14 @@ export const getGuideLevelProgress = (level, mode = 'rpg') => {
     return { level: current, cap, requiredXp: current >= cap ? null : requiredXpForNextLevel(current) };
 };
 
-/** Enumerate equiprobable dice, including the strict win condition of rule 8.5. */
+/** Enumerate equiprobable dice, including the critical exception of rule 8.5. */
 export const countTrainerOutcomes = (difficulty, mode = 'normal') => {
     let successes = 0, total = 0;
     for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
         for (let c = 1; c <= (mode === 'normal' ? 1 : 6); c++) {
             const dice = mode === 'normal' ? [a,b] : [a,b,c].sort((left,right)=>left-right);
             const kept = mode === 'advantage' ? dice.slice(-2) : dice.slice(0,2);
-            if (kept[0] + kept[1] > difficulty) successes++;
+            if (attributeTestSucceeds(kept[0] + kept[1], difficulty, kept.every(v=>v===6))) successes++;
             total++;
         }
     }

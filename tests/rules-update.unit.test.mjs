@@ -36,11 +36,20 @@ test("all twenty weighted multi-hit outcomes yield exactly 35/35/15/15 percent",
   }
 });
 
-test("a double six losing the contest stays potential, never an effective critical", () => {
-  const resolution = calculateMoveResolution({ attacker: token("a"), defender: token("b", { stats: { defense: 99 } }), move, random: sequence([0.99, 0.99, 0.99, 0.99]) });
-  assert.equal(resolution.attackTest.critical, true);
-  assert.equal(resolution.criticalHit, false);
-  assert.equal(resolution.damage, 0);
+test("double six wins a lost contest unless the full defense total is at least double", () => {
+  const attacker=token("a");
+  const defender=token("b",{originalStats:{defense:190}});
+  const win=calculateMoveResolution({attacker,defender,move,random:sequence([.99,.99,.99,.99,.5])});
+  assert.equal(win.attackTest.critical,true);
+  assert.equal(win.contestSuccess,true);
+  assert.equal(win.criticalHit,true);
+  assert.ok(win.damage>0);
+  const blocked=calculateMoveResolution({attacker,defender:token("b",{originalStats:{defense:300}}),move,random:sequence([.99,.99,0,0])});
+  assert.equal(blocked.attackTest.critical,true);
+  assert.equal(blocked.criticalTotals.blocked,true);
+  assert.equal(blocked.contestSuccess,false);
+  assert.equal(blocked.criticalHit,false);
+  assert.equal(blocked.damage,0);
 });
 
 test("sleep uses the latest one-or-two blocked opportunities and wakes before acting", () => {

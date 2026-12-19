@@ -49,7 +49,7 @@ export const GUIDE_WORKED_SCENES_8 = Object.freeze({
     "cena": "Seu Treinador procura rastros de Eevee na lama. O céu está fechado e a chuva pode apagar as pegadas. A ação pertence ao Treinador, não a um atributo emprestado de Eevee.",
     "como": [
       "O Narrador pergunta como a busca será feita, o que pode dar errado e se vale rolar. Escolhe antes dos dados a dificuldade de acordo com a situação: 5 favorável, 7 exigente ou 9 muito difícil.",
-      "O Treinador rola dois dados de seis faces e soma. Se houver vantagem por uma preparação útil ou desvantagem por um obstáculo, siga a regra 1.2. Para ter sucesso o total precisa superar a dificuldade; empatar não basta.",
+      "O Treinador rola dois dados de seis faces e soma. Se houver vantagem por uma preparação útil ou desvantagem por um obstáculo, siga a regra 1.2. O total precisa superar a dificuldade, salvo dois 6 válidos pela regra 1.3.",
       "Se a busca funcionar, diga que pista foi encontrada. Se falhar, explique qual risco se realizou, como a chuva apagar um trecho ou o tempo passar."
     ],
     "resultado": "O Treinador encontra uma pista ou enfrenta a consequência combinada. Não invente IV, EV ou Ataque para o humano.",
@@ -93,7 +93,7 @@ export const GUIDE_WORKED_SCENES_8 = Object.freeze({
     "cena": "Pikachu encontra Pidgey e decide fugir. Pidgey tenta impedir sua saída. Fugir não é usar Thunder Shock de longe depois de abandonar o confronto.",
     "como": [
       "Antes da iniciativa, anuncie Tentar fugir para Pikachu. Verifique se nenhum movimento, habilidade ou situação específica impede a fuga.",
-      "Na vez de Pikachu, compare Velocidade com a de quem bloqueia a saída, rolando conforme a regra 1.1. Pikachu precisa vencer; em empate Pidgey o impede.",
+      "Na vez de Pikachu, compare Velocidade com a de quem bloqueia a saída, rolando conforme a regra 1.1. Pikachu precisa vencer; em empate comum Pidgey o impede. Dois 6 de Pikachu seguem a regra 1.3.",
       "Se Pikachu vencer, marque que saiu do confronto. Se falhar, a ação foi usada e os adversários continuam suas ações. Numa perseguição longa, use Fuga e Perigo de 0 a 3, avançando um dos marcadores por rodada até encerrar a situação."
     ],
     "resultado": "Pikachu sai ou permanece em perigo. Não ganha outro ataque nem reinicia os marcadores porque deseja tentar de novo.",

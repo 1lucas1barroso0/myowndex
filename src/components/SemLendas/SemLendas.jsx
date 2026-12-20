@@ -123,7 +123,7 @@ const RULES = [
     ["Batalhas", "No duelo, cada lado usa um Pokémon sem reservas. Em duplas, dois lutam juntos. Em grupo, três ou mais. No individual 6×6, cada treinador usa um por vez e pode trocar entre os seis."],
     ["Gimmicks", "Sem gimmicks, as mudanças naturais de forma continuam valendo. Com gimmicks, cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos. Cada gimmick exige compatibilidade e ocupa a vaga do item quando depende dele. Z-Moves ficam indisponíveis durante Dynamax e Gigantamax."+
         (isOpen ? " Reversão Primitiva exige o orbe correspondente. Ultra Burst exige a fusão compatível e Ultranecrozium Z." : "")],
-    ["Battle Bond", "Só com gimmicks. Além do Greninja de recrutamento especial, outros Pokémon podem desenvolver Battle Bond excepcionalmente no modo Livre do RPG, com autorização da mesa. Cada dupla tem sua história, e ninguém sabe quando esse laço vai despertar. Por isso, só o Greninja especial entra na classificação e nas estatísticas com Battle Bond. A habilidade substitui a inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
+    ["Battle Bond", "Só com gimmicks. A classificação e as estatísticas consideram Battle Bond quando os jogos oficiais oferecem essa habilidade à espécie. No modo Livre, a mesa também pode permitir que ela desperte durante a aventura. Cada dupla tem sua história, e nenhum ranking consegue prever a força desse laço. Battle Bond substitui a habilidade inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
     ["Classificação", "Cada opção tem posição própria. Os quatro formatos têm o mesmo peso. Vale a menor média entre três grupos de adversários, com e sem itens comuns. Os tiers S, A, B, C e D começam em 90, 80, 70, 54 e 43. Abaixo de 43 fica o E. Empates seguem a Pokédex e o nome. Nas barras, o comprimento indica a colocação e a letra mostra a faixa do formato."],
 ];
 
@@ -365,7 +365,7 @@ function TeamPreview({ allowBond, onBond, mode, name, onName, members, onPick, o
                 <div className="sl-team-portrait"><Sprite entry={entry} /></div>
                 <strong>{entry.name}</strong>
                 <div className="sl-team-types">{entry.types.map(type => <Type key={type} type={type} />)}</div>
-                {mode==="with" && (allowBond || (base.nativeBond && (entry===base || entry.gimmick==="bond"))) && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> {base.nativeBond && (entry===base || entry.gimmick==="bond") ? "Battle Bond · exemplar especial" : "Battle Bond · personalizado"}</label>}
+                {mode==="with" && (allowBond || (base.nativeBond && (entry===base || entry.gimmick==="bond"))) && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> {base.nativeBond && (entry===base || entry.gimmick==="bond") ? "Battle Bond · opção oficial" : "Battle Bond · vínculo da aventura"}</label>}
                 <button type="button" className="sl-remove-member" onClick={() => onRemove(id)} disabled={saving}
                     aria-label={`Retirar ${entry.name} da equipe`}>×</button>
             </li>)}

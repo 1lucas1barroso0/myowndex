@@ -7,7 +7,17 @@ const nextConfig: NextConfig = {
   distDir: process.env.MYOWNDEX_BUILD_DIR || ".next",
   allowedDevOrigins: ["127.0.0.1"],
   webpack(config, { dev, isServer }) {
-    if (!dev && !isServer) config.plugins.push(new OfflineBuildAssetsPlugin(packageInfo.version));
+    if (!dev && !isServer) {
+      config.plugins.push(new OfflineBuildAssetsPlugin(packageInfo.version));
+      // Keep battle data in a separate hashed asset within the offline per-file limit.
+      config.optimization.splitChunks.cacheGroups.myOwnDexMeta = {
+        test: /[\\/]data[\\/](?:sem-lendas(?:-[a-z-]+)?|meta-aberto|meta-desempenho|vale-tudo-catalogo)\.json$/,
+        name: "myowndex-meta",
+        chunks: "all",
+        priority: 60,
+        enforce: true,
+      };
+    }
     return config;
   },
   // Mirror production freshness guarantees under next start, previews and

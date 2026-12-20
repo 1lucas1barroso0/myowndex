@@ -14,6 +14,13 @@ const quarantinedBwKeys=new Set(spriteCorrections.quarantinedBwKeys);
 const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites";
 const PINNED = `${SPRITES}/${animatedSprites.commit}/sprites/pokemon/`;
 const ANIMATED = `${PINNED}versions/generation-v/black-white/animated/`;
+// Front views added after the bundled BW catalogue. Keep the original stills for reduced motion.
+const frontRevision = "d7b009d97244ac1454f6ef44ed808ad5b9f8edab";
+const frontBase = ANIMATED.replace(animatedSprites.commit, frontRevision);
+for (const view of ["", "shiny"]) {
+    const animated = frontBase + (view ? "shiny/" : "") + "10212.gif";
+    mergedLocal["10212"][view] = { ...mergedLocal["10212"][view], animated };
+}
 const EXTERNAL = `https://raw.githubusercontent.com/smogon/sprites/${nativeSprites.smogonCommit}/`;
 const bwViews = Object.fromEntries(Object.entries({ "": animatedSprites.regular, shiny: animatedSprites.shiny, ...animatedSprites.views }).map(([view, keys]) => [view, new Set(keys.filter(key=>!quarantinedBwKeys.has(key)))]));
 const knownSources = new Map();
@@ -87,6 +94,7 @@ export const getPokemonSpriteProvenance = value => {
     }
     const native = nativeSprites.local[key]?.[view];
     if (native && [native.animated, native.static].includes(clean)) {
+        if (clean.startsWith(frontBase)) return { verified: true, dimension: "2d", kind: "battle-pixel", source: "PokeAPI/sprites", commit: frontRevision, key, view };
         const kind = nativeSprites.sourceKinds?.[clean] || (key === "10298" && view === "shiny" ? "menu-pixel" : /\.apng$/.test(native.animated) ? "pmd-pixel" : "battle-pixel");
         const credits = nativeSprites.sourceCredits?.[kind];
         return { verified: true, dimension: "2d", kind, source: credits?.source || "native", commit: credits?.commit, key, view };

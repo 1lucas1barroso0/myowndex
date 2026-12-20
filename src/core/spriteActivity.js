@@ -7,13 +7,20 @@ export const createSpriteActivityRegistry = ({ window: browserWindow, document: 
     let modalObserver = null;
     let motionQuery = null;
     let queued = false;
+    const changed = new Set();
+    let refreshAll = false;
     const publish = () => {
         queued = false;
         const pageVisible = !browserDocument?.hidden;
         const reducedMotion = Boolean(motionQuery?.matches);
         const modals = [...(browserDocument?.querySelectorAll?.('dialog[open],[aria-modal="true"]') || [])];
         const activeModal = modals.filter(modal => !modal.closest?.("[inert],[hidden]") && Boolean(modal.getClientRects?.().length)).at(-1);
-        for (const [element, subscription] of subscriptions.entries()) {
+        const elements = refreshAll ? subscriptions.keys() : [...changed];
+        changed.clear();
+        refreshAll = false;
+        for (const element of elements) {
+            const subscription = subscriptions.get(element);
+            if (!subscription) continue;
             const covered = Boolean(element.closest?.("[inert],[hidden]")) || Boolean(activeModal && !activeModal.contains(element));
             const state = { ready: true, visible: subscription.visible && pageVisible && !covered, reducedMotion };
             if (subscription.lastState?.visible === state.visible && subscription.lastState?.reducedMotion === state.reducedMotion) continue;
@@ -21,7 +28,8 @@ export const createSpriteActivityRegistry = ({ window: browserWindow, document: 
             for (const listener of subscription.listeners) listener(state);
         }
     };
-    const schedule = () => {
+    const schedule = (all = true) => {
+        if (all) refreshAll = true;
         if (queued) return;
         queued = true;
         queueMicrotask(publish);
@@ -34,10 +42,13 @@ export const createSpriteActivityRegistry = ({ window: browserWindow, document: 
         if (Observer) observer = new Observer(entries => {
             for (const entry of entries) {
                 const subscription = subscriptions.get(entry.target);
-                if (subscription) subscription.visible = entry.isIntersecting;
+                if (subscription && subscription.visible !== entry.isIntersecting) {
+                    subscription.visible = entry.isIntersecting;
+                    changed.add(entry.target);
+                }
             }
-            schedule();
-        }, { rootMargin: "0px", threshold: 0 });
+            if (changed.size) schedule(false);
+        }, { rootMargin: browserWindow.navigator?.connection?.saveData ? "0px" : "320px 0px", threshold: 0 });
         const ModalObserver = browserWindow?.MutationObserver;
         if (ModalObserver && browserDocument?.body) {
             // Text edits, counters and ordinary list updates cannot cover a sprite.
@@ -72,11 +83,13 @@ export const createSpriteActivityRegistry = ({ window: browserWindow, document: 
             }
             subscription.listeners.add(listener);
             subscription.lastState = null;
-            schedule();
+            changed.add(element);
+            schedule(false);
             return () => {
                 subscription.listeners.delete(listener);
                 if (!subscription.listeners.size) {
                     observer?.unobserve(element);
+                    changed.delete(element);
                     subscriptions.delete(element);
                 }
                 if (!subscriptions.size) stop();

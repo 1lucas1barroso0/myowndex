@@ -84,12 +84,13 @@ const PokemonSprite = React.memo(function PokemonSprite({
             }}
         >
             <img
+                crossOrigin={source?.startsWith("https://raw.githubusercontent.com/") ? "anonymous" : undefined}
                 src={activity.visible ? source : undefined}
                 alt={alt}
                 className="pokemon-sprite-image"
                 style={idle ? {animation:"dex-sprite-idle 2.4s ease-in-out infinite",transformOrigin:"50% 85%"} : undefined}
                 data-pokemon-motion={idle ? "idle" : motion}
-                loading={loading}
+                loading={activity.visible ? "eager" : loading}
                 decoding="async"
                 draggable={false}
                 onLoad={event => {

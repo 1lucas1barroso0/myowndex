@@ -694,6 +694,7 @@ def selecionar(i,p,context):
 def best_legal_profile(i,p,context,mode):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
     abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities']]))
+    if mode=='without': abilities=tuple(a for a in abilities if a!='Battle Bond')
     if mode=='with' and context!='duelo' and os.environ.get('AUDIT_BOND')=='1':
         abilities=tuple(dict.fromkeys((*abilities,'Battle Bond')))
     if len(abilities)==1: return selecionar(i,replace(p,ability=abilities[0]),context)

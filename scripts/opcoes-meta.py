@@ -44,16 +44,12 @@ def worker(args):
         result=margin(own,field,first,first if own is field else press(field,own),w)
         return unrestricted_matchups(result,context,'with',own,field)
     base=[o['base'] for o in opts]
-    native=[o['bond'] if p['pokemonName']+'-battle-bond' in recruits else o['base'] for o,p in zip(opts,published)]
-    for mode in ['without','with']:
-        if mode=='without':
-            field=native
-        else:
-            field=[]
-            for raw,o in zip(ELENCO,opts):
-                seed=int(hashlib.sha256(raw['id'].encode()).hexdigest()[:8],16)
-                keys=list(o)
-                field.append(o[keys[(seed+ROLES.index(context))%len(keys)]])
+    for mode in ['with']:
+        field=[]
+        for raw,o in zip(ELENCO,opts):
+            seed=int(hashlib.sha256(raw['id'].encode()).hexdigest()[:8],16)
+            keys=list(o)
+            field.append(o[keys[(seed+ROLES.index(context))%len(keys)]])
         direct,team,eligible=against(field,field)
         avg=(direct*WEIGHTS).sum(1)
         ordered=np.sort(team)
@@ -72,19 +68,15 @@ def worker(args):
             d,t,e=against(own,field)
             value=np.clip(d+support((d*WEIGHTS).sum(1),t,e)[:,None]-opposite[None,:],-1,1)
             return np.stack([(value*weight).sum(1) for weight in weights],1)
-        for j in range(2 if mode=='without' else max(map(len,opts))):
+        for j in range(max(map(len,opts))):
             keys=[list(o)[j] if j<len(o) else 'base' for o in opts]
             own=[o[key] for o,key in zip(opts,keys)]
-            if mode=='without' and j==1:
-                own=native
             scores=project(own)
             for i,key in enumerate(keys):
-                if j>=len(opts[i]) or (mode=='without' and j and native[i] is base[i]):continue
+                if j>=len(opts[i]):continue
                 results[ELENCO[i]['id']+':'+key]=scores[i].tolist()
             print(context,equip,mode,j,flush=True)
         (folder/f'{group}-{context}-{equip}-{mode}.json').write_text(json.dumps(results))
-published=json.loads(Path('src/data/sem-lendas.json' if group=='restricted' else folder/'open/open-published.json').read_text())['profiles']
-recruits=json.loads(Path('src/data/champions-md-learnsets.json').read_text())['roster']
 if __name__=='__main__':
     import multiprocessing
     with multiprocessing.get_context('fork').Pool(4) as pool:pool.map(worker,[(c,e) for e in [0,1] for c in ROLES])

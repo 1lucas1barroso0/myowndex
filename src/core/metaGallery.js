@@ -1,5 +1,5 @@
 export const optionLabels = {
-    base: "Regular", mega: "Mega Evolução", gmax: "Gigantamax", dyna: "Dynamax",
+    base: "Sem ativação", mega: "Mega Evolução", gmax: "Gigantamax", dyna: "Dynamax",
     primal: "Reversão Primitiva", ultra: "Ultra Burst", z: "Movimento Z",
     tera: "Terastalização", stellar: "Tera Stellar", bond: "Battle Bond",
 };
@@ -24,7 +24,7 @@ export function buildOptions(profiles, forms, scores, mode, free) {
                 speciesName:entry.species,formKey:shown.form});
         };
         add("base",entry);
-        if (entry.nativeBond || (free && mode==="with")) {
+        if (mode==="with" && (entry.nativeBond || free)) {
             add("bond",{...entry,abilities:["battle-bond"],gimmick:"bond",name:entry.name+" · Battle Bond"});
         }
         if (mode==="with") {
@@ -55,7 +55,7 @@ export function metaGalleryRows({regular, transformed, mode, kinds, matches, com
         if (matches(entry, entry)) rows.push({entry, shown:entry});
     }
     for (const shown of transformed) {
-        if (mode!=="with" && shown.gimmick!=="bond") continue;
+        if (mode!=="with") continue;
         if ((!kinds.length || kinds.includes(shown.gimmick)) && matches(shown.entry, shown)) rows.push({entry:shown.entry,shown});
     }
     return rows.sort((a,b)=>compare(a.shown,b.shown) || a.entry.id.localeCompare(b.entry.id));

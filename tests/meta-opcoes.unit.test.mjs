@@ -18,7 +18,7 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
         for(const p of profiles) {
             const list=byEntry.get(p.id);
             assert.equal(new Set(list.map(entry=>entry.optionKey)).size,list.length);
-            if(mode==="without") assert.equal(list.length,p.nativeBond?2:1);
+            if(mode==="without") assert.equal(list.length,1);
             else for(const form of forms.get(p.id)) assert.ok(list.some(q=>q.form===form.form && q.gimmick===form.gimmick),form.name);
         }
         for(const shown of all) {
@@ -32,3 +32,9 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
         assert.ok(normal.extra.every(p=>p.gimmick!=="bond" || p.entry.nativeBond));
     });
 }
+test("no special bond in either roster without gimmicks",()=>{
+    for (const pool of [open,restricted]) {
+        assert.ok(Object.entries(pool.without).every(([k,v])=>k.endsWith(":base") && !v[5][0].includes("Battle Bond")));
+        assert.ok(Object.keys(pool.with).some(k=>k.endsWith(":bond")));
+    }
+});

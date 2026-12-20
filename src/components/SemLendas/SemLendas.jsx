@@ -134,8 +134,8 @@ const RULES = [
     ["Estratégias", "Vale repetir Pokémon e itens. Golpes, habilidades e estratégias seguem as regras do RPG, sem cláusulas competitivas adicionais."],
     ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças naturais de habilidade e forma durante a batalha valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
-    ["Personalizações", "No modo Livre com gimmicks, a mesa pode autorizar um vínculo excepcional que substitui a habilidade inicial. As habilidades próprias de cada Pokémon seguem seus requisitos."],
-    ["Formas de batalha", "Cada opção tem sua própria posição. Regular mostra como o Pokémon luta sem ativar uma mecânica opcional. Mudanças que fazem parte do funcionamento natural da forma já contam na mesma ficha."],
+    ["Personalizações", "O vínculo especial só vale com gimmicks, mesmo quando vem do recrutamento. No modo Livre, a mesa também pode autorizar esse vínculo no lugar da habilidade inicial."],
+    ["Formas de batalha", "Cada opção tem sua própria posição. O nome do Pokémon sozinho indica que nenhuma mecânica opcional foi ativada. Mudanças que fazem parte do funcionamento natural da forma já contam na mesma ficha."],
     ["Combinações", "Tera, Dynamax e Z-Moves de dano ou de Status respeitam as condições de cada Pokémon. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
     ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Limites próprios dos golpes, itens e transformações continuam valendo."],
     ["Como comparar", "Duelo, duplas, grupo e individual com seis têm o mesmo peso. Vale a menor média entre três grupos de adversários. O tier S começa em 90 pontos, A em 80, B em 70, C em 54 e D em 43. Abaixo disso fica o E. Não há vagas reservadas. Em empate de nota, usamos a ordem da Pokédex."],
@@ -183,7 +183,7 @@ function ProfileMoves({ entry, mode }) {
         {pools.size > 1 && <Choice label="Jogo" value={pool.version} onChange={value => setVersion(Number(value))}
             options={[...pools.keys()].map(id => [id, gameLabel(id)])} />}
         <div className="sl-move-header">
-            <strong>{pools.size === 1 ? gameLabel(pool.version) : mechanics.join(" · ") || "Repertório regular"}</strong>
+            <strong>{pools.size === 1 ? gameLabel(pool.version) : mechanics.join(" · ") || "Golpes disponíveis"}</strong>
             <span role="status">{displayNumber(moves.length)} {moves.length === 1 ? "golpe" : "golpes"}</span>
         </div>
         <label className="sl-field"><span>Buscar golpe</span>
@@ -232,7 +232,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                     <div className={"record-sprite-stage sl-profile-sprite sl-kind-"+(shown.gimmick||"base")}><Sprite entry={shown} /></div>
                     <div className="record-types">{shown.types.map(type => <Type key={type} type={type} />)}</div>
                     <dl className="sl-profile-facts">
-                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade"}</dd></div>{entry.dex === 658 && shown === entry && <div><dt>Habilidade de recrutamento especial</dt><dd>Battle Bond · Pokémon Champions</dd></div>}
+                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade"}</dd></div>
                         {shown.weight > 0 && <div><dt>Peso</dt><dd>{displayNumber(shown.weight / 10)} kg</dd></div>}
                     </dl>
                     {teamFull
@@ -245,7 +245,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                         icons={{ overview: "types", moves: "move" }} value={section} onChange={setSection} />
                     <div className="record-body sl-profile-body">
                         {forms.length > 1 && <Choice label="Opção de batalha" value={shown.optionKey} onChange={setAppearance}
-                            options={forms.map(form => [form.optionKey, form===entry ? entry.name+" · Regular" : form.name])} />}
+                            options={forms.map(form => [form.optionKey, form.name])} />}
                         {section === "overview" && <>
                             <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>{displayNumber(ranking.place)}º · Tier {ranking.tier}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
@@ -357,7 +357,7 @@ function MetaData({ mode, onFilter, onRecord }) {
             })}</dl>
         </section>
         {mode === "with" && <section className="game-panel sl-panel"><h3>Formas de batalha</h3>
-            <div className="sl-special-forms">{optionKinds(mode).map(([kind, label]) =>
+            <div className="sl-special-forms">{optionKinds(mode).filter(([k])=>k!=="base" && k!=="bond").map(([kind, label]) =>
                 <button key={kind} className="room-secondary-button" type="button" onClick={() => onFilter({ gimmick: kind })}>
                     {label} <strong>{kind==="base"?profiles.length:routeCounts[kind]}</strong>
                 </button>)}</div>
@@ -392,7 +392,7 @@ function TeamPreview({ allowBond, onBond, mode, name, onName, members, onPick, o
                 <div className="sl-team-portrait"><Sprite entry={entry} /></div>
                 <strong>{entry.name}</strong>
                 <div className="sl-team-types">{entry.types.map(type => <Type key={type} type={type} />)}</div>
-                {(allowBond || (base.nativeBond && (entry===base || entry.gimmick==="bond"))) && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> {base.nativeBond && (entry===base || entry.gimmick==="bond") ? "Battle Bond · exemplar especial" : "Battle Bond · personalizado"}</label>}
+                {mode==="with" && (allowBond || (base.nativeBond && (entry===base || entry.gimmick==="bond"))) && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> {base.nativeBond && (entry===base || entry.gimmick==="bond") ? "Battle Bond · exemplar especial" : "Battle Bond · personalizado"}</label>}
                 <button type="button" className="sl-remove-member" onClick={() => onRemove(id)} disabled={saving}
                     aria-label={`Retirar ${entry.name} da equipe`}>×</button>
             </li>)}
@@ -439,7 +439,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         const entry=byId.get(member.entryId);
         if (!entry) return [];
         const shown=choices[mode].byEntry.get(entry.id).find(f=>member.option ? f.optionKey===member.option : member.form && f.form===member.form) || entry;
-        return [{...member,entry,shown,bond:!!member.bond && (entry.nativeBond || (free && mode==="with"))}];
+        return [{...member,entry,shown,bond:mode==="with" && !!member.bond && (entry.nativeBond || free)}];
     });
     const teamFull = roster.length >= SEM_LENDAS_TEAM_LIMIT;
     const workspace = useRef(null);
@@ -451,7 +451,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         return () => operation.current?.abort();
     }, []);
     const gallery = useMemo(() => {
-        const kinds = filters.gimmick.split("+").filter(Boolean);
+        const kinds = mode==="with" ? filters.gimmick.split("+").filter(Boolean) : [];
         const matched = new Set(searchSemLendas(filters.search, filters.generation).map(entry => entry.id));
         const matchedForms = new Set(selectDexSpecies(choices[mode].extra, {
             query: filters.search, generation: filters.generation, variantMode: "separate",
@@ -481,7 +481,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         observer.observe(grid);
         return () => observer.disconnect();
     }, [tab, gallery]);
-    const activeForms = filters.gimmick.split("+").filter(Boolean);
+    const activeForms = mode==="with" ? filters.gimmick.split("+").filter(Boolean) : [];
     const availableCombos = [...new Set(choices[mode].all.filter(p=>!activeForms.length || activeForms.includes(p.gimmick || "base")).map(p=>comboKey(p.types)))]
         .sort((a,b)=>comboLabel(a).localeCompare(comboLabel(b),"pt-BR"));
     const setFilter = patch => { setVisibleByTier({}); setFilters(current => ({ ...current, ...patch })); };
@@ -553,18 +553,21 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
             <div className="sl-filter-panel">
                 <DexSearch value={filters.search} onChange={search => setFilter({ search })} />
                 <DexGenerations value={filters.generation} onChange={generation => setFilter({ generation })} />
-                {optionKinds(mode).length>1 && <div className="dex-segmented sl-mode-switch sl-options" role="group" aria-label="Opções de batalha">
-                    {optionKinds(mode).map(([kind, label]) => {
+                {mode==="with" && <div className="dex-segmented sl-mode-switch sl-options" role="group" aria-label="Opções de batalha">
+                    {optionKinds(mode).filter(([k])=>k!=="base" && k!=="bond").map(([kind, label]) => {
                         const active = activeForms.includes(kind);
                         return <button type="button" key={kind} aria-pressed={active}
-                            onClick={() => setFilter({ combo:"", gimmick: (active ? activeForms.filter(value => value !== kind) : [...activeForms, kind]).join("+") })}>{label}</button>;
+                            onClick={() => setFilter({ combo:"", gimmick: (active ? activeForms.filter(value => value !== kind) : [...activeForms.filter(k=>k!=="base" && k!=="bond"), kind]).join("+") })}>{label}</button>;
                     })}
                 </div>}
-                <details className="dex-more-filters sl-filter-more">
+                <details className="dex-more-filters sl-filter-more" key={mode}>
                     <summary>Mais filtros <small role="status">{galleryCount(gallery)}</small></summary>
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
+                        {mode==="with" && <Choice label="Opção de batalha" value={filters.gimmick} empty="Todas"
+                            options={[...optionKinds(mode),...(activeForms.length>1?[[filters.gimmick,activeForms.map(k=>SPECIAL_FORMS[k]).join(" + ")]]:[])]}
+                            onChange={gimmick=>setFilter({gimmick,combo:""})} />}
                         <Choice label="Tier" value={filters.tier} empty="Todos" options={TIERS.map(tier => [tier, tier])} onChange={tier => setFilter({ tier })} />
                         {Object.keys(EMPTY_FILTERS).some(key => filters[key] !== EMPTY_FILTERS[key]) && <button className="room-secondary-button" type="button" onClick={() => jumpToGallery({})}>Limpar filtros</button>}
                     </div>

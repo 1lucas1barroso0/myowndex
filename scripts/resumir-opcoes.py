@@ -10,6 +10,16 @@ for group in ['restricted','open']:
     facts=read(folder/f'{group}-facts.json')
     profiles=read(folder/f'{group}-input.json')['profiles']
     for mode in ['without','with']:
+        if mode=="without":
+            panels=np.load(folder/f'{group}-256-panels-without.npz')['panels']
+            out={}
+            for i,p in enumerate(profiles):
+                key=p['id']+':base'
+                v=panels[:,:,i]
+                chosen=70+48*v[:,v.mean(0).argmin()]
+                out[key]=[round(float(np.clip(chosen.mean(),1,100)),1),*[round(float(x),2) for x in chosen],facts[key]]
+            data[group][mode]=out
+            continue
         rows=[read(folder/f'{group}-{context}-{equip}-{mode}.json') for context in ('duelo','dupla','grupo','equipe') for equip in (0,1)]
         keys=list(rows[0])
         assert all(list(r)==keys for r in rows)

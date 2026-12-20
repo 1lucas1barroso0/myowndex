@@ -15,7 +15,7 @@ import { formatEnglishName } from "./names.js";
 import { loadPokemonFormLearnset } from "./moveLearnMethods.js";
 import { applyRecordAppearance } from "./pokemonRecordForms.js";
 import { selectDexSpecies } from "./dexCollection.js";
-import { SEM_LENDAS_EDITION, SEM_LENDAS_CURRENT_RULES, semLendasCustomBond, nativeBond } from "./semLendasFormat.js";
+import { SEM_LENDAS_EDITION, SEM_LENDAS_CURRENT_RULES, semLendasCustomBond } from "./semLendasFormat.js";
 
 const data = { ...original, moves: [...original.moves, ...additions.moves], moveTypes: {...original.moveTypes,...additions.moveTypes} };
 const openScores = new Map(openRanks.profiles.map(p=>[p.id,p]));
@@ -217,8 +217,8 @@ export function validateSemLendasTeam(input, mode, rules = SEM_LENDAS_CURRENT_RU
         if (pokemon.id && ids.has(pokemon.id)) issues.push("a mesma ficha ocupa duas vagas");
         ids.add(pokemon.id);
         if (pokemon.customStats || clean(pokemon.customTypes).length) issues.push("use os atributos e tipos oficiais");
-        if (pokemon.ability === "battle-bond" && !nativeBond(entry.id, rules) && !semLendasCustomBond(mode, rules) && !entry.abilities.includes(pokemon.ability)) issues.push(rules === 4 ? "Battle Bond não é uma habilidade oficial desta forma" : "Battle Bond só está disponível em Com gimmicks");
-        else if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !((semLendasCustomBond(mode, rules) || nativeBond(entry.id, rules)) && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
+        if (pokemon.ability === "battle-bond" && ((rules===5 && mode==="without") || (!semLendasCustomBond(mode, rules) && !entry.abilities.includes(pokemon.ability)))) issues.push(rules === 4 ? "Battle Bond não é uma habilidade oficial desta forma" : "Battle Bond só está disponível em Com gimmicks");
+        else if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !(semLendasCustomBond(mode, rules) && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
         const learnset = new Set(semLendasMoves(entry).map(moveId));
         const moves = clean(pokemon.moves);
         const item = pokemon.item || "";
@@ -317,8 +317,8 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
             throw new RangeError("A modalidade da inscrição não pode ser alterada.");
         }
         if ([3,5].includes(current.semLendas.rules) && (token.semLendasMode !== current.semLendas.mode ||
-            (current.semLendas.mode === "without" && token.ability === "battle-bond" && !nativeBond(token.semLendasEntry, current.semLendas.rules)))) {
-            throw new RangeError("A habilidade personalizada Battle Bond só vale na modalidade Com gimmicks.");
+            (current.semLendas.mode === "without" && token.ability === "battle-bond"))) {
+            throw new RangeError("Battle Bond só vale na modalidade Com gimmicks.");
         }
         const trainer = token.semLendasTrainer;
         if (!trainer || !semLendasEntry(token.semLendasEntry) || (current.semLendas.rules >= 2 && token.semLendasRules !== current.semLendas.rules)) throw new RangeError("Inscreva o Pokémon por uma equipe Sem Lendas.");

@@ -30,6 +30,6 @@ for name,group in [('restricted',base),('open',opened)]:
     if name=='restricted':save(root/'src/data/sem-lendas-tiers-mode.json',ranking)
     else:
         profiles=[{**{k:p[k] for k in ('id','name','dex','pokemonId','sprite','types')},**{m:list(ranking[p['id']][m].values()) for m in modes}} for p in group]
-        save(root/'src/data/meta-aberto.json',{'version':'2.5.6','profiles':profiles})
+        save(root/'src/data/meta-aberto.json',{'version':'2.5.7','profiles':profiles})
 save(root/'src/data/meta-desempenho.json',evidence)
 print(counts)

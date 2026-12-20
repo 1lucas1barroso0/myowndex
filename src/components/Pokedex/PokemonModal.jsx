@@ -13,6 +13,7 @@ import { getEvolutionRecordTarget, resolveFormEvolutionPaths } from '../../core/
 import { loadPokemonFormLearnset } from '../../core/moveLearnMethods.js';
 import { applyRecordAppearance, getPokemonRecordForms } from '../../core/pokemonRecordForms.js';
 import AbilityCard from './AbilityCard.jsx';
+import { isAbilityVariety, abilityVarietyFor, ordinaryVarietyFor, recordVarieties, abilityVarietyReference } from '../../core/abilityVarieties.js';
 import MoveAccordion from './MoveAccordion.jsx';
 import PokemonSprite from '../Shared/PokemonSprite.jsx';
 import GameIcon from '../Shared/GameIcon.jsx';
@@ -348,6 +349,15 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
         document.getElementById(`${recordId}-tab-${RECORD_TABS[nextIndex].id}`)?.focus();
     };
 
+    const specialAbilityVariety = activeForm?.name === "greninja" || isAbilityVariety(activeForm?.name)
+        ? abilityVarietyFor(baseInfo?.varieties, "battle-bond") : null;
+    const specialAbility = abilityVarietyReference(specialAbilityVariety?.name);
+    const selectedAbilityVariety = isAbilityVariety(activeForm?.name);
+    const visibleVarieties = recordVarieties(baseInfo?.varieties);
+    const selectVariety = pokemon => {
+        if (!pokemon || activeForm?.name === pokemon.name) return;
+        setFormIdentity(null); setFormAppearance(null); setFormData(null); setActiveForm(pokemon);
+    };
     const selectedAppearance = formAppearance?.id === formIdentity?.formId ? formAppearance : null;
     const appearanceReady = !formIdentity?.formId || Boolean(selectedAppearance && selectedAppearance.pokemon?.name === formData?.name);
     const profileData = applyRecordAppearance(formData, selectedAppearance);
@@ -392,7 +402,7 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
                     <header className="record-header">
                         <div className="record-cartridge-label"><span aria-hidden="true" /><small>Pokédex nacional</small><b>No. {String(baseInfo.id).padStart(4, "0")}</b></div>
                         <h2 id={titleId}>{formatName(baseInfo.name)}</h2>
-                        {(formIdentity?.formKey || activeForm?.name !== baseInfo.name) && <p className="record-form-label">{appearanceChoices.length > 1 ? selectedAppearanceChoice?.label : `Forma ${formatName((formIdentity?.formKey || activeForm.name).replace(`${baseInfo.name}-`, ""))}`}</p>}
+                        {selectedAbilityVariety ? <p className="record-form-label">Habilidade especial · Battle Bond</p> : (formIdentity?.formKey || activeForm?.name !== baseInfo.name) && <p className="record-form-label">{appearanceChoices.length > 1 ? selectedAppearanceChoice?.label : `Forma ${formatName((formIdentity?.formKey || activeForm.name).replace(`${baseInfo.name}-`, ""))}`}</p>}
                     </header>
                     <div className="record-sprite-stage">
                         <span className="record-sprite-ground" aria-hidden="true" />
@@ -514,21 +524,29 @@ export default function PokemonModal({ speciesUrl, initialForm = null, onClose, 
                                 </section>}
                                 
                                 <div>
-                                    <h3 className="record-section-title">Habilidades</h3>
+                                    <h3 className="record-section-title">Habilidades</h3>{learnsetGames.some(game => game.value === "champions") && <p className="record-section-note">Dados de batalha disponíveis em Pokémon Champions. Consulte os movimentos por edição na aba Movimentos.</p>}
                                     <div className="record-abilities-list">{formData.abilities?.map((a, i) => <AbilityCard key={a.ability?.name || i} name={a.ability?.name} url={a.ability?.url} isHidden={a.is_hidden} />)}</div>
+                                    {specialAbility && <div className="record-section-note record-special-ability">
+                                        {!selectedAbilityVariety && <AbilityCard name={specialAbility.name} url={specialAbility.url} isHidden={false} />}
+                                        <p><strong>{specialAbility.game}</strong> · {specialAbility.description} <a href={specialAbility.source} target="_blank" rel="noreferrer">Referência oficial</a></p>
+                                        <button type="button" className="record-state-button" onClick={() => selectVariety(selectedAbilityVariety ? ordinaryVarietyFor(baseInfo.varieties) : specialAbilityVariety)}>
+                                            {selectedAbilityVariety ? "Consultar habilidades regulares" : "Consultar Greninja com Battle Bond"}
+                                        </button>
+                                    </div>}
+
                                 </div>
                                 
-                                {(baseInfo.varieties?.length > 1 || appearanceChoices.length > 1) && (
+                                {(visibleVarieties.length > 1 || appearanceChoices.length > 1) && (
                                     <div>
                                         <h3 className="record-section-title">Formas</h3>
-                                        {baseInfo.varieties?.length > 1 && <div className="record-game-picker">
+                                        {visibleVarieties.length > 1 && <div className="record-game-picker">
                                             <label htmlFor={`${recordId}-form`}>Forma</label>
-                                            <RoomSelect id={`${recordId}-form`} className="record-variety-picker" value={activeForm?.name || ''} onChange={event => {
-                                                const variety = baseInfo.varieties.find(entry => entry.pokemon?.name === event.target.value);
+                                            <RoomSelect id={`${recordId}-form`} className="record-variety-picker" value={selectedAbilityVariety ? ordinaryVarietyFor(baseInfo.varieties)?.name || '' : activeForm?.name || ''} onChange={event => {
+                                                const variety = visibleVarieties.find(entry => entry.pokemon?.name === event.target.value);
                                                 if (!variety) return;
-                                                setFormIdentity(null); setFormAppearance(null); setFormData(null); setActiveForm(variety.pokemon);
+                                                selectVariety(variety.pokemon);
                                             }}>
-                                                {baseInfo.varieties.map(variety => <option key={variety.pokemon?.name} value={variety.pokemon?.name}>{variety.pokemon?.name === baseInfo.name ? 'Forma base' : formatName(variety.pokemon?.name)}</option>)}
+                                                {visibleVarieties.map(variety => <option key={variety.pokemon?.name} value={variety.pokemon?.name}>{variety.pokemon?.name === baseInfo.name ? 'Forma base' : formatName(variety.pokemon?.name)}</option>)}
                                             </RoomSelect>
                                         </div>}
                                         {appearanceChoices.length > 1 && <div className="record-game-picker">

@@ -177,3 +177,6 @@ html .app-root .record-evolution-member { display:grid; justify-items:center; al
 html .app-root .record-evolution-member:hover .record-evolution-name { text-decoration:underline; text-underline-offset:.2em; }
 html .app-root .record-evolution-member:focus-visible { outline:3px solid var(--ui-blue); outline-offset:3px; }
 html .app-root .record-evolution-member[aria-disabled="true"] { cursor:wait; }
+
+html .app-root .record-special-ability{display:grid;gap:.65rem;padding:.8rem;margin-top:.75rem;border-radius:.8rem;border:1px solid var(--ui-line);background:var(--ui-raised)}
+html .app-root .record-special-ability p{margin:0;line-height:1.45}

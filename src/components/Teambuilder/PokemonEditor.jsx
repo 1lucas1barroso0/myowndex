@@ -1,3 +1,4 @@
+import { isAbilityVariety, abilityVarietyFor } from "../../core/abilityVarieties.js";
 import { getChampionsMDItems } from '../../core/championsPatch.js';
 import StatHelp from "../Shared/StatHelp.jsx";
 import ConditionHelp from "../Shared/ConditionHelp.jsx";
@@ -223,7 +224,8 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
 
     const mechanics = getReferenceBattleMechanics(referenceVersion, experienceMode);
     const battleForms = forms.filter(entry => isSharedBattleForm(entry.pokemon?.name) && (entry.pokemon.name === pk.species?.name || (entry.pokemon.name.includes("-mega") ? mechanics.mega : mechanics.dynamax)));
-    const displayForms = forms.filter(entry => !isSharedBattleForm(entry.pokemon?.name) || battleForms.some(battle => battle.pokemon.name === entry.pokemon.name));
+    const displayForms = forms.filter(entry => !isAbilityVariety(entry.pokemon?.name) && (!isSharedBattleForm(entry.pokemon?.name) || battleForms.some(battle => battle.pokemon.name === entry.pokemon.name)));
+    const specialAbilityVariety = pk.species?.name === "greninja" ? abilityVarietyFor(speciesProfile?.varieties, "battle-bond") : null;
     const megaItems = useMemo(() => validItems.filter(item => megaFormFor({ speciesName: pk.species?.name, speciesId: speciesProfile?.id || pk.species?.id, formName: pk.formKey, item, moves: pk.moves })),
         [validItems, pk.species?.name, pk.species?.id, speciesProfile?.id, pk.formKey, pk.moves]);
     const zItems = validItems.filter(item => item.endsWith("-z") && item !== "ultranecrozium-z");
@@ -245,7 +247,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
 
     const changeForm = async formUrl => {
         if (!formUrl || switchingForm) return;
-        const selected = forms.find(entry => entry.pokemon?.url === formUrl);
+        const selected = forms.find(entry => entry.pokemon?.url === formUrl) || (specialAbilityVariety?.url === formUrl ? {pokemon:specialAbilityVariety} : null);
         if (!selected) return;
         const originalPartner = partnerRef.current;
         const current = forms.find(entry => entry.pokemon?.name === pk.species?.name);
@@ -274,7 +276,9 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                 species: { ...nextSpecies, gender_rate: nextRate },
                 genderRate: nextRate,
                 gender: forcedGender,
-                ability: currentPartner.ability || nextSpecies.abilities?.[0]?.ability?.name || "",
+                ability: isAbilityVariety(nextSpecies.name) ? "battle-bond"
+                    : isAbilityVariety(currentPartner.species?.name) ? nextSpecies.abilities?.[0]?.ability?.name || ""
+                    : currentPartner.ability || nextSpecies.abilities?.[0]?.ability?.name || "",
                 teraType: !currentPartner.teraType || currentPartner.teraType === oldPrimaryType ? nextPrimaryType : currentPartner.teraType,
                 canGMax: nextSpecies.name?.includes("-gmax") ? true : currentPartner.canGMax,
                 formKey: "",
@@ -474,11 +478,14 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                     <div className="editor-choice-control">
                         <CatalogInput id={`${fieldId}-ability`} value={pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => {
                             const ability = value.toLowerCase().trim().replace(/[ _]+/g, "-");
+                            if (ability === "battle-bond" && specialAbilityVariety && experienceMode !== "free") { void changeForm(specialAbilityVariety.url); return; }
                             if (ability === "battle-bond" && experienceMode !== "free" && !validAbilityNames.has(ability)) return;
+                            if (isAbilityVariety(pk.species?.name) && experienceMode !== "free" && ability !== "battle-bond") return;
                             updatePk({ ...pk, ability: value.toLowerCase() });
                         }} className="editor-input" />
                         {validAbs.length > 1 && <button type="button" aria-label="Sortear habilidade" title="Sortear habilidade" onClick={() => randomize("ability")} className="editor-random-button">⚄</button>}
                     </div>
+                    {specialAbilityVariety && <button type="button" className="room-secondary-button" disabled={switchingForm} onClick={() => changeForm(specialAbilityVariety.url)}>Greninja com Battle Bond</button>}
                     {abilityException && <span className="editor-field-note">Escolha livre mantida</span>}
                 </div>
                 <div className="editor-field">
@@ -523,7 +530,7 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                 <div className="editor-disclosure-body editor-basics-grid">
                     <label className="editor-field form-switch">
                         <span className="editor-label">Forma</span>
-                        <RoomSelect aria-label="Forma" className="editor-input" value={displayForms.find(entry => entry.pokemon?.name === pk.species?.name)?.pokemon?.url || ""} disabled={switchingForm} onChange={event => void changeForm(event.target.value)}>
+                        <RoomSelect aria-label="Forma" className="editor-input" value={displayForms.find(entry => entry.pokemon?.name === (isAbilityVariety(pk.species?.name) ? "greninja" : pk.species?.name))?.pokemon?.url || ""} disabled={switchingForm} onChange={event => void changeForm(event.target.value)}>
                             {displayForms.map(entry => <option key={entry.pokemon?.name} value={entry.pokemon?.url}>{formatName(entry.pokemon?.name)}{entry.is_default ? " · padrão" : ""}</option>)}
                         </RoomSelect>
                     </label>

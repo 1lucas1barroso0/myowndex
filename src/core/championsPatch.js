@@ -47,7 +47,7 @@ export const applyChampionsLearnsetPatch = pokemon => {
 export const getChampionsMDRoster = () => [...md.roster];
 export const getChampionsMDMegaForms = () => [...md.megaForms];
 export const getChampionsMDItems = () => [...patch.items, ...patch.megaStones];
-export const getChampionsFormAbility = name => patch.formAbilities?.[name] || null;
+export const getChampionsFormAbility = name => name === "greninja-battle-bond" ? "battle-bond" : patch.formAbilities?.[name] || null;
 export const applyChampionsFormAbility = pokemon => {
     const ability = getChampionsFormAbility(pokemon?.name);
     return ability ? {...pokemon, abilities:[{ability:{name:ability,url:`https://pokeapi.co/api/v2/ability/${ability === 'special-order' ? 315 : ability}/`},is_hidden:false,slot:1}]} : pokemon;

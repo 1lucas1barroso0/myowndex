@@ -495,3 +495,5 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
 .sl-tier-reading{background:linear-gradient(145deg,color-mix(in srgb,var(--sl-tier-accent) 9%,var(--ui-raised)),var(--ui-raised));border-radius:.9rem;gap:.55rem}
 .sl-tier-reading-head h3{border-radius:.6rem;padding:.25rem .52rem;background:color-mix(in srgb,var(--sl-tier-accent) 19%,transparent)}
 .sl-performance strong{font-variant-numeric:tabular-nums;color:var(--ui-ink)}
+.sl-linked-form{color:var(--ui-ink);font-weight:650;background:color-mix(in srgb,var(--sl-tier-accent) 14%,transparent);border-radius:.55rem;padding:.35rem .45rem;overflow-wrap:anywhere}
+.sl-tier-head>span{max-width:70%;text-align:right;line-height:1.25}

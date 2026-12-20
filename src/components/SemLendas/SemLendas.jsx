@@ -1,3 +1,4 @@
+import { metaGalleryRows, metaGalleryCounts } from "../../core/metaGallery.js";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import PokemonSprite from "../Shared/PokemonSprite.jsx";
@@ -47,9 +48,10 @@ const TAB_ICONS = { rules: "guide", pokemon: "dex", data: "types", team: "pc" };
 const EMPTY_FILTERS = { search: "", generation: "all", type: "", combo: "", tier: "", gimmick: "" };
 const displayNumber = number => number.toLocaleString("pt-BR");
 const pokemonCount = count => `${displayNumber(count)} ${count === 1 ? "Pokémon" : "Pokémon e suas formas"}`;
-const galleryCount = (count, battleForms) => battleForms
-    ? `${displayNumber(count)} ${count === 1 ? "forma de batalha" : "formas de batalha"}`
-    : pokemonCount(count);
+const galleryCount = rows => {
+    const {ranked,transformed}=metaGalleryCounts(rows);
+    return transformed ? `${displayNumber(ranked)} classificados · ${displayNumber(transformed)} formas de batalha` : pokemonCount(ranked);
+};
 const comboKey = types => [...types].sort().join("/");
 const typeStyle = type => ({ "--sl-type": TYPE_COLORS[type] });
 const compareRank = mode => (a, b) => TIERS.indexOf(semLendasRanking(a, mode).tier) - TIERS.indexOf(semLendasRanking(b, mode).tier)
@@ -116,14 +118,15 @@ function SectionNav({ options, icons, label, value, onChange }) {
 const RULES = [
     ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
     isOpen ? ["Quem participa", "Todas as categorias e suas linhas evolutivas. Isso inclui lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo."] : ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
-    ["Estratégias", "Vale repetir Pokémon e itens. Moody, Baton Pass, evasão, sono e golpes de nocaute instantâneo seguem suas próprias regras."],
-    ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças de habilidade em batalha e transformações como Palafin Hero valem nos dois modos."],
+    ["Estratégias", "Vale repetir Pokémon e itens. Golpes, habilidades e estratégias seguem as regras do RPG, sem cláusulas competitivas adicionais."],
+    ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças naturais de habilidade e forma durante a batalha valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
-    ["Battle Bond", "No modo Livre, a mesa pode permitir esse vínculo raro em batalhas com gimmicks. Ao montar a equipe, marque Battle Bond para substituir a habilidade inicial. Uma vez por batalha, ao nocautear um adversário com um ataque, o Pokémon ganha um estágio de Ataque, Ataque Especial e Velocidade."],
+    ["Personalizações", "No modo Livre com gimmicks, a mesa pode autorizar um vínculo excepcional que substitui a habilidade inicial. As habilidades próprias de cada Pokémon seguem seus requisitos."],
+    ["Formas de batalha", "As transformações aparecem ao lado do Pokémon correspondente e herdam sua classificação. Os filtros permitem consultar apenas as formas desejadas, sem alterar o ranking."],
     ["Combinações", "Tera, Dynamax e Z-Moves de dano ou de Status respeitam as condições de cada Pokémon. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
-    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Baton Pass transfere estágios, não habilidades. Limites próprios dos golpes, itens e transformações continuam valendo."],
+    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Limites próprios dos golpes, itens e transformações continuam valendo."],
     ["Como comparar", "Duelo, dupla, grupo e equipe de seis têm o mesmo peso. Vale a menor média entre três grupos de adversários. O tier S começa em 90 pontos, A em 80, B em 70, C em 54 e D em 43. Abaixo disso fica o E. Não há vagas reservadas. Em empate de nota, usamos a ordem da Pokédex."],
-    ["Desempenho", "Em cada formato, comparamos o desempenho de cada Pokémon no cenário que definiu sua nota. Empates dividem a posição. Quanto mais longa a barra, melhor a colocação. O cálculo compara tipos, golpes, habilidades, disputas, dano e apoio com e sem itens comuns. Com gimmicks, a opção de personalizar Battle Bond entra em um sexto da avaliação para representar sua raridade."],
+    ["Desempenho", "Em cada formato, comparamos o desempenho de cada Pokémon no cenário que definiu sua nota. Empates dividem a posição. Quanto mais longa a barra, melhor a colocação. O cálculo compara tipos, golpes, habilidades, disputas, dano e apoio com e sem itens comuns. Com gimmicks, a possibilidade de personalizar o vínculo excepcional entra em um sexto da avaliação para representar sua raridade."],
 ];
 
 const comparisons = panels[isOpen?"open":"restricted"];
@@ -214,7 +217,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                     <div className="record-sprite-stage sl-profile-sprite"><Sprite entry={shown} /></div>
                     <div className="record-types">{shown.types.map(type => <Type key={type} type={type} />)}</div>
                     <dl className="sl-profile-facts">
-                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade"}</dd></div>
+                        <div><dt>Habilidades</dt><dd>{shown.abilities.map(formatEnglishName).join(" · ") || "Sem habilidade"}</dd></div>{entry.dex === 658 && shown === entry && <div><dt>Habilidade de recrutamento especial</dt><dd>Battle Bond · Pokémon Champions</dd></div>}
                         {shown.weight > 0 && <div><dt>Peso</dt><dd>{displayNumber(shown.weight / 10)} kg</dd></div>}
                     </dl>
                     {teamFull
@@ -370,11 +373,11 @@ function TeamPreview({ allowBond, onBond, mode, name, onName, members, onPick, o
             {count < SEM_LENDAS_TEAM_LIMIT && <button type="button" className="room-secondary-button" onClick={onPick} disabled={saving}>Adicionar Pokémon</button>}
         </div>
         {count ? <ul className="sl-team-roster" aria-label="Pokémon escolhidos">
-            {members.map(({ id, shown: entry, bond }) => <li key={id} className="sl-team-partner" style={typeStyle(entry.types[0])}>
+            {members.map(({ id, entry: base, shown: entry, bond }) => <li key={id} className="sl-team-partner" style={typeStyle(entry.types[0])}>
                 <div className="sl-team-portrait"><Sprite entry={entry} /></div>
                 <strong>{entry.name}</strong>
                 <div className="sl-team-types">{entry.types.map(type => <Type key={type} type={type} />)}</div>
-                {allowBond && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> Battle Bond</label>}
+                {(allowBond || (base.dex===658 && entry===base)) && <label className="sl-bond"><input type="checkbox" checked={Boolean(bond)} onChange={()=>onBond(id)} disabled={saving}/> {base.dex===658 && entry===base ? "Battle Bond · exemplar especial" : "Battle Bond · personalizado"}</label>}
                 <button type="button" className="sl-remove-member" onClick={() => onRemove(id)} disabled={saving}
                     aria-label={`Retirar ${entry.name} da equipe`}>×</button>
             </li>)}
@@ -429,20 +432,16 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
     }, []);
     const gallery = useMemo(() => {
         const kinds = mode === "with" ? filters.gimmick.split("+").filter(Boolean) : [];
-        if (kinds.length) {
-            const matched = new Set(selectDexSpecies(battleGallery, {
-                query: filters.search, generation: filters.generation, variantMode: "separate",
-            }));
-            return battleGallery.filter(shown => matched.has(shown) && kinds.includes(shown.gimmick)
-                && (!filters.type || shown.types.includes(filters.type))
-                && (!filters.tier || semLendasRanking(shown.entry, mode).tier === filters.tier)
-                && (!filters.combo || comboKey(shown.types) === filters.combo))
-                .map(shown => ({ entry: shown.entry, shown })).sort((a, b) => compareRank(mode)(a.entry, b.entry));
-        }
         const matched = new Set(searchSemLendas(filters.search, filters.generation).map(entry => entry.id));
-        return profiles.filter(entry => matched.has(entry.id) && (!filters.type || entry.types.includes(filters.type))
-            && (!filters.tier || semLendasRanking(entry, mode).tier === filters.tier) && (!filters.combo || comboKey(entry.types) === filters.combo))
-            .sort(compareRank(mode)).map(entry => ({ entry, shown: entry }));
+        const matchedForms = mode === "with" ? new Set(selectDexSpecies(battleGallery, {
+            query: filters.search, generation: filters.generation, variantMode: "separate",
+        })) : new Set();
+        return metaGalleryRows({regular:profiles, transformed:battleGallery, mode, kinds, compare:compareRank(mode),
+            matches:(entry,shown)=>(matched.has(entry.id) || matchedForms.has(shown))
+                && (!filters.type || shown.types.includes(filters.type))
+                && (!filters.tier || semLendasRanking(entry,mode).tier===filters.tier)
+                && (!filters.combo || comboKey(shown.types)===filters.combo)
+        });
     }, [filters, mode]);
     useEffect(() => {
         if (tab !== "pokemon") return;
@@ -463,8 +462,8 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         return () => observer.disconnect();
     }, [tab, gallery]);
     const activeForms = mode === "with" ? filters.gimmick.split("+").filter(Boolean) : [];
-    const availableCombos = activeForms.length
-        ? [...new Set([...battleGallery.filter(form => activeForms.includes(form.gimmick)).map(form => comboKey(form.types)), filters.combo].filter(Boolean))]
+    const availableCombos = mode==="with"
+        ? [...new Set([...(activeForms.length ? [] : combinations.map(([key])=>key)), ...battleGallery.filter(form => !activeForms.length || activeForms.includes(form.gimmick)).map(form => comboKey(form.types)), filters.combo].filter(Boolean))]
             .sort((a, b) => comboLabel(a).localeCompare(comboLabel(b), "pt-BR"))
         : combinations.map(([key]) => key);
     const setFilter = patch => { setVisibleByTier({}); setFilters(current => ({ ...current, ...patch })); };
@@ -497,7 +496,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         setSaving(true);
         setError("");
         try {
-            const pokemon = await Promise.all(roster.map(({ entry, id, shown, bond }) => prepareSemLendasPartner(entry, id).then(pokemon => ({ ...pokemon, ...(experienceMode==="free" && mode==="with" && bond ? {ability:"battle-bond"} : {}), ...(shown.stone ? { item: shown.stone } : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
+            const pokemon = await Promise.all(roster.map(({ entry, id, shown, bond }) => prepareSemLendasPartner(bond && entry.dex===658 && shown===entry ? {...entry,pokemonId:10116,pokemonName:"greninja-battle-bond",form:"greninja-battle-bond",formId:10218} : entry, id).then(pokemon => ({ ...pokemon, ...(experienceMode==="free" && mode==="with" && bond ? {ability:"battle-bond"} : {}), ...(shown.stone ? { item: shown.stone } : shown.gimmick==="primal" ? {item: entry.dex===382?"blue-orb":"red-orb"} : shown.gimmick==="ultra" ? {item:"ultranecrozium-z"} : {}), ...(shown.gimmick === "gmax" ? { canDynamax: true, canGMax: true } : {}) }))));
             if (controller.signal.aborted) return;
             if (!await onCreateBox({ name: name.trim() || "Minha equipe", pokemon })) throw new Error("Não foi possível criar a Box agora.");
             setDraft({ tab: "team", mode, name: "Minha equipe", members: [], filters, variants });
@@ -544,7 +543,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                     })}
                 </div>}
                 <details className="dex-more-filters sl-filter-more">
-                    <summary>Mais filtros <small role="status">{galleryCount(gallery.length, activeForms.length)}</small></summary>
+                    <summary>Mais filtros <small role="status">{galleryCount(gallery)}</small></summary>
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
@@ -560,12 +559,13 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                 const visible = visibleByTier[tier] || completeTierRows(columns);
                 return <section className="sl-tier" key={tier} aria-labelledby={`sl-tier-${tier}`} style={{ "--sl-tier-accent": TIER_COLORS[tier] }}>
                     <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>Tier {tier}</h3>
-                        <span>{galleryCount(entries.length, activeForms.length)}</span></header>
-                    <div className="dex-grid sl-gallery">{entries.slice(0, visible).map(({ entry, shown }) => <DexEntryCard key={shown.id || shown.form} className="sl-card"
+                        <span>{galleryCount(entries)}</span></header>
+                    <div className="dex-grid sl-gallery">{entries.slice(0, visible).map(({ entry, shown }) => <DexEntryCard key={entry.id + ":" + (shown === entry ? "regular" : shown.form || shown.pokemonId)} className="sl-card"
                         number={shown.dex} name={shown.name} pokemonId={shown.pokemonId} spriteKey={shown.sprite}
                         label={picking && !teamFull && shown === entry ? `Adicionar ${entry.name}` : `Consultar ${shown.name}`}
                         onOpen={() => picking && !teamFull && shown === entry ? addEntry(entry) : setSelected({ entry, shown })}>
                         <span className="sl-card-types">{shown.types.map(type => <Type key={type} type={type} />)}</span>
+                        {shown !== entry && <span className="sl-card-gimmicks sl-linked-form">{SPECIAL_FORMS[shown.gimmick]} · {entry.name}</span>}
                         {shown === entry && mode === "with" && specialForms(entry).length > 0 && <span className="sl-card-gimmicks">
                             {specialForms(entry).map(kind => SPECIAL_FORMS[kind]).join(" · ")}
                         </span>}

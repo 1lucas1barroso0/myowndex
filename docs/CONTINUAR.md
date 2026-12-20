@@ -1,8 +1,8 @@
-# Estado atual — MyOwnDex 2.5.4
+# Estado atual — MyOwnDex 2.5.5
 
-**Versão atual: 2.5.4.**
+**Versão atual: 2.5.5.**
 
-Vale-Tudo e regra de crítico: consulte `META-2.5.4.md`.
+Vale-Tudo e regra de crítico: consulte `META-2.5.4.md`. Organização de formas e habilidades especiais: `META-2.5.5.md`.
 
 Referência oficial atualizada: catálogo PokeAPI/Showdown, PP fixos de Champions, efeitos e características compartilhados entre ficha e batalha. Consulte `REFERENCIA-OFICIAL-2.3.22.md`.
 

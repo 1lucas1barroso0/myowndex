@@ -357,12 +357,10 @@ function MetaData({ mode, onFilter, onRecord }) {
                 </div>;
             })}</dl>
         </section>
-        {mode === "with" && <section className="game-panel sl-panel"><h3>Formas de batalha</h3>
-            <div className="sl-special-forms">{optionKinds(mode).filter(([k])=>k!=="base" && k!=="bond").map(([kind, label]) =>
-                <button key={kind} className="room-secondary-button" type="button" onClick={() => onFilter({ gimmick: kind })}>
-                    {label} <strong>{kind==="base"?profiles.length:routeCounts[kind]}</strong>
-                </button>)}</div>
-        </section>}
+        {mode === "with" && <details className="sl-disclosure">
+            <summary>Quantidade por mecânica</summary>
+            {optionKinds(mode).map(([kind,label])=><p key={kind}>{label} · {displayNumber(kind==="base"?profiles.length:routeCounts[kind])}</p>)}
+        </details>}
         <TypeCombinations onFilter={onFilter} />
     </div>;
 }
@@ -556,19 +554,21 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                 <DexGenerations value={filters.generation} onChange={generation => setFilter({ generation })} />
                 <details className="dex-more-filters sl-filter-more" key={mode}>
                     <summary>Mais filtros <small role="status">{galleryCount(gallery)}</small></summary>
-                {mode==="with" && <div className="dex-segmented sl-mode-switch sl-options" role="group" aria-label="Opções de batalha">
-                    {optionKinds(mode).filter(([k])=>k!=="base" && k!=="bond").map(([kind, label]) => {
-                        const active = activeForms.includes(kind);
-                        return <button type="button" key={kind} aria-pressed={active}
-                            onClick={() => setFilter({ combo:"", gimmick: (active ? activeForms.filter(value => value !== kind) : [...activeForms.filter(k=>k!=="base" && k!=="bond"), kind]).join("+") })}>{label}</button>;
-                    })}
-                </div>}
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
-                        {mode==="with" && <Choice label="Opção de batalha" value={filters.gimmick} empty="Todas"
-                            options={[...optionKinds(mode),...(activeForms.length>1?[[filters.gimmick,activeForms.map(k=>SPECIAL_FORMS[k]).join(" + ")]]:[])]}
-                            onChange={gimmick=>setFilter({gimmick,combo:""})} />}
+                        {mode==="with" && <div className="sl-field">
+                            <span>Mecânica</span>
+                            <details className="sl-mechanics-filter">
+                                <summary>{activeForms.length ? activeForms.map(k=>SPECIAL_FORMS[k]).join(", ") : "Todas"}</summary>
+                                <label><input type="checkbox" checked={!activeForms.length} onChange={()=>setFilter({gimmick:"",combo:""})}/>Todas</label>
+                                {optionKinds(mode).map(([kind,label])=><label key={kind}>
+                                    <input type="checkbox" checked={activeForms.includes(kind)}
+                                        onChange={e=>setFilter({combo:"",gimmick:(e.target.checked?[...activeForms,kind]:activeForms.filter(k=>k!==kind)).join("+")})}/>
+                                    {label}
+                                </label>)}
+                            </details>
+                        </div>}
                         <Choice label="Tier" value={filters.tier} empty="Todos" options={TIERS.map(tier => [tier, tier])} onChange={tier => setFilter({ tier })} />
                         {Object.keys(EMPTY_FILTERS).some(key => filters[key] !== EMPTY_FILTERS[key]) && <button className="room-secondary-button" type="button" onClick={() => jumpToGallery({})}>Limpar filtros</button>}
                     </div>

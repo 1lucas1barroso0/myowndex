@@ -1,6 +1,6 @@
-# Estado atual — MyOwnDex 2.5.8
+# Estado atual — MyOwnDex 2.5.9
 
-**Versão atual: 2.5.8.**
+**Versão atual: 2.5.9.**
 
 Classificações recalculadas e reprodução dos resultados em `META-2.5.7.md`.
 

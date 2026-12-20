@@ -136,7 +136,7 @@ const RULES = [
     ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças naturais de habilidade e forma durante a batalha valem nos dois modos."],
     ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
     ["Personalizações", "O vínculo especial só vale com gimmicks, mesmo quando vem do recrutamento. No modo Livre, a mesa também pode autorizar esse vínculo no lugar da habilidade inicial."],
-    ["Formas de batalha", "Cada opção tem sua própria posição. O nome do Pokémon sozinho indica que nenhuma mecânica opcional foi ativada. Mudanças que fazem parte do funcionamento natural da forma já contam na mesma ficha."],
+    ["Formas de batalha", "Cada opção tem sua própria posição. O nome do Pokémon sozinho indica que nenhuma gimmick foi ativada. Mudanças que fazem parte do funcionamento natural da forma já contam na mesma ficha."],
     ["Combinações", "Tera, Dynamax e Z-Moves de dano ou de Status respeitam as condições de cada Pokémon. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
     ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Limites próprios dos golpes, itens e transformações continuam valendo."],
     ["Como comparar", "Duelo, duplas, grupo e individual com seis têm o mesmo peso. Vale a menor média entre três grupos de adversários. O tier S começa em 90 pontos, A em 80, B em 70, C em 54 e D em 43. Abaixo disso fica o E. Não há vagas reservadas. Em empate de nota, usamos a ordem da Pokédex."],
@@ -358,7 +358,7 @@ function MetaData({ mode, onFilter, onRecord }) {
             })}</dl>
         </section>
         {mode === "with" && <details className="sl-disclosure">
-            <summary>Quantidade por mecânica</summary>
+            <summary>Quantidade por gimmick</summary>
             {optionKinds(mode).map(([kind,label])=><p key={kind}>{label} · {displayNumber(kind==="base"?profiles.length:routeCounts[kind])}</p>)}
         </details>}
         <TypeCombinations onFilter={onFilter} />
@@ -558,7 +558,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
                         {mode==="with" && <div className="sl-field">
-                            <span>Mecânica</span>
+                            <span>Gimmick</span>
                             <details className="sl-mechanics-filter">
                                 <summary>{activeForms.length ? activeForms.map(k=>SPECIAL_FORMS[k]).join(", ") : "Todas"}</summary>
                                 <label><input type="checkbox" checked={!activeForms.length} onChange={()=>setFilter({gimmick:"",combo:""})}/>Todas</label>

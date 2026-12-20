@@ -65,7 +65,18 @@ const battleGallery = profiles.flatMap(entry => semLendasBattleForms(entry).map(
 })));
 const scores=isOpen ? openOptions : regularOptions;
 const formIndex = new Map(profiles.map(p=>[p.id,battleGallery.filter(f=>f.entry===p)]));
-const choices=Object.fromEntries(["with","without"].map(mode=>[mode,buildOptions(profiles,formIndex,scores[mode],mode,free)]));
+const catalog=Object.fromEntries(["with","without"].map(mode=>[mode,buildOptions(profiles,formIndex,scores[mode],mode,free)]));
+const customBond = p => p.gimmick === "bond" && !p.entry.nativeBond;
+const rankedOnly = list => list.filter(p => !customBond(p));
+const choices = free ? {
+    without: catalog.without,
+    with: {
+        all: rankedOnly(catalog.with.all),
+        extra: rankedOnly(catalog.with.extra),
+        byEntry: new Map([...catalog.with.byEntry].map(([id,list]) => [id, rankedOnly(list)])),
+    },
+} : catalog;
+const galleryGroups = [...TIERS, "bond"];
 const standings=Object.fromEntries(["without","with"].map(mode=>[mode,rankOptions(choices[mode],mode,compareRank(mode))]));
 const optionKinds=mode=>Object.entries(SPECIAL_FORMS).filter(([key])=>key==="base" || choices[mode].extra.some(p=>p.gimmick===key));
 const comboCounts = new Map();
@@ -112,7 +123,7 @@ const RULES = [
     ["Batalhas", "No duelo, cada lado usa um Pokémon sem reservas. Em duplas, dois lutam juntos. Em grupo, três ou mais. No individual 6×6, cada treinador usa um por vez e pode trocar entre os seis."],
     ["Gimmicks", "Sem gimmicks, as mudanças naturais de forma continuam valendo. Com gimmicks, cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos. Cada gimmick exige compatibilidade e ocupa a vaga do item quando depende dele. Z-Moves ficam indisponíveis durante Dynamax e Gigantamax."+
         (isOpen ? " Reversão Primitiva exige o orbe correspondente. Ultra Burst exige a fusão compatível e Ultranecrozium Z." : "")],
-    ["Battle Bond", "Só com gimmicks. Além do Greninja de recrutamento especial, outros Pokémon podem desenvolver Battle Bond excepcionalmente no modo Livre do RPG, com autorização da mesa. A habilidade substitui a inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
+    ["Battle Bond", "Só com gimmicks. Além do Greninja de recrutamento especial, outros Pokémon podem desenvolver Battle Bond excepcionalmente no modo Livre do RPG, com autorização da mesa. Cada dupla tem sua história, e ninguém sabe quando esse laço vai despertar. Por isso, só o Greninja especial entra na classificação e nas estatísticas com Battle Bond. A habilidade substitui a inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
     ["Classificação", "Cada opção tem posição própria. Os quatro formatos têm o mesmo peso. Vale a menor média entre três grupos de adversários, com e sem itens comuns. Os tiers S, A, B, C e D começam em 90, 80, 70, 54 e 43. Abaixo de 43 fica o E. Empates seguem a Pokédex e o nome. Nas barras, o comprimento indica a colocação e a letra mostra a faixa do formato."],
 ];
 
@@ -172,7 +183,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
     const [section, setSection] = useState("overview");
     const [appearance, setAppearance] = useState("");
     const entry = selected?.entry;
-    const forms = entry ? choices[mode].byEntry.get(entry.id) : [];
+    const forms = entry ? catalog[mode].byEntry.get(entry.id) : [];
     const initial = forms.find(f=>f.optionKey===selected?.shown?.optionKey) || entry;
     const shown = forms.find(form => form.optionKey === appearance) || initial;
     const record = shown===initial ? selected?.record : null;
@@ -216,11 +227,15 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                         {forms.length > 1 && <Choice label="Opção de batalha" value={shown.optionKey} onChange={setAppearance}
                             options={forms.map(form => [form.optionKey, form.name])} />}
                         {section === "overview" && <>
-                            <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
+                            {customBond(shown) ? <section className="sl-tier-reading">
+                                <h3>Vínculo excepcional</h3>
+                                <p>O laço entre treinador e Pokémon cresce com o que os dois vivem juntos. Nenhum ranking pode prever quando ele vai despertar.</p>
+                                <p>{optionReading(entry, shown, mode)[0]}</p>
+                            </section> : <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>{displayNumber(ranking.place)}º · Tier {ranking.tier}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
                                 {optionReading(entry, shown, mode).map((line,i)=><p key={i} className={i?"sl-outcome":undefined}>{line}</p>)}
                                 <Performance entry={shown} mode={mode}/>
-                            </section>
+                            </section>}
                             {record && <div className="species-description sl-record-detail"><h3>{record.measure} <strong>{displayNumber(record.value)}</strong></h3>{record.explanation && <p>{record.explanation}</p>}</div>}
                             <section className="record-stats sl-profile-stats" aria-label="Atributos base">
                                 {shown.stats.map((value, index) => <div key={ATTRIBUTE_NAMES[index]} className={ATTRIBUTE_NAMES[index] === record?.measure || (index === 5 && record?.measure === "Velocidade inicial") ? "sl-stat-highlight" : undefined}>
@@ -396,7 +411,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
     const roster = members.flatMap(member=>{
         const entry=byId.get(member.entryId);
         if (!entry) return [];
-        const shown=choices[mode].byEntry.get(entry.id).find(f=>member.option ? f.optionKey===member.option : member.form && f.form===member.form) || entry;
+        const shown=catalog[mode].byEntry.get(entry.id).find(f=>member.option ? f.optionKey===member.option : member.form && f.form===member.form) || entry;
         return [{...member,entry,shown,bond:mode==="with" && !!member.bond && (entry.nativeBond || free)}];
     });
     const teamFull = roster.length >= SEM_LENDAS_TEAM_LIMIT;
@@ -411,13 +426,14 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
     const gallery = useMemo(() => {
         const kinds = mode==="with" ? filters.gimmick.split("+").filter(Boolean) : [];
         const matched = new Set(searchSemLendas(filters.search, filters.generation).map(entry => entry.id));
-        const matchedForms = new Set(selectDexSpecies(choices[mode].extra, {
+        const matchedForms = new Set(selectDexSpecies(catalog[mode].extra, {
             query: filters.search, generation: filters.generation, variantMode: "separate",
         }));
-        return metaGalleryRows({regular:profiles, transformed:choices[mode].extra, mode, kinds, compare:compareRank(mode),
+        return metaGalleryRows({regular:profiles, transformed:kinds.includes("bond") ? catalog[mode].extra : choices[mode].extra, mode, kinds,
+            compare:(a,b)=>customBond(a) || customBond(b) ? Number(customBond(a))-Number(customBond(b)) || a.dex-b.dex : compareRank(mode),
             matches:(entry,shown)=>(matched.has(entry.id) || matchedForms.has(shown))
                 && (!filters.type || shown.types.includes(filters.type))
-                && (!filters.tier || semLendasRanking(shown,mode).tier===filters.tier)
+                && (!filters.tier || (!customBond(shown) && semLendasRanking(shown,mode).tier===filters.tier))
                 && (!filters.combo || comboKey(shown.types)===filters.combo)
         });
     }, [filters, mode]);
@@ -430,7 +446,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
             if (!count) return;
             setColumns(count);
             setVisibleByTier(current => {
-                const next = Object.fromEntries(TIERS.map(tier => [tier, completeTierRows(count, current[tier])]));
+                const next = Object.fromEntries(galleryGroups.map(tier => [tier, completeTierRows(count, current[tier])]));
                 return TIERS.every(tier => next[tier] === current[tier]) ? current : next;
             });
         };
@@ -440,7 +456,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         return () => observer.disconnect();
     }, [tab, gallery]);
     const activeForms = mode==="with" ? filters.gimmick.split("+").filter(Boolean) : [];
-    const availableCombos = [...new Set(choices[mode].all.filter(p=>!activeForms.length || activeForms.includes(p.gimmick || "base")).map(p=>comboKey(p.types)))]
+    const availableCombos = [...new Set(catalog[mode].all.filter(p=>!activeForms.length || activeForms.includes(p.gimmick || "base")).map(p=>comboKey(p.types)))]
         .sort((a,b)=>comboLabel(a).localeCompare(comboLabel(b),"pt-BR"));
     const setFilter = patch => { setVisibleByTier({}); setFilters(current => ({ ...current, ...patch })); };
     const changeTab = next => {
@@ -545,17 +561,17 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                 </details>
             </div>
             {gallery.length === 0 && <p className="sl-muted">Nenhum resultado para estes filtros.</p>}
-            {TIERS.map(tier => {
-                const entries = gallery.filter(({ shown }) => semLendasRanking(shown, mode).tier === tier);
+            {galleryGroups.map(tier => {
+                const entries = gallery.filter(({ shown }) => customBond(shown) ? tier==="bond" : semLendasRanking(shown, mode).tier === tier);
                 if (!entries.length) return null;
                 const visible = visibleByTier[tier] || completeTierRows(columns);
                 return <section className="sl-tier" key={tier} aria-labelledby={`sl-tier-${tier}`} style={{ "--sl-tier-accent": TIER_COLORS[tier] }}>
-                    <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>Tier {tier}</h3>
+                    <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>{tier==="bond" ? "Vínculos excepcionais · fora da classificação" : "Tier "+tier}</h3>
                         <span>{galleryCount(entries)}</span></header>
                     <div className="dex-grid sl-gallery">{entries.slice(0, visible).map(({ entry, shown }) => <DexEntryCard key={entry.id + ":" + (shown === entry ? "regular" : shown.optionKey)} className={"sl-card sl-kind-"+(shown.gimmick||"base")}
-                        heading={<span className="sl-card-heading"><span>{displayNumber(shown.ratings[mode].place)}º</span><BattleMark kind={shown.gimmick}/></span>}
+                        heading={<span className="sl-card-heading">{!customBond(shown) && <span>{displayNumber(shown.ratings[mode].place)}º</span>}<BattleMark kind={shown.gimmick}/></span>}
                         number={shown.dex} name={cardName(entry,shown)} pokemonId={shown.pokemonId} spriteKey={shown.sprite}
-                        label={`${displayNumber(shown.ratings[mode].place)}º · ${picking && !teamFull && shown === entry ? "Adicionar" : "Consultar"} ${shown.name}`}
+                        label={`${customBond(shown) ? "Fora da classificação" : displayNumber(shown.ratings[mode].place)+"º"} · ${picking && !teamFull && shown === entry ? "Adicionar" : "Consultar"} ${shown.name}`}
                         onOpen={() => picking && !teamFull && shown === entry ? addEntry(entry) : setSelected({ entry, shown })}>
                         <span className="sl-card-types">{shown.types.map(type => <Type key={type} type={type} />)}</span>
                     </DexEntryCard>)}</div>

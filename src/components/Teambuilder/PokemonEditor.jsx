@@ -472,7 +472,11 @@ export default function PokemonEditor({ pk, updatePk, envProps }) {
                 <div className="editor-field">
                     <label htmlFor={`${fieldId}-ability`} className="editor-label">Habilidade</label>
                     <div className="editor-choice-control">
-                        <CatalogInput id={`${fieldId}-ability`} value={pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => updatePk({ ...pk, ability: value.toLowerCase() })} className="editor-input" />
+                        <CatalogInput id={`${fieldId}-ability`} value={pk.ability || ""} options={abilityOptions} suggestionsLabel="Habilidades correspondentes" onKeyDown={handleEnter} onChange={value => {
+                            const ability = value.toLowerCase().trim().replace(/[ _]+/g, "-");
+                            if (ability === "battle-bond" && experienceMode !== "free" && !validAbilityNames.has(ability)) return;
+                            updatePk({ ...pk, ability: value.toLowerCase() });
+                        }} className="editor-input" />
                         {validAbs.length > 1 && <button type="button" aria-label="Sortear habilidade" title="Sortear habilidade" onClick={() => randomize("ability")} className="editor-random-button">⚄</button>}
                     </div>
                     {abilityException && <span className="editor-field-note">Escolha livre mantida</span>}

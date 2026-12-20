@@ -478,11 +478,20 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
   .sl-world-head { min-height:4.6rem; }
   .sl-world-head > button { font-size:.86rem; }
 }
-.sl-performance{margin-block:.75rem;padding:.7rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--sl-tier-accent) 55%,transparent);background:color-mix(in srgb,var(--sl-tier-accent) 9%,transparent)}
-.sl-performance summary{font-weight:800;cursor:pointer}
+.sl-performance{margin:.1rem 0 0;padding:0 0 .25rem;display:grid;gap:.2rem .85rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
 .sl-performance>div{display:grid;grid-template-columns:1fr auto;gap:.18rem;margin-top:.65rem;font-size:.86rem;font-variant-numeric:tabular-nums}
 .sl-performance i{grid-column:1/-1;height:7px;border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .sl-performance b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0784ad,#28cfaa);transform-origin:left}
 .sl-performance>div:nth-of-type(even) b{background:linear-gradient(90deg,#8651c7,#ee647e)}
-@media(prefers-reduced-motion:no-preference){.sl-performance[open] b{animation:sl-fill .45s ease-out}}
+@media(prefers-reduced-motion:no-preference){.sl-performance b{animation:sl-fill .45s ease-out}}
 @keyframes sl-fill{from{transform:scaleX(0)}}
+.sl-world-head{--ribbon:var(--journey-teal);padding:0 .7rem 0 1rem;border-radius:1rem;background:radial-gradient(circle at 76% 50%,transparent 1.5rem,color-mix(in srgb,var(--ribbon) 13%,transparent) 1.55rem 2rem,transparent 2.05rem),linear-gradient(115deg,color-mix(in srgb,var(--ribbon) 18%,transparent),color-mix(in srgb,var(--ribbon) 4%,transparent));border:1px solid color-mix(in srgb,var(--ribbon) 34%,transparent);min-height:4.75rem}
+.sl-area[data-world="open"] .sl-world-head{--ribbon:#a079ed}
+.sl-count{display:grid;font-weight:650;line-height:1.2;font-size:.84rem;color:var(--ui-ink)}
+.sl-count strong{font-size:1.5rem;font-weight:900;letter-spacing:-.03em}
+.sl-rules li{border-radius:.7rem;padding:.78rem;background:linear-gradient(110deg,color-mix(in srgb,var(--journey-teal) 8%,transparent),transparent)}
+.sl-rules li:nth-child(3n+2){border-color:#5185c4;background:linear-gradient(110deg,#5185c418,transparent)}
+.sl-rules li:nth-child(3n){border-color:#b774ce;background:linear-gradient(110deg,#b774ce18,transparent)}
+.sl-tier-reading{background:linear-gradient(145deg,color-mix(in srgb,var(--sl-tier-accent) 9%,var(--ui-raised)),var(--ui-raised));border-radius:.9rem;gap:.55rem}
+.sl-tier-reading-head h3{border-radius:.6rem;padding:.25rem .52rem;background:color-mix(in srgb,var(--sl-tier-accent) 19%,transparent)}
+.sl-performance strong{font-variant-numeric:tabular-nums;color:var(--ui-ink)}

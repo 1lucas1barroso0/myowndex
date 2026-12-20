@@ -20,7 +20,7 @@ test("elenco completo only removes category exclusions, with independent ranking
 });
 import panels from "../src/data/meta-desempenho.json" with {type:"json"};
 import {openProfiles,semLendasMoves,semLendasBattleForms} from "../src/core/semLendas.js";
-import {semLendasTierExplanation} from "../src/core/semLendasTierText.js";
+import {semLendasBattleReading} from "../src/core/semLendasTierText.js";
 test("all four rankings reconcile with their format scores and display usable profiles",()=>{
  for(const [key,group] of [["open",openProfiles],["restricted",semLendasData.profiles]]){
   assert.equal(group.length,key==="open"?1174:955);
@@ -32,8 +32,18 @@ test("all four rankings reconcile with their format scores and display usable pr
     const mean=v.slice(0,4).reduce((a,b)=>a+b,0)/4;
     assert.ok(Math.abs(semLendasRanking(entry,mode).score-Math.max(1,Math.min(100,mean)))<.056,entry.id);
     for(const shown of [entry,...(mode==="with"?semLendasBattleForms(entry):[])])
-     assert.ok(semLendasTierExplanation(entry,mode,shown),entry.id);
+     assert.ok(semLendasBattleReading(entry,mode,shown),entry.id);
    }
   }
+ }
+});
+test("readings use the selected mode and available tactics",()=>{
+ for(const p of openProfiles){
+  const plain=semLendasBattleReading(p,"without");
+  const special=semLendasBattleReading(p,"with");
+  assert.doesNotMatch(plain,/Battle Bond|Dynamax|Gigantamax|Tera\b|Mega Evolução|Mega [A-Z]|Z-Move|Reversão Primitiva/i,p.id);
+  assert.doesNotMatch(plain+special,/undefined|NaN|pontos|porcentagem/,p.id);
+  assert.notEqual(plain,special,p.id);
+  if(p.id==="calyrexice") assert.match(plain,/Trick Room.*Glacial Lance.*As One/);
  }
 });

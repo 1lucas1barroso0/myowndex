@@ -88,7 +88,7 @@ const editorial = {
     ],
     "greninja": [
         "Velocidade alta e Protean permitem explorar fraquezas rapidamente, mas é frágil.",
-        "Mega Greninja e Battle Bond oferecem alternativas ofensivas à Protean."
+        "Mega Greninja ganha poder de ataque. Antes da Mega Evolução, Protean permite mudar de tipo ao usar um golpe."
     ],
     "breloom": [
         "Spore abre espaço para atacar; Technician fortalece Mach Punch.",
@@ -951,7 +951,7 @@ export function semLendasTierExplanation(entry, mode, shown = entry) {
     const tera = teraReading(entry,t);
     const max = maxReading(entry,t);
     if (low) {
-        const [hp,atk,def,spa,spd,speed] = entry.stats;
+        const [hp,,def,,spd,speed] = entry.stats;
         const limit = t.effectiveOffense<75 ? `o ${t.role==="physical"?"Ataque":"Ataque Especial"} de ${t.bestOffense} limita o dano`
             : t.bulk<65 ? `o HP de ${hp} e a ${def<=spd?"Defesa":"Defesa Especial"} de ${Math.min(def,spd)} ainda limitam sua resistência`
             : speed<70 ? `a Velocidade de ${speed} dificulta agir primeiro`
@@ -992,4 +992,66 @@ export function semLendasStrategicOptions(entry) {
         [has("recover","roost","slack-off","soft-boiled","strength-sap","rest","leech-seed"), "recuperação"],
         [has("revival-blessing","last-respects","rage-fist","shed-tail"), "efeitos especiais de equipe"],
     ].filter(([available]) => available).map(([,label]) => label);
+}
+
+// These are tactical examples. The rankings are read independently for each pool.
+const plans = {
+    calyrexice: [
+        "Com 50 de Velocidade, Calyrex pode usar Trick Room para agir antes dos adversários mais rápidos. Glacial Lance aproveita seus 165 de Ataque e atinge os oponentes em campo. Com As One, cada nocaute que ele causa aumenta seu Ataque.",
+        "Tera Gelo reforça Glacial Lance e elimina as fraquezas a Fantasma e Sombrio, mas deixa Calyrex vulnerável a Lutador."
+    ],
+    archaludon: [
+        "Stamina aumenta a Defesa a cada golpe recebido. Isso ajuda a ganhar tempo para carregar Electro Shot, que aumenta o Ataque Especial e dispara no mesmo turno sob chuva. Contra quem prefere golpes especiais, a Defesa Especial de 65 deixa Archaludon mais exposto.",
+        "Tera Voador permite escapar de Earthquake e resistir a golpes de Lutador, mas abre uma fraqueza a Gelo."
+    ],
+    dialgaorigin: [
+        "A combinação de Aço e Dragão resiste a Água e Elétrico e neutraliza as fraquezas de Dragão a Gelo e Fada. Flash Cannon aproveita os 150 de Ataque Especial. Golpes de Terra e Lutador ainda são supereficazes.",
+        "Tera Voador dá imunidade a Terra e resistência a Lutador, mas perde a resistência a Elétrico."
+    ],
+    tapukoko: [
+        "Electric Surge ativa Electric Terrain ao entrar. Enquanto estiver no chão, Tapu Koko aproveita o campo para fortalecer seus golpes elétricos. Com 130 de Velocidade, pode usar Volt Switch cedo para trazer um aliado. Um tipo Terra pode impedir a troca.",
+        "Tera Fada reforça Dazzling Gleam, que acerta os dois adversários em uma dupla."
+    ],
+    groudon: [
+        "Drought reduz o dano de Água sob o sol. Precipice Blades usa os 150 de Ataque de Groudon para atingir vários adversários sem acertar o aliado. Contra o tipo Voador, precisa de outra opção, como Stone Edge.",
+        "A Reversão Primitiva acrescenta o tipo Fogo. Enquanto Desolate Land mantiver o sol intenso, golpes ofensivos de Água falham."
+    ],
+    kyogre: [
+        "Drizzle traz chuva e fortalece Hydro Pump, que aproveita os 150 de Ataque Especial de Kyogre. Em duplas, Icy Wind reduz a Velocidade dos adversários e pode permitir que um aliado aja antes deles.",
+        "Com a Reversão Primitiva, Primordial Sea impede golpes ofensivos de Fogo enquanto a chuva intensa estiver ativa."
+    ],
+    smeargle: [
+        "Sketch permite reunir Spore e Baton Pass. Enquanto o alvo dorme, Moody pode aumentar um atributo e reduzir outro. Baton Pass transfere as duas mudanças ao parceiro. Se Smeargle for atingido antes da troca, suas Defesas baixas dificultam o plano.",
+        "Tera Fantasma pode evitar Fake Out e preservar a primeira ação."
+    ],
+    magikarp: [
+        "Swift Swim dobra a Velocidade na chuva, mas o Ataque de 10 limita o dano de Tackle. Hydro Pump recebe o bônus do tipo Água, mas depende de apenas 15 de Ataque Especial.",
+        "Dynamax aumenta o HP por alguns turnos, mas não aumenta o Ataque."
+    ]
+};
+
+export function semLendasBattleReading(entry, mode, shown=entry) {
+    const plan=plans[entry.id];
+    if (plan && shown===entry) return plan.slice(0,mode==="with"?2:1).join(" ");
+    if (shown!==entry && ["primal","ultra"].includes(shown.gimmick)) {
+        const changes=shown.stats.map((v,i)=>[v-entry.stats[i],i]).sort((a,b)=>b[0]-a[0]);
+        const i=changes[0][1];
+        return combined(`Com a transformação em ${shown.name}, ${statNames[i]} passa de ${entry.stats[i]} para ${shown.stats[i]}`,plan?.[1] || "Neuroforce reforça os golpes supereficazes");
+    }
+    const t=traits(entry);
+    const intro=semLendasTierExplanation(entry,mode,shown).replaceAll("; ", ". ").replace(/\. (\p{Ll})/gu,(_,c)=>". "+c.toUpperCase());
+    if (shown!==entry) return intro;
+    const facts=[];
+    if (t.useful && !intro.includes(formatEnglishName(t.useful[0])) && !intro.includes(t.useful[1]) && !(t.role==="special" && ["dragon-dance","swords-dance","bulk-up"].includes(t.useful[0]))) facts.push(t.useful[1]);
+    if (t.ability && !intro.includes(formatEnglishName(t.ability))) facts.push(abilityFacts[t.ability]);
+    const move=t.preferred.find(([id])=>id===t.primary);
+    if (move && !facts.some(f=>f.includes(formatEnglishName(move[0]))) && !intro.includes(formatEnglishName(move[0])) && !["body-press","foul-play","psywave","night-shade","seismic-toss","counter","mirror-coat","endeavor","super-fang","final-gambit"].includes(move[0])) {
+        const [,type,category]=move;
+        const i=category==="physical"?1:3;
+        facts.push(`${formatEnglishName(move[0])} combina os ${entry.stats[i]} de ${statNames[i]} com o bônus do tipo ${types[type]}`);
+    }
+    const danger=t.severe.length?t.severe:t.weak;
+    if(danger.length && !/fraqueza|vulnerável|imunidade|resiste|Tera |absorve|Levitate/.test(intro))
+        facts.push(`Pelos tipos, tem fraqueza${t.severe.length?" quádrupla":""} a ${typeList(danger.slice(0,2))}`);
+    return [intro.replace("Tem muitas fraquezas.",danger.length?`É vulnerável a ${typeList(danger.slice(0,2))}.`:""), ...facts.slice(0,intro.length>120?1:2).map(sentence)].join(" ").trim();
 }

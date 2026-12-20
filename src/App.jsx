@@ -43,7 +43,7 @@ const DestinationOpening = ({ label, error, retry }) => error
     : <p className="view-opening" role="status">{label}</p>;
 const ToolOpening = props => <div className="tool-opening"><DestinationOpening {...props} /></div>;
 const TrainerGuide = dynamic(() => import("./components/Guide/TrainerGuide.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo o Guia do Treinador…" /> });
-const SemLendas = dynamic(() => import("./components/SemLendas/SemLendas.jsx"), { loading: props => <ToolOpening {...props} label="Abrindo Sem Lendas…" /> });
+const SemLendas = dynamic(() => import("./components/SemLendas/SemLendas.jsx"), { loading: props => <ToolOpening {...props} label="Carregando…" /> });
 const PokemonModal = dynamic(() => import("./components/Pokedex/PokemonModal.jsx"), { loading: props => <ToolOpening {...props} label="Abrindo a ficha do Pokémon…" /> });
 const Teambuilder = dynamic(() => import("./components/Teambuilder/Teambuilder.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo o PC do Bill…" /> });
 const RpgRoom = dynamic(() => import("./components/Room/RpgRoom.jsx"), { loading: props => <DestinationOpening {...props} label="Abrindo sua aventura…" /> });

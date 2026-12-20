@@ -275,7 +275,7 @@ export const normalizeRoomToken = (value, { legacyScale = false, oldHpScale = fa
         ...(source.semLendasEntry ? {
             ...(source.semLendasTeamSize ? { semLendasTeamSize: integerInRange(source.semLendasTeamSize, 1, 6, 6) } : {}),
             semLendasEntry: asText(source.semLendasEntry).slice(0, 80),
-            ...([2, 3, 4].includes(source.semLendasRules) ? { semLendasRules: source.semLendasRules } : {}),
+            ...([2, 3, 4, 5].includes(source.semLendasRules) ? { semLendasRules: source.semLendasRules } : {}),
             ...(["with", "without"].includes(source.semLendasMode) ? { semLendasMode: source.semLendasMode } : {}),
             semLendasTrainer: asText(source.semLendasTrainer).slice(0, 110),
             semLendasRoutes: Object.fromEntries(["mega", "mega-z", "tera", "stellar", "dyna", "gmax", "z"]
@@ -309,7 +309,7 @@ export const normalizeRoomSnapshot = value => {
     delete source.audio;
     if (source.semLendas != null) {
         if (source.semLendas.id !== "sem-lendas" || source.semLendas.edition !== SEM_LENDAS_EDITION) throw new RangeError("Edição Sem Lendas indisponível.");
-        source.semLendas = semLendasFormat(source.semLendas.mode, [2, 3, 4].includes(source.semLendas.rules) ? source.semLendas.rules : 1);
+        source.semLendas = semLendasFormat(source.semLendas.mode, [2, 3, 4, 5].includes(source.semLendas.rules) ? source.semLendas.rules : 1);
         source.semLendasUsed = [...new Set(asArray(source.semLendasUsed).map(value => asText(value).slice(0, 130)).filter(Boolean))].slice(0, 400);
     }
     const fallback = createRoomSnapshot(source.title);

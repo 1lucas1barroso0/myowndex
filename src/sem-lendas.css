@@ -454,3 +454,35 @@ html .app-root .sl-team-heading > button { width: auto; }
 .sl-card-gimmicks { display: block; margin-top: .4rem; color: var(--ui-muted); font-size: .78rem; line-height: 1.35; }
 .sl-special-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .45rem; }
 html .app-root .sl-special-forms button { display: flex; align-items: center; justify-content: space-between; gap: .4rem; text-align: left; }
+
+.sl-world-head { display:flex; align-items:center; justify-content:space-between; gap:.65rem; min-width:0; }
+.sl-world-head h2 { margin:0; color:var(--ui-ink); font-size:clamp(1.1rem,4vw,1.5rem); font-weight:850; }
+html .app-root .sl-world-head > button { width:auto; max-width:62%; white-space:normal; }
+html .app-root .sl-world-head .sl-ogerpon {
+  position:relative; display:grid; place-items:center; width:5.2rem; height:4.6rem; padding:0; border:0;
+  cursor:pointer; background:radial-gradient(ellipse at 50% 85%,#48ae8644,transparent 50%); box-shadow:none;
+  border-radius:50%; touch-action:manipulation;
+}
+.sl-ogerpon > span:first-child, .sl-ogerpon img { width:100%; height:100%; max-height:4.6rem; object-fit:contain; image-rendering:pixelated; }
+html .app-root .sl-world-head .sl-ogerpon.is-revealed { background:radial-gradient(ellipse,#facc1560,transparent 70%); }
+.sl-mask-gem { position:absolute; top:0; right:.15rem; color:#f7c645; font-size:1.55rem; text-shadow:0 1px 2px #704515; }
+.sl-bond { display:flex; align-items:center; justify-content:center; gap:.35rem; padding:.45rem; font-size:.85rem; min-height:44px; }
+.sl-bond input { width:1.1rem; height:1.1rem; accent-color:var(--journey-teal); }
+.sl-area, .sl-area > *, .sl-toolbar > *, .sl-team-partner { min-width:0; max-width:100%; }
+.sl-area { grid-template-columns:minmax(0,1fr); }
+html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch.dex-segmented { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:100%; }
+html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:740px) {
+  .sl-toolbar { grid-template-columns:minmax(0,1fr); }
+  html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch.dex-segmented { width:100%; justify-self:stretch; }
+  .sl-world-head { min-height:4.6rem; }
+  .sl-world-head > button { font-size:.86rem; }
+}
+.sl-performance{margin-block:.75rem;padding:.7rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--sl-tier-accent) 55%,transparent);background:color-mix(in srgb,var(--sl-tier-accent) 9%,transparent)}
+.sl-performance summary{font-weight:800;cursor:pointer}
+.sl-performance>div{display:grid;grid-template-columns:1fr auto;gap:.18rem;margin-top:.65rem;font-size:.86rem;font-variant-numeric:tabular-nums}
+.sl-performance i{grid-column:1/-1;height:7px;border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sl-performance b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0784ad,#28cfaa);transform-origin:left}
+.sl-performance>div:nth-of-type(even) b{background:linear-gradient(90deg,#8651c7,#ee647e)}
+@media(prefers-reduced-motion:no-preference){.sl-performance[open] b{animation:sl-fill .45s ease-out}}
+@keyframes sl-fill{from{transform:scaleX(0)}}

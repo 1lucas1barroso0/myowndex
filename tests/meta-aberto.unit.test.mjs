@@ -18,3 +18,22 @@ test("elenco completo only removes category exclusions, with independent ranking
  assert.ok(entries.some(p=>p.dex===1025));
  assert.ok(!entries.some(p=>/totem|eternamax/.test(p.id)));
 });
+import panels from "../src/data/meta-desempenho.json" with {type:"json"};
+import {openProfiles,semLendasMoves,semLendasBattleForms} from "../src/core/semLendas.js";
+import {semLendasTierExplanation} from "../src/core/semLendasTierText.js";
+test("all four rankings reconcile with their format scores and display usable profiles",()=>{
+ for(const [key,group] of [["open",openProfiles],["restricted",semLendasData.profiles]]){
+  assert.equal(group.length,key==="open"?1174:955);
+  for(const entry of group){
+   assert.ok(semLendasMoves(entry).every(Boolean),entry.id);
+   for(const mode of ["without","with"]){
+    const [pool,...v]=panels[key][entry.id][mode];
+    assert.ok([0,1,2].includes(pool)&&v[4]>=1&&v[5]<=group.length&&v[4]<=v[5]);
+    const mean=v.slice(0,4).reduce((a,b)=>a+b,0)/4;
+    assert.ok(Math.abs(semLendasRanking(entry,mode).score-Math.max(1,Math.min(100,mean)))<.056,entry.id);
+    for(const shown of [entry,...(mode==="with"?semLendasBattleForms(entry):[])])
+     assert.ok(semLendasTierExplanation(entry,mode,shown),entry.id);
+   }
+  }
+ }
+});

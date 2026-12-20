@@ -747,7 +747,7 @@ function AppExperience({ client, onAccountOpen, onFlushReady, initialView, onNav
                                 )}
                             </>
                     ) : view === "teambuilder" ? <Teambuilder envProps={teamBuilderProps} /> : <><div hidden={showSemLendas}><TrainerGuide experienceMode={experienceMode} onOpenSemLendas={() => setShowSemLendas(true)} /></div>
-                        {showSemLendas && <SemLendas draft={semLendasDraft} setDraft={setSemLendasDraft} onCreateBox={createSemLendasBox} />}</>}
+                        {showSemLendas && <SemLendas experienceMode={experienceMode} draft={semLendasDraft} setDraft={setSemLendasDraft} onCreateBox={createSemLendasBox} />}</>}
                 </div>
             </main>
             <footer className="device-footer"><span className="game-release">MyOwnDex <b>{APP_VERSION}</b></span><details className="game-credits" onKeyDown={event => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus({ preventScroll: true }); } }}><summary>Créditos</summary><div className="game-credits-content"><p>Projeto de fãs · <a href="https://pokeapi.co/about" target="_blank" rel="noreferrer">PokéAPI</a> · <a href="/sprites/native/credits.txt" target="_blank" rel="noreferrer">Arte dos Pokémon</a></p><p>Marca: <a href="https://commons.wikimedia.org/wiki/File:Toicon-icon-fandom-identify.svg" target="_blank" rel="noreferrer">Carol Liao / toicon</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Cores, contornos, enquadramento e luzes adaptados.</p></div></details></footer>

@@ -694,6 +694,8 @@ def selecionar(i,p,context):
 def best_legal_profile(i,p,context,mode):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
     abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities']]))
+    if mode=='with' and context!='duelo' and os.environ.get('AUDIT_BOND')=='1':
+        abilities=tuple(dict.fromkeys((*abilities,'Battle Bond')))
     if len(abilities)==1: return selecionar(i,replace(p,ability=abilities[0]),context)
     def quality(option):
         attack=golpes(option,option.pool,NORMAL)
@@ -1126,6 +1128,10 @@ def evaluate(mode):
     if intrinsic_path:
         intrinsic=np.load(intrinsic_path+'-'+mode+'.npz')
         results=[(.5*matrix+.5*intrinsic[f'arr_{k}']) for k,matrix in enumerate(results)]
+    if mode=='with' and os.environ.get('AUDIT_BOND_MATRICES'):
+        # One exceptional opportunity among six slots, not a guaranteed ability.
+        with np.load(os.environ['AUDIT_BOND_MATRICES']+'-with.npz') as bond:
+            results=[(5*matrix+bond[f'arr_{k}'])/6 for k,matrix in enumerate(results)]
     return rank_matrices(mode,results)
 
 def rank_matrices(mode,results):
@@ -1145,7 +1151,8 @@ def rank_matrices(mode,results):
             panel=(matrix*pw).sum(axis=1)
             panels.append(panel-panel.mean())
     panels=np.asarray(panels).reshape(len(ROLES),3,N)
-    by_opponent=panels[1:].mean(axis=0)
+    by_opponent=panels.mean(axis=0)
+    # Singles, doubles, group and full-team panels all count equally.
     # The least favorable opponent panel prevents one favorable environment from determining rank;
     # average contexts equally, so an exceptional team specialist isn't
     # discarded solely because its duel is weak. Penalize cross-pool volatility.

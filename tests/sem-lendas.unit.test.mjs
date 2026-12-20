@@ -367,8 +367,8 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
 
 test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:3,A:120,B:382,C:385,D:49,E:16});
-    assert.deepEqual(counts("with"), {S:1,A:45,B:445,C:443,D:19,E:2});
+    assert.deepEqual(counts("without"), {S:2,A:133,B:374,C:370,D:57,E:19});
+    assert.deepEqual(counts("with"), {S:1,A:35,B:470,C:430,D:17,E:2});
 });
 test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
     const roster = { pokemon: [
@@ -376,7 +376,7 @@ test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restric
         pokemon("smeargle", "spore", { ability:"moody", item:"focus-sash", moves:["spore","baton-pass","minimize","entrainment"] }),
         pokemon("glalie", "sheer-cold", { ability:"moody", moves:["sheer-cold","protect","substitute"] }),
     ] };
-    assert.equal(semLendasFormat("without").rules, 4);
+    assert.equal(semLendasFormat("without").rules, 5);
     for (const mode of ["without", "with"]) {
         assert.deepEqual(validateSemLendasTeam(roster, mode), []);
         const init = setup(mode, 4);
@@ -384,15 +384,16 @@ test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restric
         assert.equal(result.reason, undefined);
         const joined = updateSemLendasRoomSnapshot(init, result.room);
         assert.equal(joined.semLendas.rules, 4);
-        assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat(mode));
+        assert.deepEqual(normalizeRoomSnapshot(JSON.parse(JSON.stringify(joined))).semLendas, semLendasFormat(mode,4));
         const fake = { pokemon: [pokemon("aerodactyl", "rock-slide", {ability:"battle-bond"})] };
-        assert.match(validateSemLendasTeam(fake, mode)[0], /habilidade oficial/);
+        assert.match(validateSemLendasTeam(fake, mode,4)[0], /habilidade oficial/);
+        assert.equal(validateSemLendasTeam(fake,mode).length,mode==="with"?0:1);
     }
 });
 test("Battle Bond actually triggers once on a direct KO in the current with-gimmicks room", () => {
     const me = { id: "me", name: "Me", pokemon: [pokemon("gengar", "shadow-ball", { ability: "battle-bond" })] };
     const them = { id: "them", name: "Them", pokemon: [pokemon("magikarp", "tackle")] };
-    const first = addRoster(setup("with", 3), me, "a");
+    const first = addRoster(setup("with", 5), me, "a");
     const second = addRoster(first.room, them, "b", "opponent");
     const battle = startNewRoomBattle(second.room);
     const attacker = select(battle, "gengar", "a");

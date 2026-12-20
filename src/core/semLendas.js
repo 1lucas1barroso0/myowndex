@@ -1,5 +1,7 @@
 import modeRankings from "../data/sem-lendas-tiers-mode.json" with { type: "json" };
-import data from "../data/sem-lendas.json" with { type: "json" };
+import additions from "../data/vale-tudo-catalogo.json" with { type: "json" };
+import openRanks from "../data/meta-aberto.json" with { type: "json" };
+import original from "../data/sem-lendas.json" with { type: "json" };
 import forms from "../data/forms.json" with { type: "json" };
 import references from "../data/sem-lendas-references.json" with { type: "json" };
 import heldItems from "../data/sem-lendas-held-items.json" with { type: "json" };
@@ -15,19 +17,26 @@ import { applyRecordAppearance } from "./pokemonRecordForms.js";
 import { selectDexSpecies } from "./dexCollection.js";
 import { SEM_LENDAS_EDITION, SEM_LENDAS_CURRENT_RULES, semLendasCustomBond } from "./semLendasFormat.js";
 
+const data = { ...original, moves: [...original.moves, ...additions.moves], moveTypes: {...original.moveTypes,...additions.moveTypes} };
+const openScores = new Map(openRanks.profiles.map(p=>[p.id,p]));
+export const openProfiles = [...data.profiles,...additions.profiles].map(entry => {
+    const score = openScores.get(entry.id);
+    const ranking = Object.fromEntries(["with","without"].map(mode=>[mode,{score:score[mode][0],tier:score[mode][1]}]));
+    return {...entry, openRanking:ranking};
+});
 if (data.edition !== SEM_LENDAS_EDITION) throw new Error("Edição Sem Lendas incompatível.");
 export const semLendasData = data;
 export function semLendasRanking(entry, mode) {
     if (mode !== "without" && mode !== "with") throw new Error("Modalidade Sem Lendas inválida.");
-    const ranking = modeRankings[entry.id]?.[mode];
+    const ranking = entry.openRanking?.[mode] || modeRankings[entry.id]?.[mode];
     if (!ranking) throw new Error(`Classificação ausente: ${entry.id} · ${mode}.`);
     return ranking;
 }
 // Each dual-type entry contributes once to each of its two type rows.
-export function semLendasTypeTierCounts(mode) {
+export function semLendasTypeTierCounts(mode, roster = data.profiles) {
     const counts = Object.fromEntries(Object.keys(data.chart).map(type =>
         [type, Object.fromEntries(["S","A","B","C","D","E"].map(tier => [tier, 0]))]));
-    for (const entry of data.profiles) {
+    for (const entry of roster) {
         const { tier } = semLendasRanking(entry, mode);
         for (const type of new Set(entry.types)) counts[type][tier]++;
     }
@@ -96,7 +105,7 @@ export function findSemLendasEntry(pokemon) {
     const alias = id === 10260 ? 931 : id === 10262 ? 10261 : id === 10116 ? 658 : id === 10151 ? 744 : id;
     const entry = byResource.get(alias);
     if (!entry || entry.dex !== dex || (form && !exact && ![entry.species, entry.form, entry.pokemonName].includes(form))) {
-        return { error: "forma fora do elenco regular" };
+        return { error: "forma não permitida neste campeonato" };
     }
     return { entry };
 }
@@ -117,11 +126,20 @@ export function semLendasBattleForms(entry) {
         const route = entry.routes.find(([id]) => id === kind);
         if (route) available.set(form, route);
     }
+    if (entry.openRanking) {
+        const prefix = entry.pokemonName.replace(/-50$/, "");
+        for (const key of Object.keys(additions.battleForms)) {
+            const kind = key.endsWith("-primal") ? "primal" : key.endsWith("-ultra") ? "ultra" : key.endsWith("-gmax") ? "gmax" : key.endsWith("-mega-z") ? "mega-z" : "mega";
+            if (!(key.startsWith(prefix+"-") || (kind==="ultra" && ["necrozma-dawn","necrozma-dusk"].includes(entry.form)))) continue;
+            const route = entry.routes.find(([id])=>id===kind);
+            if (route) available.set(key,route);
+        }
+    }
     const gigantamax = entry.routes.find(([id]) => id === "gmax");
     if (gigantamax) available.set(gmaxFormFor(token), gigantamax);
 
     return [...available].flatMap(([key, [kind, version, moves]]) => {
-        const data = battleForms[key];
+        const data = battleForms[key] || additions.battleForms[key];
         if (!data) return [];
         const gigantamax = kind === "gmax";
         const current = !gigantamax && getZAMegaFormData(key);
@@ -131,7 +149,7 @@ export function semLendasBattleForms(entry) {
         return [{
             ...data, version, moves, dex: entry.dex,
             ...(gigantamax ? {} : { stone: megaStoneIds.find(item => megaFormFor({ ...token, item }) === key) }), sprite: String(data.pokemonId),
-            name: formatEnglishName(key), gimmick: gigantamax ? "gmax" : "mega",
+            name: formatEnglishName(key), gimmick: gigantamax ? "gmax" : ["primal","ultra"].includes(kind) ? kind : "mega",
             types: gigantamax ? entry.types : data.types,
             stats: gigantamax ? entry.stats : data.stats,
             abilities: gigantamax ? entry.abilities : abilities,
@@ -198,7 +216,7 @@ export function validateSemLendasTeam(input, mode, rules = SEM_LENDAS_CURRENT_RU
         if (pokemon.id && ids.has(pokemon.id)) issues.push("a mesma ficha ocupa duas vagas");
         ids.add(pokemon.id);
         if (pokemon.customStats || clean(pokemon.customTypes).length) issues.push("use os atributos e tipos oficiais");
-        if (pokemon.ability === "battle-bond" && !semLendasCustomBond(mode, rules) && !entry.abilities.includes(pokemon.ability)) issues.push(rules >= 4 ? "Battle Bond não é uma habilidade oficial desta forma" : "Battle Bond só está disponível em Com gimmicks");
+        if (pokemon.ability === "battle-bond" && !semLendasCustomBond(mode, rules) && !entry.abilities.includes(pokemon.ability)) issues.push(rules === 4 ? "Battle Bond não é uma habilidade oficial desta forma" : "Battle Bond só está disponível em Com gimmicks");
         else if ((entry.abilities.length || pokemon.ability) && !entry.abilities.includes(pokemon.ability) && !(semLendasCustomBond(mode, rules) && pokemon.ability === "battle-bond")) issues.push("escolha uma das habilidades da forma");
         const learnset = new Set(semLendasMoves(entry).map(moveId));
         const moves = clean(pokemon.moves);
@@ -297,7 +315,7 @@ export function applySemLendasRoomPatch(current, next, getChoices, recordUse) {
         if (current.semLendas.rules >= 4 && token.semLendasMode !== current.semLendas.mode) {
             throw new RangeError("A modalidade da inscrição não pode ser alterada.");
         }
-        if (current.semLendas.rules === 3 && (token.semLendasMode !== current.semLendas.mode ||
+        if ([3,5].includes(current.semLendas.rules) && (token.semLendasMode !== current.semLendas.mode ||
             (current.semLendas.mode === "without" && token.ability === "battle-bond"))) {
             throw new RangeError("A habilidade personalizada Battle Bond só vale na modalidade Com gimmicks.");
         }

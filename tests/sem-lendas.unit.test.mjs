@@ -367,7 +367,7 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
 
 test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
     const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:2,A:133,B:374,C:370,D:57,E:19});
+    assert.deepEqual(counts("without"), {S:2,A:132,B:375,C:370,D:57,E:19});
     assert.deepEqual(counts("with"), {S:1,A:35,B:470,C:430,D:17,E:2});
 });
 test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
@@ -390,24 +390,44 @@ test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restric
         assert.equal(validateSemLendasTeam(fake,mode).length,mode==="with"?0:1);
     }
 });
-test("Battle Bond actually triggers once on a direct KO in the current with-gimmicks room", () => {
-    const me = { id: "me", name: "Me", pokemon: [pokemon("gengar", "shadow-ball", { ability: "battle-bond" })] };
+for (const [species, mode, move, type] of [
+    ["gengar", "with", "shadow-ball", "ghost"],
+    ["greninja", "without", "dark-pulse", "dark"],
+    ["greninja", "with", "dark-pulse", "dark"],
+]) test(`Battle Bond after a direct KO · ${species} · ${mode}`, () => {
+    const me = { id: "me", name: "Me", pokemon: [pokemon(species, move, { ability: "battle-bond" })] };
     const them = { id: "them", name: "Them", pokemon: [pokemon("magikarp", "tackle")] };
-    const first = addRoster(setup("with", 5), me, "a");
+    const first = addRoster(setup(mode, 5), me, "a");
+    assert.equal(first.reason, undefined);
+    updateSemLendasRoomSnapshot(setup(mode, 5), first.room);
     const second = addRoster(first.room, them, "b", "opponent");
     const battle = startNewRoomBattle(second.room);
-    const attacker = select(battle, "gengar", "a");
+    const attacker = select(battle, species, "a");
     const defender = select(battle, "magikarp", "b");
-    const attack = { name: "shadow-ball", type: { name: "ghost" }, damage_class: { name: "special" },
+    const attack = { name: move, type: { name: type }, damage_class: { name: "special" },
         power: 80, pp: 15, accuracy: 100, target: { name: "selected-pokemon" }, meta: { category: { name: "damage" } } };
     const result = resolveCombatAction({
         snapshot: { ...battle, initiative: [attacker.id], turnIndex: 0,
-            tokens: battle.tokens.map(t=>t.id===attacker.id ? {...t, declaredMove:"shadow-ball"} : {...t,currentHp:1}) },
-        role: "narrator", request: { attackerId: attacker.id, defenderId: defender.id, moveName:"shadow-ball", mode:"normal" },
+            tokens: battle.tokens.map(t=>t.id===attacker.id ? {...t, declaredMove:move} : {...t,currentHp:1}) },
+        role: "narrator", request: { attackerId: attacker.id, defenderId: defender.id, moveName:move, mode:"normal" },
         move: attack, random: () => 0.37,
     }).nextSnapshot;
-    const boosted = select(result,"gengar","a");
+    const boosted = select(result,species,"a");
     assert.equal(select(result,"magikarp","b").currentHp,0);
     for (const key of ["attack","special-attack","speed"]) assert.equal(boosted.stages[key],1);
     assert.ok(boosted.specialState.markers.includes("battle-bond-used"));
+});
+
+test("special recruitment keeps the base ranking and enters the room without customization", () => {
+    const partner = makeSemLendasPokemon({...semLendasEntry("greninja"), pokemonId:10116,
+        pokemonName:"greninja-battle-bond", form:"greninja-battle-bond", formId:10218, abilities:["battle-bond"]});
+    partner.moves = ["dark-pulse"];
+    const roster = { id:"special", name:"Special", pokemon:[partner] };
+    assert.deepEqual(validateSemLendasTeam(roster, "without", 5), []);
+    const room = setup("without", 5);
+    const added = addRoster(room, roster, "a");
+    assert.equal(added.reason, undefined);
+    const joined = updateSemLendasRoomSnapshot(room, added.room);
+    assert.equal(joined.tokens[0].semLendasEntry,"greninja");
+    assert.equal(joined.tokens[0].ability,"battle-bond");
 });

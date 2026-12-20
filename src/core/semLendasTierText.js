@@ -1055,3 +1055,49 @@ export function semLendasBattleReading(entry, mode, shown=entry) {
         facts.push(`Pelos tipos, tem fraqueza${t.severe.length?" quádrupla":""} a ${typeList(danger.slice(0,2))}`);
     return [intro.replace("Tem muitas fraquezas.",danger.length?`É vulnerável a ${typeList(danger.slice(0,2))}.`:""), ...facts.slice(0,intro.length>120?1:2).map(sentence)].join(" ").trim();
 }
+
+// Explain the selected build using its own catalogue and the deciding panel.
+export function optionReading(entry, shown, mode) {
+    const { formats, facts, tier } = shown.ratings[mode];
+    const [abilities, elements, attacks] = facts;
+    const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g,"").replace("visegrip","vicegrip");
+    const ability = shown.abilities.find(a=>slug(a)===slug(abilities[0]));
+    const typesUsed = elements.filter(Boolean).map(e=>types[e.toLowerCase()] || e);
+    const kind = shown.gimmick;
+    const selected = semLendasMoves(shown).find(m=>slug(m)===attacks[0]);
+    const [type,category] = selected ? semLendasMoveClass(selected,shown.version) || [] : [];
+    const stat = category==="physical" ? 1 : 3;
+    const name = selected && formatEnglishName(selected);
+    const lines = [];
+    if (kind==="bond") lines.push("Battle Bond substitui a habilidade inicial. Após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio, uma vez por batalha.");
+    if (kind==="tera") lines.push("A Terastalização muda a defesa para o tipo "+typesUsed.join(" ou ")+". O Pokémon mantém o bônus ofensivo dos tipos originais.");
+    if (kind==="stellar") lines.push("Stellar preserva a tipagem defensiva e reforça ataques de tipos diferentes.");
+    if (kind==="dyna") lines.push("Dynamax aumenta o HP por tempo limitado. Os ataques viram Max Moves e os golpes de status dão lugar a Max Guard.");
+    if (kind==="gmax") lines.push("O Gigantamax aumenta o HP"+(shown.signature?" e libera "+shown.signature[1]:"")+".");
+    if (kind==="z") lines.push("O cristal de "+typesUsed.join(" ou ")+" ocupa a vaga do item e libera um Movimento Z por batalha.");
+    if (["mega","ultra","primal"].includes(kind) || shown.stats[0]!==entry.stats[0]) {
+        const diffs=shown.stats.map((v,i)=>[i,v-entry.stats[i]]).filter(([,d])=>d!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+        if(diffs.length) lines.push("A transformação muda "+diffs.slice(0,2).map(([i])=>statNames[i]+" de "+entry.stats[i]+" para "+shown.stats[i]).join(" e ")+".");
+    }
+    if (ability && kind!=="bond") lines.push(abilityFacts[ability] ? abilityFacts[ability]+"." : "A avaliação considera "+abilities.map(a=>formatEnglishName(shown.abilities.find(b=>slug(b)===slug(a)) || a)).join(" ou ")+".");
+    const t=traits(shown);
+    if (selected && ["physical","special"].includes(category) && !["body-press","foul-play","psywave","night-shade","seismic-toss","counter","mirror-coat","endeavor","super-fang","final-gambit","fissure","guillotine","horn-drill","sheer-cold"].includes(selected)) {
+        lines.push(name+" é uma opção "+(stat===1?"física":"especial")+" de "+(types[type] || type)+
+            (shown.types.includes(type)?" com bônus de tipo":" de cobertura")+". O "+statNames[stat]+" base é "+shown.stats[stat]+".");
+    } else if (selected) lines.push("O repertório inclui "+name+".");
+    if (t.useful && !["dyna","gmax"].includes(kind)) lines.push(t.useful[1]+".");
+    const defensive = kind==="tera" ? [elements[0].toLowerCase()] : shown.types;
+    const weak=Object.keys(semLendasData.chart).map(k=>[k,semLendasMatchup(k,defensive)]).sort((a,b)=>b[1]-a[1])[0];
+    if (weak[1]>1) lines.push("Pela tipagem"+(kind==="tera"?" após Tera "+typesUsed[0]:"")+", ataques de "+types[weak[0]]+" causam dano ×"+weak[1]+" antes de outros efeitos.");
+    else lines.push("A tipagem por si só não tem fraquezas.");
+    const labels=["no duelo","em duplas","em grupo","no individual de seis"];
+    const best=formats.indexOf(Math.max(...formats)), low=formats.indexOf(Math.min(...formats));
+    const cut={S:90,A:80,B:70,C:54,D:43,E:0};
+    const upper={A:"S",B:"A",C:"B",D:"C",E:"D"}[tier];
+    const bestTier=Object.keys(cut).find(k=>Math.round(formats[best]*10)/10>=cut[k]) || "E";
+    const lowTier=Object.keys(cut).find(k=>Math.round(formats[low]*10)/10>=cut[k]) || "E";
+    const span=bestTier===lowTier ? "Nos quatro formatos, o desempenho fica na faixa "+tier+"." :
+        "O melhor resultado vem "+labels[best]+" (faixa "+bestTier+") e o menor, "+labels[low]+" (faixa "+lowTier+").";
+    const reason=upper ? "A média dos quatro fica abaixo do corte do tier "+upper+"." : "A média dos quatro alcança o corte mais alto.";
+    return [lines.join(" "), span+" "+reason];
+}

@@ -1,0 +1,32 @@
+"""Convert conditional results into compact ratings and per-format evidence."""
+from pathlib import Path
+import json,sys
+import numpy as np
+folder=Path(sys.argv[1])
+def read(path):return json.loads(path.read_text())
+data={}
+for group in ['restricted','open']:
+    data[group]={}
+    facts=read(folder/f'{group}-facts.json')
+    profiles=read(folder/f'{group}-input.json')['profiles']
+    for mode in ['without','with']:
+        rows=[read(folder/f'{group}-{context}-{equip}-{mode}.json') for context in ('duelo','dupla','grupo','equipe') for equip in (0,1)]
+        keys=list(rows[0])
+        assert all(list(r)==keys for r in rows)
+        values=np.asarray([list(r.values()) for r in rows]).reshape(4,2,len(keys),3).mean(1)
+        # Each regular representative supplies one mean, regardless of build count.
+        groups={}
+        for i,k in enumerate(keys):groups.setdefault(k.split(':')[0],[]).append(i)
+        center=np.mean([values[:,indices,:].mean(1) for indices in groups.values()],axis=0)[:,None,:]
+        values=70+48*(values-center)
+        assert np.isfinite(values).all()
+        out={}
+        for i,key in enumerate(keys):
+            v=values[:,i,:]
+            chosen=v[:,v.mean(0).argmin()]
+            out[key]=[round(float(np.clip(chosen.mean(),1,100)),1),*[round(float(x),2) for x in chosen],facts[key]]
+        assert all(p['id']+':base' in out for p in profiles)
+        data[group][mode]=out
+        print(group,mode,len(keys))
+for key,results in data.items():
+    Path(f'src/data/meta-opcoes-{key}.json').write_text(json.dumps(results,separators=(',',':'))+'\n')

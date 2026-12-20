@@ -482,7 +482,6 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
 .sl-performance>div{display:grid;grid-template-columns:1fr auto;gap:.18rem;margin-top:.65rem;font-size:.86rem;font-variant-numeric:tabular-nums}
 .sl-performance i{grid-column:1/-1;height:7px;border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent)}
 .sl-performance b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0784ad,#28cfaa);transform-origin:left}
-.sl-performance>div:nth-of-type(even) b{background:linear-gradient(90deg,#8651c7,#ee647e)}
 @media(prefers-reduced-motion:no-preference){.sl-performance b{animation:sl-fill .45s ease-out}}
 @keyframes sl-fill{from{transform:scaleX(0)}}
 .sl-world-head{--ribbon:var(--journey-teal);padding:0 .7rem 0 1rem;border-radius:1rem;background:radial-gradient(circle at 76% 50%,transparent 1.5rem,color-mix(in srgb,var(--ribbon) 13%,transparent) 1.55rem 2rem,transparent 2.05rem),linear-gradient(115deg,color-mix(in srgb,var(--ribbon) 18%,transparent),color-mix(in srgb,var(--ribbon) 4%,transparent));border:1px solid color-mix(in srgb,var(--ribbon) 34%,transparent);min-height:4.75rem}
@@ -497,3 +496,21 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
 .sl-performance strong{font-variant-numeric:tabular-nums;color:var(--ui-ink)}
 .sl-linked-form{color:var(--ui-ink);font-weight:650;background:color-mix(in srgb,var(--sl-tier-accent) 14%,transparent);border-radius:.55rem;padding:.35rem .45rem;overflow-wrap:anywhere}
 .sl-tier-head>span{max-width:70%;text-align:right;line-height:1.25}
+html .app-root.game-edition.handheld-edition .sl-area .sl-options.dex-segmented {
+  width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.4rem;
+}
+.sl-options button { transition:background-color .16s,color .16s; }
+.sl-option-rank { display:inline-block; border-radius:1rem; padding:.15rem .55rem; color:var(--ui-ink); background:color-mix(in srgb,var(--sl-tier-accent) 17%,transparent); font-weight:800; font-variant-numeric:tabular-nums; }
+.sl-tier-reading .sl-outcome {margin:.55rem 0; border-radius:.6rem; padding:.65rem; background:color-mix(in srgb,var(--sl-tier-accent) 9%,transparent);}
+.sl-profile-identity,.sl-team-partner,.sl-card,.sl-tier-reading {min-width:0;overflow-wrap:anywhere}
+.sl-performance b {background:linear-gradient(90deg,color-mix(in srgb,var(--format-color) 70%,transparent),var(--format-color))}
+.sl-format-tier {display:inline-grid;place-items:center;border-radius:.42rem;min-width:1.5rem;height:1.5rem;background:var(--format-color);color:white;text-shadow:0 1px 2px #0007}
+.sl-kind-bond {--mark:"∞";--glow:#db497b}
+.sl-kind-z {--mark:"Z";--glow:#ce8905}
+.sl-kind-tera {--mark:"◆";--glow:#158ab4}
+.sl-kind-stellar {--mark:"✦";--glow:#8455cf}
+.sl-kind-dyna {--mark:"↑";--glow:#d73756}
+:is(.sl-kind-bond,.sl-kind-z,.sl-kind-tera,.sl-kind-stellar,.sl-kind-dyna) img {filter:drop-shadow(0 2px 7px color-mix(in srgb,var(--glow) 45%,transparent))}
+.sl-linked-form::before,.sl-profile-sprite::after {content:var(--mark,none);display:inline-grid;place-items:center;min-width:1.4rem;height:1.4rem;border-radius:50%;background:var(--glow);color:white;font-weight:900;margin-inline-end:.3rem}
+.sl-profile-sprite {position:relative}
+.sl-profile-sprite::after {position:absolute;right:5%;bottom:6%}

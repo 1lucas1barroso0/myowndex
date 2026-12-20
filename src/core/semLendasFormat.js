@@ -1,3 +1,5 @@
+import { isAbilityVariety } from "./abilityVarieties.js";
+export const nativeBond = (id, rules) => rules === 5 && isAbilityVariety(id + "-battle-bond");
 export const SEM_LENDAS_EDITION = "2026-12-06";
 export const SEM_LENDAS_MODES = Object.freeze({ without: "Sem gimmicks", with: "Com gimmicks" });
 

@@ -990,21 +990,21 @@ def unrestricted_value(raw,context,mode,profile):
     v,c,_,_=strategic_plan(raw,context,profile)
     return v,c
 
-def unrestricted_matchups(matrix, context, mode, profiles):
+def tactical_gain(context, profiles, opponents):
     plans=[strategic_plan(p,context,profile) for p,profile in zip(ELENCO,profiles)]
-    attack=np.array([v for v,_,_,_ in plans]); counter=np.array([c for _,c,_,_ in plans])
+    attack=np.array([v for v,_,_,_ in plans]); counter=np.array([strategic_plan(p,context,q)[1] for p,q in zip(ELENCO,opponents)])
     # Plans are discounted by matchup-specific counterplay (not universal
     # prevention); Grounded trapping and powder immunities are explicit.
     gain=attack[:,None]*(1-counter[None,:])
     for i,(_,_,kind,moves) in enumerate(plans):
         if kind in ('sleep','redirect','pass') and set(moves)&POWDER:
-            mask=np.array(['Grass' in p.defense() or p.ability=='Overcoat' or p.item=='safetygoggles' for p in profiles])
+            mask=np.array(['Grass' in p.defense() or p.ability=='Overcoat' or p.item=='safetygoggles' for p in opponents])
             gain[i,mask]*=.35
         if profiles[i].ability=='Prankster' and kind in ('sleep','transfer','disrupt') and any(card(profiles[i],m)[0]=='Status' for m in moves):
-            mask=np.array(['Dark' in p.defense() for p in profiles])
+            mask=np.array(['Dark' in p.defense() for p in opponents])
             gain[i,mask]*=.35
         if kind=='trap':
-            mask=np.array(['Ghost' in p.defense() or (profiles[i].ability=='Arena Trap' and ('Flying' in p.defense() or p.ability=='Levitate' or p.item=='airballoon')) for p in profiles])
+            mask=np.array(['Ghost' in p.defense() or (profiles[i].ability=='Arena Trap' and ('Flying' in p.defense() or p.ability=='Levitate' or p.item=='airballoon')) for p in opponents])
             gain[i,mask]*=.20
         if kind=='ohko':
             move=next((m for m in moves if m in {'fissure','sheercold','guillotine','horndrill'}),'')
@@ -1012,14 +1012,19 @@ def unrestricted_matchups(matrix, context, mode, profiles):
                 (move=='sheercold' and 'Ice' in p.defense()) or
                 (move in ('guillotine','horndrill') and 'Ghost' in p.defense() and profiles[i].ability not in GHOST_BYPASS) or
                 (move=='fissure' and ('Flying' in p.defense() or p.ability=='Levitate' or p.item=='airballoon'))
-                for p in profiles])
+                for p in opponents])
             gain[i,mask]=0.
+    return plans,gain
+
+def unrestricted_matchups(matrix, context, mode, profiles, opponents=None):
+    plans,gain=tactical_gain(context,profiles,profiles if opponents is None else opponents)
+    reverse=gain if opponents is None else tactical_gain(context,opponents,profiles)[1]
     # Role opportunity is less often converted in a duel; in multi/team it
     # can enable another Pokémon. Each scenario is bounded to a short exchange.
     factor={'duelo':.65,'dupla':.85,'grupo':.85,'equipe':.90}[context]
-    diff=factor*(gain-gain.T)
+    diff=factor*(gain-reverse.T)
     direct=np.tanh(np.arctanh(np.clip(matrix,-.999999,.999999))+diff)
-    if context=='duelo': return direct
+    if context=='duelo': return direct if opponents is None else (direct,np.zeros(N),np.zeros(N,bool))
     # A support specialist may contribute without landing an attack itself.
     # The alternative plan gets only the improvement over its existing
     # contribution, not both scores. Compare cohort midranks of net initiative
@@ -1040,6 +1045,7 @@ def unrestricted_matchups(matrix, context, mode, profiles):
     # This caps a weak fighter's uplift without punishing its identity or
     # counting its direct role and specialist role as simultaneous.
     actual=np.minimum(gain_role,team_value)
+    if opponents is not None: return direct,team_value,eligible
     adjusted=direct+actual[:,None]-actual[None,:]
     return np.clip(adjusted,-.999999,.999999)
 

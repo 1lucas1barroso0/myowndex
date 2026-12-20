@@ -22,13 +22,13 @@ test("all pinned M-D additions and mega forms have a Champions training pool",()
    assert.ok(p.moves.every(m=>m.move.url && !m.move.url.includes("undefined") && m.version_group_details.some(d=>d.version_group.name==="champions")),name);
  }
 });
-test("transformed cards are adjacent, filtered independently, and never add ranks",()=>{
+test("conditional builds have independent positions and filters",()=>{
  const a={id:"a",name:"A",rank:1},b={id:"b",name:"B",rank:2};
- const mega={entry:a,name:"Mega A",gimmick:"mega"},gmax={entry:a,name:"Gmax A",gimmick:"gmax"},ultra={entry:b,name:"Ultra B",gimmick:"ultra"};
+ const mega={entry:a,name:"Mega A",rank:5,gimmick:"mega"},gmax={entry:a,name:"Gmax A",rank:4,gimmick:"gmax"},ultra={entry:b,name:"Ultra B",rank:3,gimmick:"ultra"};
  const params={regular:[a,b],transformed:[mega,gmax,ultra],mode:"with",kinds:[],matches:()=>true,compare:(x,y)=>x.rank-y.rank};
  const all=metaGalleryRows(params);
- assert.deepEqual(all.map(r=>r.shown.name),["A","Gmax A","Mega A","B","Ultra B"]);
- assert.deepEqual(metaGalleryCounts(all),{ranked:2,transformed:3});
+ assert.deepEqual(all.map(r=>r.shown.name),["A","B","Ultra B","Gmax A","Mega A"]);
+ assert.deepEqual(metaGalleryCounts(all),{ranked:5,transformed:3});
  assert.deepEqual(metaGalleryRows({...params,mode:"without"}).map(r=>r.shown),[a,b]);
  assert.deepEqual(metaGalleryRows({...params,kinds:["mega"]}).map(r=>r.shown),[mega]);
  assert.deepEqual(metaGalleryRows({...params,matches:(_e,s)=>s===ultra}).map(r=>r.shown),[ultra]);

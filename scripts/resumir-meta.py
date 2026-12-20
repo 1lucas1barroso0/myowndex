@@ -12,11 +12,11 @@ base=read(root/'src/data/sem-lendas.json')['profiles']
 opened=read(audit/'open/open-published.json')['profiles']
 evidence={};counts={}
 for name,group in [('restricted',base),('open',opened)]:
-    ranking=read(audit/f'{name}-253.json')
+    ranking=read(audit/f'{name}-256.json')
     assert list(ranking)==[p['id'] for p in group]
     evidence[name]={};counts[name]={}
     for mode in modes:
-        a=np.load(audit/f'{name}-253-panels-{mode}.npz')
+        a=np.load(audit/f'{name}-256-panels-{mode}.npz')
         panels=a['panels']; ranks=a['ranks']
         assert panels.shape==(4,3,len(group))
         assert np.allclose(panels.mean(axis=0).min(axis=0),a['score'])
@@ -30,6 +30,6 @@ for name,group in [('restricted',base),('open',opened)]:
     if name=='restricted':save(root/'src/data/sem-lendas-tiers-mode.json',ranking)
     else:
         profiles=[{**{k:p[k] for k in ('id','name','dex','pokemonId','sprite','types')},**{m:list(ranking[p['id']][m].values()) for m in modes}} for p in group]
-        save(root/'src/data/meta-aberto.json',{'version':'2.5.3','profiles':profiles})
+        save(root/'src/data/meta-aberto.json',{'version':'2.5.6','profiles':profiles})
 save(root/'src/data/meta-desempenho.json',evidence)
 print(counts)

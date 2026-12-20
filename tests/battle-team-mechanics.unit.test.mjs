@@ -88,7 +88,8 @@ test("critical stages add together; extra roll never replaces accuracy or a cont
  const a=token("a"),b=token("b"),m=move("stone-edge");
  let r=resolve(a,b,m,{random:()=>0});
  assert.equal(r.criticalState.stage,1);
- assert.equal(r.criticalState.denominator,8);
+ assert.equal(r.criticalState.denominator,100);
+ assert.equal(r.criticalState.chance,13);
  assert.equal(r.criticalState.roll,1);
  assert.equal(r.criticalHit,true);
  r=resolve(a,b,m,{random:()=>0.99});
@@ -120,4 +121,25 @@ test("protection piercing respects normal protection, Max Guard and contact",()=
  assert.equal(resolve(a,max,contact).hit,false);
  assert.equal(resolve(a,max,move("hyper-drill")).hit,false);
  assert.equal(resolve(a,max,move("feint")).protectionFactor,1);
+});
+
+test("declared damage has no natural dice critical; enhanced criticals resolve after connection",()=>{
+ const a=token("a"),b=token("b");
+ const sure=move("swift",{accuracy:null,damage_class:{name:"special"}});
+ let r=resolve(a,b,sure,{random:()=>0});
+ assert.equal(r.attackTest,null);
+ assert.equal(r.criticalHit,false);
+ assert.equal(r.criticalState.roll,null);
+ r=resolve(token("a",{ability:"super-luck"}),b,sure,{random:()=>0.12});
+ assert.equal(r.attackTest,null);
+ assert.equal(r.criticalHit,true);
+ assert.equal(r.criticalState.roll,13);
+ r=resolve(token("a",{ability:"super-luck"}),b,sure,{random:()=>0.13});
+ assert.equal(r.criticalHit,false);
+ r=resolve(a,b,move("flower-trick",{accuracy:null,type:{name:"grass"}}),{random:()=>0.99});
+ assert.equal(r.attackTest,null);
+ assert.equal(r.criticalHit,true);
+ const failed=getCriticalState({move:move("wicked-blow"),attacker:a,defender:b,hit:false,random:()=>0});
+ assert.equal(failed.critical,false);
+ assert.equal(failed.roll,null);
 });

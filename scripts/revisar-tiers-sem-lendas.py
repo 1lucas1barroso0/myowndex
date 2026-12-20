@@ -26,7 +26,7 @@ ROLES = ('duelo','dupla','grupo','equipe')
 WEIGHTS = np.ones((N,N))  # no previous rating or other modality in the opponent weights
 np.fill_diagonal(WEIGHTS,0)
 WEIGHTS /= WEIGHTS.sum(axis=1,keepdims=True)
-assert N==955 and np.all((WEIGHTS>0).sum(axis=1)==N-1)
+assert N>=955 and np.all((WEIGHTS>0).sum(axis=1)==N-1)
 rules = DATA['eligibility']
 assert {p['dex'] for p in ELENCO} == set(range(1, rules['dex_limit']+1)) - set(rules['excluded_dex'])
 assert N == rules['dex_limit'] - len(rules['excluded_dex']) + rules['extra_forms']
@@ -64,6 +64,7 @@ ITEMS = ("leftovers","lifeorb","choiceband","choicespecs","choicescarf","assault
 GMAX_TYPES=dict(zip(
     "venusaur charizard blastoise butterfree pikachu meowth machamp gengar kingler lapras eevee snorlax garbodor rillaboom cinderace inteleon corviknight orbeetle drednaw coalossal flapple appletun sandaconda toxtricity toxtricitylowkey centiskorch hatterene grimmsnarl alcremie copperajah duraludon".split(),
     "Grass Fire Water Bug Electric Normal Fighting Ghost Water Ice Normal Normal Poison Grass Fire Water Flying Psychic Water Rock Grass Grass Ground Electric Electric Fire Fairy Dark Fairy Steel Dragon".split()))
+GMAX_TYPES.update({'melmetal':'Steel','urshifu':'Dark','urshifurapidstrike':'Water'})
 Z_STATUS=json.loads((ROOT.parent/'src/data/sem-lendas-z-status.json').read_text())
 Z_STATUS={k.replace('-',''):v for k,v in Z_STATUS.items()}
 ITEM_REGISTRY=json.loads((ROOT.parent/'src/data/sem-lendas-held-items.json').read_text())['versions']
@@ -71,6 +72,7 @@ USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENC
 MECHANICS = {m: set(flags) for m,flags in DATA["mechanics"].items()}
 # Verified Sheer Force affected moves; utility scores are not secondary-effect flags.
 SHEER_FORCE=set('airslash ancientpower astonish bite blizzard bodyslam bounce breakingswipe bubble bubblebeam bugbuzz bulldoze burningjealousy chargebeam chillingwater confusion crunch crushclaw darkpulse dragonrush dragonbreath dynamicpunch earthpower ember esperwing extrasensory fakeout fireblast firefang firepunch flamecharge flamewheel flamethrower flareblitz flashcannon focusblast forcepalm gunkshot headbutt heatwave hurricane icebeam icefang icepunch iciclecrash icywind ironhead irontail lavaplume liquidation lowsweep lunge metalclaw mudbomb muddywater mudshot mudslap mysticalfire playrough poisonfang poisonjab poisonsting poisontail pounce poweruppunch psybeam psychic psychicnoise razorshell rockclimb rockslide rocksmash rocktomb sandsearstorm scald scorchingsands secretpower shadowball signalbeam skittersmack skyattack sludgebomb sludgewave snarl snore steelwing stomp stoneaxe strugglebug throatchop thunder thunderfang thunderbolt thunderpunch trailblaze twister upperhand waterpulse waterfall zapcannon zenheadbutt acid acidspray alluringvoice anchorshot appleacid aquastep aurawheel aurorabeam axekick barbbarrage bittermalice blazekick blazingtorque bleakwindstorm blueflare boltstrike boneclub buzzybuzz ceaselessedge chatter clangoroussoulblaze combattorque constrict crosspoison diamondstorm direclaw discharge dizzypunch doubleironbash drumbeating eeriespell electroshot electroweb energyball fierydance fierywrath firelash floatyfall freezedry freezeshock freezingglare genesissupernova glaciate gravapple heartstamp hyperfang iceburn infernalparade inferno leaftornado lick luminacrash lusterpurge magicaltorque malignantchain matchagotcha meteormash mirrorshot mistball moonblast mortalspin mountaingale mysticalpower needlearm nightdaze noxioustorque nuzzle octazooka ominouswind orderup powdersnow psyshieldbash pyroball rapidspin relicsong rollingkick sacredfire saltcure searingshot seedflare shadowbone shellsidearm silverwind sizzlyslide sludge smog spark sparklingaria spiritbreak spiritshackle splishysplash springtidestorm steameruption steamroller stokedsparksurfer strangesteam syrupbomb thundershock thunderouskick torchsong triattack triplearrows tropkick twineedle volttackle wickedtorque wildboltstorm zingzap'.split())
+HIGH_CRIT=set("aeroblast aircutter aquacutter attackorder blazekick crabhammer crosschop crosspoison drillrun esperwing karatechop leafblade nightslash poisontail psychocut razorleaf razorwind shadowclaw slash spacialrend stoneedge triplearrows snipeshot".split())
 MULTI_HIT = set("armthrust barrage bonesrush bonerush bulletseed cometpunch doubleslap furyattack furyswipes iciclespear pinmissile rockblast scaleshot spikecannon tailslap watershuriken".split())
 def raw_move_powers():
     catalog=json.loads((ROOT.parent/'public/catalog/v1/move.json').read_text())['entries']
@@ -380,6 +382,10 @@ def golpes(p, pool, target):
     for m in pool:
         cat,t,power,_,_,prio=card(p,m)
         if cat=='Status' or t not in TIPO: continue
+        if m=='judgment' and p.key.startswith('arceus'): t=p.tipos[0]
+        if m=='multiattack' and p.key.startswith('silvally'): t=p.tipos[0]
+        if m=='technoblast' and p.key.startswith('genesect'):
+            t=next((t for suffix,t in [('douse','Water'),('shock','Electric'),('burn','Fire'),('chill','Ice')] if p.key.endswith(suffix)),t)
         if m=='revelationdance': t=p.tera if p.tera in TIPO else p.tipos[0]
         if m=='terablast' and p.tera in TIPO:
             t=p.tera
@@ -516,6 +522,12 @@ def golpes(p, pool, target):
             result.append((m,np.log1p(3*fraction*(effectiveness>0)*availability*chance*precision)))
         else:
             crit_chance=0. if sure else contest_critical_probability(metric,defense)
+            # Enhanced criticals are a second roll only after a valid hit, never
+            # a substitute for its contest. Declarations have no natural d6 crit.
+            guaranteed=m in ("stormthrow","frostbreath","zippyzap","surgingstrikes","wickedblow","flowertrick") and not p.is_max and m!=crystal
+            stage=(int(m in HIGH_CRIT and not p.is_max and m!=crystal)+int(p.ability=="Super Luck")+int(item in ("scopelens","razorclaw")))
+            extra=1. if guaranteed or stage>=3 else .5 if stage==2 else .13 if stage==1 else 0.
+            crit_chance=crit_chance+(chance-crit_chance)*extra
             if p.ability not in BYPASS and p.ability!='Neutralizing Gas':
                 crit_chance=crit_chance*~np.isin(target.abilities,['Battle Armor','Shell Armor'])
             normal=expected_direct(power,boost,effectiveness,reduction,target.rpg_hp,(chance-crit_chance)*precision,target.survival)
@@ -525,7 +537,11 @@ def golpes(p, pool, target):
     return result
 
 
+def required_item(key):
+    return (key.startswith(('arceus','silvally','genesect')) and key not in ('arceus','silvally','genesect')) or key in ('ogerponwellspringmask','ogerponhearthflamemask','ogerponcornerstonemask','giratinaorigin','dialgaorigin','palkiaorigin')
+
 def item_options(p, evolves):
+    if required_item(p.key): return ('',)
     if os.environ.get('AUDIT_NO_ITEMS')=='1': return ('',)
     if p.kind in ('Mega','Mega Z','Z-Move'):
         return ('',)
@@ -701,15 +717,15 @@ def route_profiles(i, context, baseline, threats):
     regular=baseline
     # Canonical forms and move intersections from the frozen published data.
     for r,mv in zip(raw['routes'],raw['card_versions'],strict=True):
-        if r[0] in ('Mega','Mega Z'):
-            p=row_profile(r[0],r[1:],raw['id'],mv)
+        if r[0] in ('Mega','Mega Z','Primal','Ultra','Terapagos Stellar'):
+            p=row_profile('Mega' if r[0] in ('Primal','Ultra') else r[0],r[1:],raw['id'],mv)
             candidates.append(selecionar(i,p,context))
     candidates.append(regular)
     options=[]
     for p in candidates:
         meg=p.kind in ('Mega','Mega Z')
-        for tera in ('',*TIPOS,'Stellar'):
-            for max_layer in (False,True):
+        for tera in (('Stellar',) if p.kind=='Terapagos Stellar' else ('',*TIPOS,'Stellar')):
+            for max_layer in ((False,) if raw['dex'] in (888,889,890) else (False,True)):
                 if not (meg or tera or max_layer): continue
                 kind=p.kind if meg else 'Dynamax' if max_layer else 'Tera'
                 options.append(replace(p,kind=kind,tera=tera,max_layer=max_layer,
@@ -721,7 +737,7 @@ def route_profiles(i, context, baseline, threats):
     # Z consumes the item slot: a stone and crystal cannot coexist. A crystal
     # can remain equipped through the Max window but is used only outside it.
     types={card(regular,m)[1] for m in regular.pool if card(regular,m)[1] in TIPO}
-    for t in types:
+    for t in (() if required_item(regular.key) else types):
         z=replace(regular,kind='Z-Move',item='',z_type=t,preferred_types=())
         base_z=prepare_profile(z,context)
         max_z=replace(z,max_layer=True)
@@ -729,7 +745,7 @@ def route_profiles(i, context, baseline, threats):
         for tera in ('',*TIPOS,'Stellar'):
             options.append(replace(base_z,tera=tera))
             # A crystal remains equipped during Max; Z is spent before or after.
-            options.append(replace(max_z,tera=tera))
+            if raw['dex'] not in (888,889,890): options.append(replace(max_z,tera=tera))
     # Cheap screening uses the complete repertoire, preserving each resource
     # combination independently before the full opponent comparisons.
     def category(p):

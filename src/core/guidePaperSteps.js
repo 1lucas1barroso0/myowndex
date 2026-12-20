@@ -13,7 +13,7 @@ export const GUIDE_PAPER_STEPS = Object.freeze({
   ],
   "1.3": [
     "Confira os dois dados mantidos: dois 6 de quem age vencem a disputa, exceto se a oposição chegar ao dobro do total completo (dados + atributo antes da subtração); dois 1 podem trazer complicação. Precisão e imunidades ainda valem.",
-    "Some os estágios de crítico. Se não saiu crítico nos dados da disputa, sorteie 1 em 8 com +1, 1 em 2 com +2; +3 garante crítico. Não há teste extra de acerto.",
+    "Após confirmar o dano, some os estágios de crítico. Se não saiu crítico na disputa (ou se o golpe não tem disputa), role d100 apenas com chance aumentada: 1–13 com +1, 1–50 com +2; +3 ou crítico garantido pelo golpe não exige sorteio. Sem disputa e sem chance aumentada, não há crítico.",
     "Se houver dano crítico válido, multiplique-o por três e divida por dois, seguindo o arredondamento geral. A complicação é combinada pelo Narrador e não inventa efeitos de movimentos."
   ],
   "1.4": [

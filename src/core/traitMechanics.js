@@ -327,9 +327,11 @@ export const getCriticalState = ({move, attacker, defender, diceCritical = false
     const blocked = (!bypassesDefensiveAbility(attacker,defender) && isAbilityActive(defender)
         && ["battle-armor","shell-armor"].includes(traitSlug(defender.ability)))
         || asArray(defender?.volatileEffects).some(effect => traitSlug(effect?.id) === "lucky-chant");
-    const denominator=stage===1?8:stage===2?2:null;
-    const roll=hit&&!blocked&&!guaranteed&&!diceCritical&&denominator?randomInt(denominator,random)+1:null;
-    return {critical: Boolean(hit && !blocked && (guaranteed || diceCritical || roll===1)), guaranteed, blocked, stage, denominator, roll};
+    // d100 only after a confirmed damaging hit; a declaration has no diceCritical.
+    // Round 12.5% to 13% so a single percentile die is sufficient at the table.
+    const chance=guaranteed?100:stage===1?13:stage===2?50:0;
+    const roll=hit&&!blocked&&!guaranteed&&!diceCritical&&chance?randomInt(100,random)+1:null;
+    return {critical: Boolean(hit && !blocked && (guaranteed || diceCritical || (roll!==null && roll<=chance))), guaranteed, blocked, stage, denominator:roll!==null?100:null, chance, roll};
 };
 
 export const getSupremeOverlordCount = token => {

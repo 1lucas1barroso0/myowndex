@@ -553,7 +553,7 @@ export default function CombatAssistant({
                                                 )}
                                             </span>
                                         )}
-                                        {resolution.criticalState?.roll != null && <span>Crítico: d{resolution.criticalState.denominator} = {resolution.criticalState.roll} (1 vira crítico).</span>}
+                                        {resolution.criticalState?.roll != null && <span>Crítico: d100 = {resolution.criticalState.roll} (até {resolution.criticalState.chance} é crítico).</span>}
                                         {resolution.criticalHit && <span className="combat-damage-exception">Acerto crítico: o limite comum não se aplica; a proteção contra Hit Kill ainda pode agir conforme seus requisitos.</span>}
                                         {resolution.criticalTotals && <span>{resolution.criticalTotals.blocked ? "Dois 6 bloqueados: a oposição tem pelo menos o dobro do total completo." : "Dois 6: sucesso automático na disputa."} Totais completos: {resolution.criticalTotals.attack} × {resolution.criticalTotals.defense}.</span>}
                                         {resolution.attackTest?.critical && resolution.contestSuccess && !resolution.criticalHit && <span>O crítico venceu a disputa, mas precisão, imunidades, bloqueios e proteção contra crítico ainda valem.</span>}

@@ -484,7 +484,22 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
     return <article ref={workspace} data-world={isOpen?"open":"restricted"} className="sl-area" aria-label={title}>
         <div className="sl-world-head">
             <span className="sl-count"><strong>{displayNumber(profiles.length)}</strong> Pokémon e formas</span>
-            {isOpen ? <button type="button" className="room-secondary-button" onClick={switchWorld}>← Voltar</button> :
+            {isOpen ? <>
+                <style>{`
+                    .sl-world-head:has(.sl-hoopa) { gap:clamp(.25rem,1.2vw,.65rem); flex-wrap:wrap; }
+                    .sl-world-head .sl-hoopa { margin-inline-start:auto; width:clamp(3rem,16vw,4.6rem); height:4.6rem; display:grid; place-items:center; pointer-events:none; }
+                    .sl-hoopa > span, .sl-hoopa img { width:100%; height:100%; max-height:4.6rem; object-fit:contain; image-rendering:pixelated; }
+                    @media(max-width:380px) {
+                        .sl-world-head:has(.sl-hoopa) { padding-inline:.5rem; }
+                        .sl-world-head:has(.sl-hoopa) .sl-count { max-width:6rem; }
+                        html .app-root .sl-world-head:has(.sl-hoopa) > button { padding-inline:.5rem; }
+                    }
+                `}</style>
+                <span className="sl-hoopa" aria-hidden="true">
+                    <PokemonSprite pokemonId={720} spriteKey="720" shiny={false} strictAppearance loading="eager" />
+                </span>
+                <button type="button" className="room-secondary-button" onClick={switchWorld}>← Voltar</button>
+            </> :
                 <button type="button" className={`sl-ogerpon${revealed ? " is-revealed" : ""}`} aria-label={revealed ? "Atravessar a máscara de Ogerpon" : "Ogerpon"} onClick={()=>revealed ? switchWorld() : setRevealed(true)}>
                     <PokemonSprite pokemonId={1017} spriteKey="1017" shiny={false} strictAppearance loading="eager" />
                     {revealed && <span aria-hidden="true" className="sl-mask-gem">✦</span>}

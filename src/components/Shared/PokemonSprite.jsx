@@ -5,6 +5,72 @@ import { getPokemonSpriteSources } from "../../core/pokemonSpriteSources.js";
 import { getPokemonSpriteFraming } from "../../core/pokemonSpriteFraming.js";
 import { subscribeSpriteActivity } from "../../core/spriteActivity.js";
 
+const corsFor = url => url?.startsWith("https://raw.githubusercontent.com/") ? "anonymous" : undefined;
+const usable = img => img.naturalWidth > 1 && img.naturalHeight > 1;
+
+// Keep the displayed frame until a replacement actually loads.
+function monitorSprite(urls, index, node, select) {
+    let stopped = false;
+    let timer, rescue, retry;
+    const probes = new Set();
+    const probe = (next, failed, backup = false) => {
+        const img = new Image();
+        probes.add(img);
+        img.isBackup = backup;
+        if (corsFor(urls[next])) img.crossOrigin = "anonymous";
+        const finish = ok => {
+            if (!probes.delete(img) || stopped) return;
+            clearTimeout(deadline);
+            if (backup && usable(node)) return;
+            if (ok) select(next);
+            else failed();
+        };
+        const deadline = setTimeout(() => finish(false), 8000);
+        img.onload = () => finish(usable(img));
+        img.onerror = () => finish(false);
+        img.cancel = () => { clearTimeout(deadline); img.onload = img.onerror = null; img.removeAttribute("src"); };
+        img.src = urls[next];
+    };
+    const recover = (attempt = 0) => {
+        if (stopped || attempt >= 3 || navigator.onLine === false) return;
+        const tryNext = next => {
+            if (stopped) return;
+            if (next >= index) {
+                recover(attempt + 1);
+                return;
+            }
+            probe(next, () => tryNext(next + 1));
+        };
+        retry = setTimeout(() => tryNext(0), [900, 3500, 12000][attempt]);
+    };
+    const online = () => {
+        clearTimeout(retry);
+        if (index && !probes.size) recover();
+        else if (!index && node && !usable(node)) select(0);
+    };
+    if (index) recover();
+    if (node && index + 1 < urls.length && !usable(node)) {
+        // A slow connection should not cancel the original request.
+        const backup = next => {
+            if (stopped || usable(node) || next >= urls.length) return;
+            probe(next, () => backup(next + 1), true);
+        };
+        timer = setTimeout(() => backup(index + 1), 1600);
+        rescue = () => { clearTimeout(timer); for (const img of probes) if (img.isBackup) { probes.delete(img); img.cancel(); } };
+        node.addEventListener("load", rescue);
+    }
+    if (index || !navigator.onLine) window.addEventListener("online", online);
+    return () => {
+        stopped = true;
+        clearTimeout(timer);
+        clearTimeout(retry);
+        if (rescue) node.removeEventListener("load", rescue);
+        window.removeEventListener("online", online);
+        for (const img of probes) img.cancel();
+        probes.clear();
+    };
+}
+
 const EMPTY_CANDIDATES = Object.freeze([]);
 
 const PokemonSprite = React.memo(function PokemonSprite({
@@ -41,7 +107,8 @@ const PokemonSprite = React.memo(function PokemonSprite({
         };
     }, [src, pokemonId, spriteKey, shiny, candidates, strictAppearance]);
     const sources = activity.reducedMotion ? choices.static : [...choices.animated, ...choices.static];
-    const sourceKey = sources.join("\n");
+    const sourceKey = JSON.stringify([pokemonId, spriteKey, shiny, sources]);
+    const imageRef = useRef(null);
     const [recovery, setRecovery] = useState({ key: "", index: 0 });
     const [unmeasuredSource, setUnmeasuredSource] = useState("");
     const sourceIndex = recovery.key === sourceKey ? recovery.index : 0;
@@ -49,6 +116,19 @@ const PokemonSprite = React.memo(function PokemonSprite({
     const hasSources = Boolean(choices.animated.length || choices.static.length);
     const available = !activity.ready || Boolean(source);
     useEffect(() => hasSources ? subscribeSpriteActivity(frameRef.current, setActivity) : undefined, [hasSources, available]);
+
+    const revision = recovery.key === sourceKey ? recovery.revision || 0 : 0;
+    const failed = node => {
+        if (node === imageRef.current && activity.visible) setRecovery({ key: sourceKey, index: sourceIndex + 1 });
+    };
+    useEffect(() => {
+        if (!activity.visible || !hasSources || !sources.length) return;
+        return monitorSprite(sources, sourceIndex, imageRef.current, index =>
+            setRecovery(current => {
+                const active = current.key === sourceKey ? current.index : 0;
+                return active === sourceIndex ? { key: sourceKey, index, revision: revision + 1 } : current;
+            }));
+    }, [activity.visible, hasSources, sourceKey, sourceIndex, revision]);
 
     if (!hasSources || !available) {
         return (
@@ -84,7 +164,9 @@ const PokemonSprite = React.memo(function PokemonSprite({
             }}
         >
             <img
-                crossOrigin={source?.startsWith("https://raw.githubusercontent.com/") ? "anonymous" : undefined}
+                key={JSON.stringify([sourceKey, sourceIndex, revision])}
+                ref={imageRef}
+                crossOrigin={corsFor(source)}
                 src={activity.visible ? source : undefined}
                 alt={alt}
                 className="pokemon-sprite-image"
@@ -94,9 +176,11 @@ const PokemonSprite = React.memo(function PokemonSprite({
                 decoding="async"
                 draggable={false}
                 onLoad={event => {
+                    if (event.currentTarget !== imageRef.current) return;
+                    if (!usable(event.currentTarget)) return failed(event.currentTarget);
                     if (bounds.known && (event.currentTarget.naturalWidth !== bounds.width || event.currentTarget.naturalHeight !== bounds.height)) setUnmeasuredSource(source);
                 }}
-                onError={() => activity.visible && setRecovery({ key: sourceKey, index: sourceIndex + 1 })}
+                onError={event => failed(event.currentTarget)}
             />
             {children}
         </span>

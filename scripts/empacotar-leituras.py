@@ -1,0 +1,17 @@
+"""Store move indices, not duplicated display names. No score is changed."""
+import json,sys
+from pathlib import Path
+def read(p):return json.loads(Path(p).read_text())
+d=read('src/data/sem-lendas.json');b=read('src/data/vale-tudo-catalogo.json')
+moves=d['moves']+b['moves']
+def norm(s):return s.replace('-','').replace('visegrip','vicegrip')
+idx={norm(m):i for i,m in enumerate(moves)}
+for group in ['restricted','open']:
+    data=read(Path(sys.argv[1])/f'{group}-readings.json')
+    options=read(f'src/data/meta-opcoes-{group}.json')
+    out={}
+    for mode,entries in options.items():
+        for k in entries:
+            a,t,attacks,support,plan,required=data[mode+'|'+k]
+            out[mode+'|'+k]=[a,t,[[idx[norm(m)],v] for m,v in attacks],[idx[norm(m)] for m in support],plan,[idx[norm(m)] for m in required]]
+    Path(f'src/data/meta-leituras-{group}.json').write_text(json.dumps(out,separators=(',',':'))+'\n')

@@ -516,3 +516,13 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
 .sl-mechanics-filter summary {cursor:pointer;padding:.75rem;min-height:44px;font-size:1rem}
 .sl-filters .sl-mechanics-filter label {display:flex;align-items:center;gap:.6rem;padding:.35rem .75rem;min-height:44px;cursor:pointer}
 .sl-filters .sl-mechanics-filter input[type=checkbox] {width:1.1rem;height:1.1rem;min-height:0;flex:none;accent-color:var(--ui-accent,#007954)}
+.sl-filter-panel .sl-filter-more .sl-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:start;gap:.55rem}
+.sl-filter-panel .sl-filter-more .sl-filters > * {min-width:0;max-width:100%;grid-column:auto;grid-row:auto}
+.sl-filter-panel .sl-filter-more .sl-filters > .sl-mechanics-filter {grid-column:1/-1;order:1;width:100%;box-sizing:border-box}
+.sl-filter-panel .sl-filter-more .sl-filters > button {order:2;grid-column:1/-1}
+.sl-filter-more .sl-field select {width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.sl-choice-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.25rem;padding:.35rem}
+.sl-filters .sl-choice-grid label {display:flex;min-width:0;overflow-wrap:anywhere;align-items:center;justify-content:flex-start;gap:.4rem;padding:.35rem .55rem;box-sizing:border-box;background:color-mix(in srgb,var(--ui-muted) 7%,transparent);border-radius:.6rem}
+.sl-choice-grid label:has(:checked){background:color-mix(in srgb,#008d64 15%,transparent)}
+.sl-filter-panel .sl-mechanics-filter summary {white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.sl-tier-reading p {line-height:1.5;text-wrap:pretty}

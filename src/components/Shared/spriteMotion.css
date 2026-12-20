@@ -1,0 +1,9 @@
+@keyframes dex-sprite-idle {
+  0%,100% {translate:0 0}
+  34% {translate:0 -3px}
+  65% {translate:0 -1px}
+  80% {translate:0 -2px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .pokemon-sized-sprite img.pokemon-sprite-image { animation:none!important }
+}

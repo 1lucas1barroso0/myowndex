@@ -1,5 +1,6 @@
+import { metaRecords } from "../../core/metaRecords.js";
 import BattleMark from "./BattleMark.jsx";
-import { metaGalleryRows, metaGalleryCounts, buildOptions, optionLabels, optionTier } from "../../core/metaGallery.js";
+import { metaGalleryRows, metaGalleryCounts, buildOptions, rankOptions, optionLabels, optionTier } from "../../core/metaGallery.js";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import PokemonSprite from "../Shared/PokemonSprite.jsx";
@@ -40,7 +41,7 @@ const TYPE_NAMES = { normal: "Normal", fire: "Fogo", water: "Água", electric: "
     rock: "Pedra", ghost: "Fantasma", dragon: "Dragão", dark: "Sombrio", steel: "Aço", fairy: "Fada", stellar: "Stellar" };
 const ATTRIBUTE_NAMES = ["HP", "Ataque", "Defesa", "Ataque Especial", "Defesa Especial", "Velocidade"];
 const SPECIAL_FORMS = optionLabels;
-const routeLabel = { primal:"Reversão Primitiva", ultra:"Ultra Burst", tera: "Terastalização", stellar: "Terastalização", dyna: "Dynamax", gmax: "Gigantamax", mega: "Mega Evolução", "mega-z": "Mega Evolução", z: "Movimento Z" };
+const routeLabel = { primal:"Reversão Primitiva", ultra:"Ultra Burst", tera: "Terastalização", stellar: "Terastalização", dyna: "Dynamax", gmax: "Gigantamax", mega: "Mega Evolução", "mega-z": "Mega Evolução", z: "Z-Move" };
 function cardName(entry, shown) {
     if (shown.gimmick!=="mega") return entry.name;
     const suffix=shown.name.match(/ (X|Y|Z)$/)?.[1];
@@ -62,31 +63,11 @@ const compareRank = mode => (a, b) => TIERS.indexOf(semLendasRanking(a, mode).ti
 const battleGallery = profiles.flatMap(entry => semLendasBattleForms(entry).map(shown => ({
     ...shown, entry, speciesId: entry.dex, speciesName: entry.species, formKey: shown.form,
 })));
-const recordLookup = new Map(profiles.map(entry=>[entry.name,{entry}]));
-for (const shown of battleGallery) recordLookup.set(shown.name,{entry:shown.entry,shown});
 const scores=isOpen ? openOptions : regularOptions;
 const formIndex = new Map(profiles.map(p=>[p.id,battleGallery.filter(f=>f.entry===p)]));
 const choices=Object.fromEntries(["with","without"].map(mode=>[mode,buildOptions(profiles,formIndex,scores[mode],mode,free)]));
-for(const mode of ["without","with"]) {
-    [...choices[mode].all].sort(compareRank(mode)).forEach((p,i)=>{p.ratings[mode].place=i+1;});
-}
+const standings=Object.fromEntries(["without","with"].map(mode=>[mode,rankOptions(choices[mode],mode,compareRank(mode))]));
 const optionKinds=mode=>Object.entries(SPECIAL_FORMS).filter(([key])=>key==="base" || choices[mode].extra.some(p=>p.gimmick===key));
-const semLendasRecordEntry = name => recordLookup.get(name);
-const records = isOpen ? semLendasData.records.map(([label],index)=>[label,[0,1,2,3].map(column=>{
-    let high = -1, names = [];
-    for (const p of (column>=2 ? [...profiles,...battleGallery] : profiles)) {
-        const stats = [...p.stats];
-        if (column%2) {
-            if (p.abilities.some(a=>["huge-power","pure-power"].includes(a))) stats[1]*=2;
-            else if (p.abilities.includes("gorilla-tactics")) stats[1]*=1.5;
-            if (p.abilities.includes("fur-coat")) stats[2]*=2;
-        }
-        const value = index===6 ? stats.reduce((a,b)=>a+b,0) : stats[index];
-        if (value>high) {high=value; names=[];}
-        if (value===high && !names.includes(p.name)) names.push(p.name);
-    }
-    return [names,high];
-})]) : semLendasData.records;
 const comboCounts = new Map();
 const routeCounts = Object.fromEntries(Object.keys(SPECIAL_FORMS).map(key => [key, 0]));
 const typeCounts = Object.fromEntries(Object.keys(chart).map(type => [type, 0]));
@@ -126,29 +107,16 @@ function SectionNav({ options, icons, label, value, onChange }) {
 }
 
 const RULES = [
-    ["Equipe", "Cada treinador leva de 1 a 6 Pokémon. A mesa combina quantos começam em campo."],
-    isOpen ? ["Quem participa", "Todas as categorias e suas linhas evolutivas. Isso inclui lendários, míticos, pseudolendários, Ultra Beasts e Pokémon Paradoxo."] : ["Quem fica de fora", "Lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas."],
-    ["Duelo · 1 contra 1", "Cada lado usa um Pokémon, sem reservas. Importam a iniciativa, o dano e a capacidade de resistir ao adversário."],
-    ["Duplas · 2 por lado", "Dois parceiros atuam juntos. Proteger o aliado, atrair ataques e controlar a ordem das ações podem decidir a rodada."],
-    ["Grupo · 3 ou mais por lado", "Vários parceiros dividem o campo. A avaliação dá mais peso ao apoio coletivo e aos golpes que alcançam vários alvos."],
-    ["Individual · 6 por lado", "Cada treinador tem seis Pokémon e mantém um em campo por vez. Trocas, efeitos de entrada e desgaste influenciam o resultado ao longo da batalha."],
-    ["Estratégias", "Vale repetir Pokémon e itens. Golpes, habilidades e estratégias seguem as regras do RPG, sem cláusulas competitivas adicionais."],
-    ["Sem gimmicks", "Habilidades, golpes, itens e formas legítimos. Mudanças naturais de habilidade e forma durante a batalha valem nos dois modos."],
-    ["Com gimmicks", "Cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos."],
-    ["Personalizações", "O vínculo especial só vale com gimmicks, mesmo quando vem do recrutamento. No modo Livre, a mesa também pode autorizar esse vínculo no lugar da habilidade inicial."],
-    ["Formas de batalha", "Cada opção tem sua própria posição. O nome do Pokémon sozinho indica que nenhuma gimmick foi ativada. Mudanças que fazem parte do funcionamento natural da forma já contam na mesma ficha."],
-    ["Combinações", "Tera, Dynamax e Z-Moves de dano ou de Status respeitam as condições de cada Pokémon. Mega e Gigantamax exigem forma compatível. A convivência entre gimmicks de jogos diferentes é uma adaptação do MyOwnDex; respeite os requisitos, o item e a janela de Max Moves."],
-    ["Mecânicas legítimas", "Habilidades podem ser copiadas, trocadas ou herdadas quando as regras do MyOwnDex permitirem. Limites próprios dos golpes, itens e transformações continuam valendo."],
-    ["Como comparar", "Duelo, duplas, grupo e individual com seis têm o mesmo peso. Vale a menor média entre três grupos de adversários. O tier S começa em 90 pontos, A em 80, B em 70, C em 54 e D em 43. Abaixo disso fica o E. Não há vagas reservadas. Em empate de nota, usamos a ordem da Pokédex."],
-    ["Desempenho", "Em cada formato, comparamos o desempenho de cada Pokémon no cenário que definiu sua nota. Empates dividem a posição. A barra vai de vazia na última posição a cheia na primeira. A cor e a letra indicam o tier que a opção alcançaria só naquele formato. O cálculo compara tipos, golpes, habilidades, disputas, dano e apoio com e sem itens comuns. Cada opção é avaliada quando está disponível. O vínculo personalizado só aparece no modo Livre com gimmicks e exige autorização da mesa."],
+    ["Equipe", (isOpen ? "Todas as categorias participam. " : "Ficam de fora lendários, míticos, pseudolendários, Ultra Beasts, Pokémon Paradoxo e suas linhas evolutivas. ")+
+        "Cada treinador leva de 1 a 6 Pokémon. Espécies e itens podem se repetir. Valem os golpes, as habilidades e as formas disponíveis no MyOwnDex, sem cláusulas competitivas extras."],
+    ["Batalhas", "No duelo, cada lado usa um Pokémon sem reservas. Em duplas, dois lutam juntos. Em grupo, três ou mais. No individual 6×6, cada treinador usa um por vez e pode trocar entre os seis."],
+    ["Gimmicks", "Sem gimmicks, as mudanças naturais de forma continuam valendo. Com gimmicks, cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos. Cada gimmick exige compatibilidade e ocupa a vaga do item quando depende dele. Z-Moves ficam indisponíveis durante Dynamax e Gigantamax."+
+        (isOpen ? " Reversão Primitiva exige o orbe correspondente. Ultra Burst exige a fusão compatível e Ultranecrozium Z." : "")],
+    ["Battle Bond", "Só com gimmicks. Além do Greninja de recrutamento especial, outros Pokémon podem desenvolver Battle Bond excepcionalmente no modo Livre do RPG, com autorização da mesa. A habilidade substitui a inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
+    ["Classificação", "Cada opção tem posição própria. Os quatro formatos têm o mesmo peso. Vale a menor média entre três grupos de adversários, com e sem itens comuns. Os tiers S, A, B, C e D começam em 90, 80, 70, 54 e 43. Abaixo de 43 fica o E. Empates seguem a Pokédex e o nome. Nas barras, o comprimento indica a colocação e a letra mostra a faixa do formato."],
 ];
 
-
 const formats = ["Duelo · 1×1","Duplas · 2×2","Grupo · 3+","Individual · 6×6"];
-const standings = Object.fromEntries(Object.keys(SEM_LENDAS_MODES).map(mode=>[mode,formats.map((_,i)=>{
-    const values = choices[mode].all.map(p=>p.ratings[mode].formats[i]).sort((a,b)=>b-a);
-    return new Map(values.map((value,index)=>[value,index+1]).reverse());
-})]));
 function Performance({entry,mode}) {
     return <div className="sl-performance" aria-label="Desempenho por formato">
         {formats.map((name,i)=>{
@@ -205,7 +173,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
     const [appearance, setAppearance] = useState("");
     const entry = selected?.entry;
     const forms = entry ? choices[mode].byEntry.get(entry.id) : [];
-    const initial = forms.find(f=>selected?.shown && (selected.shown.optionKey ? f.optionKey===selected.shown.optionKey : f.form===selected.shown.form)) || entry;
+    const initial = forms.find(f=>f.optionKey===selected?.shown?.optionKey) || entry;
     const shown = forms.find(form => form.optionKey === appearance) || initial;
     const record = shown===initial ? selected?.record : null;
     const ranking = shown && semLendasRanking(shown, mode);
@@ -317,16 +285,9 @@ function TypeTierTable({ mode, onFilter }) {
     </section>;
 }
 
-const recordMechanic = {
-    "Darmanitan de Galar": "Gorilla Tactics eleva o Ataque de 140 para 210.",
-    "Mega Mawile": "Huge Power eleva o Ataque de 105 para 210.",
-    "Mega Starmie": "Huge Power dobra o Ataque de 100 para 200, elevando o total de 620 para 720.",
-    Ninjask: "O valor é o do início da batalha, antes do primeiro aumento de Speed Boost.",
-    Slaking: "Truant limita a frequência das ações.",
-};
 function MetaData({ mode, onFilter, onRecord }) {
     const [ownAbility, setOwnAbility] = useState("base");
-    const column = (mode === "with" ? 2 : 0) + Number(ownAbility === "ability");
+    const records=useMemo(()=>metaRecords(choices[mode],mode,ownAbility==="ability"),[mode,ownAbility]);
     return <div className="sl-data">
         <div className="sl-data-grid">
             <section className="game-panel sl-panel"><h3>Por tipo</h3>
@@ -343,19 +304,17 @@ function MetaData({ mode, onFilter, onRecord }) {
         <section className="game-panel sl-panel sl-record-panel">
             <div className="sl-section-head sl-record-heading">
                 <div className="sl-data-heading"><h3>Recordes de atributos</h3>
-                    {ownAbility === "ability" && <p className="sl-muted">Conta o efeito imediato da habilidade. Bônus que dependem de turnos ficam de fora.</p>}
+                    {ownAbility === "ability" && <p className="sl-muted">Atributos base com o efeito direto de uma habilidade na entrada, com HP cheio e campo neutro. Sem itens, aliados ou turnos de preparação.</p>}
                 </div>
                 <Choice label="Cálculo do recorde" value={ownAbility} onChange={setOwnAbility}
                     options={[["base", "Atributos base"], ["ability", "Com efeito de habilidade"]]} />
             </div>
-            <dl className="sl-records">{records.map(([measure, variants]) => {
-                const [names, value] = variants[column];
-                return <div key={measure} className="sl-record-card">
-                    <dt><span>{measure}</span><strong>{value}</strong></dt>
-                    <dd>{names.map(name => <button key={name} type="button" className="sl-record-link" onClick={() => onRecord(name, measure, value,
-                        (ownAbility === "ability" || name === "Ninjask") ? recordMechanic[name] : undefined)}>{name}<span aria-hidden="true">›</span></button>)}</dd>
-                </div>;
-            })}</dl>
+            <dl className="sl-records">{records.map(({label,value,leaders}) =>
+                <div key={label} className="sl-record-card">
+                    <dt><span>{label}</span><strong>{value}</strong></dt>
+                    <dd>{leaders.map(({entry,shown,explanation}) => <button key={entry.id+":"+shown.optionKey} type="button" className="sl-record-link"
+                        onClick={()=>onRecord({entry,shown,record:{measure:label,value,explanation}})}>{shown.name}<span aria-hidden="true">›</span></button>)}</dd>
+                </div>)}</dl>
         </section>
         {mode === "with" && <details className="sl-disclosure">
             <summary>Quantidade por gimmick</summary>
@@ -494,10 +453,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
         });
     };
     const jumpToGallery = patch => { setFilter({ ...EMPTY_FILTERS, ...patch }); changeTab("pokemon"); };
-    const showRecord = (name, measure, value, explanation) => {
-        const selected = semLendasRecordEntry(name);
-        if (selected) setSelected({ ...selected, record: { measure, value, explanation } });
-    };
+    const showRecord = setSelected;
     const addEntry = (entry, shown = entry) => {
         if (teamFull || saving) return;
         const member = { id: createId("partner"), entryId: entry.id, option:shown.optionKey, bond:shown.gimmick==="bond" };
@@ -530,7 +486,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
             <span className="sl-count"><strong>{displayNumber(profiles.length)}</strong> Pokémon e formas</span>
             {isOpen ? <button type="button" className="room-secondary-button" onClick={switchWorld}>← Voltar</button> :
                 <button type="button" className={`sl-ogerpon${revealed ? " is-revealed" : ""}`} aria-label={revealed ? "Atravessar a máscara de Ogerpon" : "Ogerpon"} onClick={()=>revealed ? switchWorld() : setRevealed(true)}>
-                    <PokemonSprite pokemonId={1017} spriteKey="1017" shiny={revealed} strictAppearance loading="eager" />
+                    <PokemonSprite pokemonId={1017} spriteKey="1017" shiny={false} strictAppearance loading="eager" />
                     {revealed && <span aria-hidden="true" className="sl-mask-gem">✦</span>}
                 </button>}
         </div>
@@ -557,18 +513,17 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
-                        {mode==="with" && <div className="sl-field">
-                            <span>Gimmick</span>
-                            <details className="sl-mechanics-filter">
-                                <summary>{activeForms.length ? activeForms.map(k=>SPECIAL_FORMS[k]).join(", ") : "Todas"}</summary>
+                        {mode==="with" && <details className="sl-mechanics-filter">
+                            <summary>Gimmick · {activeForms.length ? activeForms.length+" em uso" : "Todas"}</summary>
+                            <div className="sl-choice-grid">
                                 <label><input type="checkbox" checked={!activeForms.length} onChange={()=>setFilter({gimmick:"",combo:""})}/>Todas</label>
                                 {optionKinds(mode).map(([kind,label])=><label key={kind}>
                                     <input type="checkbox" checked={activeForms.includes(kind)}
                                         onChange={e=>setFilter({combo:"",gimmick:(e.target.checked?[...activeForms,kind]:activeForms.filter(k=>k!==kind)).join("+")})}/>
                                     {label}
                                 </label>)}
-                            </details>
-                        </div>}
+                            </div>
+                        </details>}
                         <Choice label="Tier" value={filters.tier} empty="Todos" options={TIERS.map(tier => [tier, tier])} onChange={tier => setFilter({ tier })} />
                         {Object.keys(EMPTY_FILTERS).some(key => filters[key] !== EMPTY_FILTERS[key]) && <button className="room-secondary-button" type="button" onClick={() => jumpToGallery({})}>Limpar filtros</button>}
                     </div>

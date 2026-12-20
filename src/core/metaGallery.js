@@ -1,6 +1,6 @@
 export const optionLabels = {
     base: "Sem ativação", mega: "Mega Evolução", gmax: "Gigantamax", dyna: "Dynamax",
-    primal: "Reversão Primitiva", ultra: "Ultra Burst", z: "Movimento Z",
+    primal: "Reversão Primitiva", ultra: "Ultra Burst", z: "Z-Move",
     tera: "Terastalização", stellar: "Tera Stellar", bond: "Battle Bond",
 };
 
@@ -64,3 +64,21 @@ export const metaGalleryCounts = rows => ({
     ranked: rows.length,
     transformed: rows.filter(row=>row.shown!==row.entry).length,
 });
+
+export function rankOptions(choices, mode, compare) {
+    const order=[...choices.all].sort(compare);
+    const places=Array.from({length:4},(_,i)=>{
+        const values=order.map(p=>p.ratings[mode].formats[i]).sort((a,b)=>b-a);
+        return new Map(values.map((v,j)=>[v,j+1]).reverse());
+    });
+    order.forEach((p,i)=>{
+        const rating=p.ratings[mode];
+        rating.place=i+1;
+        rating.places=places.map((map,j)=>map.get(rating.formats[j]));
+        if(!p.entry){
+            const peer=order[i+1]||order[i-1];
+            if(peer)rating.peer={name:peer.name,ratings:{[mode]:{score:peer.ratings[mode].score,formats:peer.ratings[mode].formats}}};
+        }
+    });
+    return places;
+}

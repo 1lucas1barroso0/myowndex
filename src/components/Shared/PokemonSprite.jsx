@@ -1,3 +1,4 @@
+import "./spriteMotion.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getPokemonDisplayHeight, getPokemonSpriteScale } from "../../core/pokemonHeights.js";
 import { getPokemonSpriteSources } from "../../core/pokemonSpriteSources.js";
@@ -60,12 +61,13 @@ const PokemonSprite = React.memo(function PokemonSprite({
     const bounds = getPokemonSpriteFraming(source);
     const physicalHeight = getPokemonDisplayHeight({ src: source || src, pokemonId, height, spriteKey });
     const motion = !activity.ready ? "pending" : !activity.visible ? "paused" : /\.(?:gif|apng)(?:[?#].*)?$/i.test(source) ? "animated" : "static";
+    const idle = motion==="static" && !activity.reducedMotion;
     const scale = framing === "scene" ? getPokemonSpriteScale(pokemonId, physicalHeight, scaleReferenceHeight) * (Number.isFinite(Number(sceneScale)) ? Math.max(.25, Math.min(4, Number(sceneScale))) : 1) : 1;
     return (
         <span
             ref={frameRef}
             className={`pokemon-sized-sprite ${className}`}
-            data-pokemon-motion={motion}
+            data-pokemon-motion={idle ? "idle" : motion}
             data-pokemon-framing={framing}
             data-pokemon-crop={bounds.known && unmeasuredSource !== source ? "authored-frames" : "full-image"}
             data-pokemon-height-dm={physicalHeight ?? undefined}
@@ -85,7 +87,8 @@ const PokemonSprite = React.memo(function PokemonSprite({
                 src={activity.visible ? source : undefined}
                 alt={alt}
                 className="pokemon-sprite-image"
-                data-pokemon-motion={motion}
+                style={idle ? {animation:"dex-sprite-idle 2.4s ease-in-out infinite",transformOrigin:"50% 85%"} : undefined}
+                data-pokemon-motion={idle ? "idle" : motion}
                 loading={loading}
                 decoding="async"
                 draggable={false}

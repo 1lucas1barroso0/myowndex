@@ -1,7 +1,8 @@
-# Estado atual — MyOwnDex 2.5.9
+# Estado atual — MyOwnDex 2.6.0
 
-**Versão atual: 2.5.9.**
+**Versão atual: 2.6.0.**
 
+Leituras competitivas e recordes em `META-2.6.0.md`.
 Classificações recalculadas e reprodução dos resultados em `META-2.5.7.md`.
 
 Vale-Tudo e regra de crítico: consulte `META-2.5.4.md`. Organização de formas e habilidades especiais: `META-2.5.5.md`.

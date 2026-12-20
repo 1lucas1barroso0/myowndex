@@ -1056,48 +1056,96 @@ export function semLendasBattleReading(entry, mode, shown=entry) {
     return [intro.replace("Tem muitas fraquezas.",danger.length?`É vulnerável a ${typeList(danger.slice(0,2))}.`:""), ...facts.slice(0,intro.length>120?1:2).map(sentence)].join(" ").trim();
 }
 
-// Explain the selected build using its own catalogue and the deciding panel.
-export function optionReading(entry, shown, mode) {
-    const { formats, facts, tier } = shown.ratings[mode];
-    const [abilities, elements, attacks] = facts;
-    const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g,"").replace("visegrip","vicegrip");
-    const ability = shown.abilities.find(a=>slug(a)===slug(abilities[0]));
-    const typesUsed = elements.filter(Boolean).map(e=>types[e.toLowerCase()] || e);
-    const kind = shown.gimmick;
-    const selected = semLendasMoves(shown).find(m=>slug(m)===attacks[0]);
-    const [type,category] = selected ? semLendasMoveClass(selected,shown.version) || [] : [];
-    const stat = category==="physical" ? 1 : 3;
-    const name = selected && formatEnglishName(selected);
-    const lines = [];
-    if (kind==="bond") lines.push("Battle Bond substitui a habilidade inicial. Após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio, uma vez por batalha.");
-    if (kind==="tera") lines.push("A Terastalização muda a defesa para o tipo "+typesUsed.join(" ou ")+". O Pokémon mantém o bônus ofensivo dos tipos originais.");
-    if (kind==="stellar") lines.push("Stellar preserva a tipagem defensiva e reforça ataques de tipos diferentes.");
-    if (kind==="dyna") lines.push("Dynamax aumenta o HP por tempo limitado. Os ataques viram Max Moves e os golpes de status dão lugar a Max Guard.");
-    if (kind==="gmax") lines.push("O Gigantamax aumenta o HP"+(shown.signature?" e libera "+shown.signature[1]:"")+".");
-    if (kind==="z") lines.push("O cristal de "+typesUsed.join(" ou ")+" ocupa a vaga do item e libera um Movimento Z por batalha.");
-    if (["mega","ultra","primal"].includes(kind) || shown.stats[0]!==entry.stats[0]) {
-        const diffs=shown.stats.map((v,i)=>[i,v-entry.stats[i]]).filter(([,d])=>d!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-        if(diffs.length) lines.push("A transformação muda "+diffs.slice(0,2).map(([i])=>statNames[i]+" de "+entry.stats[i]+" para "+shown.stats[i]).join(" e ")+".");
+import openEvidence from "../data/meta-leituras-open.json" with {type:"json"};
+import restrictedEvidence from "../data/meta-leituras-restricted.json" with {type:"json"};
+
+const formatContext=["no duelo","em duplas","em grupo","no individual 6×6"];
+const movesForReading=ids=>ids.map(i=>formatEnglishName(semLendasData.moves[i]));
+const numberPT=n=>n.toLocaleString("pt-BR");
+const strategy={
+    redirect:"desviar ataques do parceiro", pivot:"trocar de Pokémon sem perder a iniciativa", sleep:"negar ações pelo sono",
+    trap:"impedir a troca do adversário", setup:"preparar uma sequência de ataques", disrupt:"interromper a preparação adversária",
+    field:"controlar o campo", support:"proteger a equipe ou controlar a ordem das ações", sustain:"prolongar a permanência em campo",
+    pass:"preparar a entrada do próximo aliado", attrition:"vencer pelo desgaste", ohko:"buscar um nocaute imediato, com risco de errar",
+};
+const fieldPower={"Electric Surge":["electric","Electric Terrain"],"Grassy Surge":["grass","Grassy Terrain"],
+    "Psychic Surge":["psychic","Psychic Terrain"],Drizzle:["water","a chuva"],Drought:["fire","o sol"]};
+const maxNames={electric:"Max Lightning",fire:"Max Flare",water:"Max Geyser",grass:"Max Overgrowth",ice:"Max Hailstorm",
+    rock:"Max Rockfall",flying:"Max Airstream",dark:"Max Darkness",ghost:"Max Phantasm",normal:"Max Strike",bug:"Max Flutterby",
+    poison:"Max Ooze",fairy:"Max Starfall",dragon:"Max Wyrmwind",steel:"Max Steelspike",psychic:"Max Mindstorm",ground:"Max Quake",fighting:"Max Knuckle"};
+const rankLabels=["duelo","duplas","grupo","individual 6×6"];
+export function optionReading(entry,shown,mode) {
+    const rating=shown.ratings[mode];
+    const {formats}=rating;
+    const best=formats.indexOf(Math.max(...formats));
+    const [ability,element,attacks,utility,plan,required]=(entry.openRanking?openEvidence:restrictedEvidence)[mode+"|"+entry.id+":"+shown.optionKey];
+    const count=entry.openRanking?1173:954;
+    const kind=shown.gimmick;
+    const isMax=kind==="dyna" || kind==="gmax";
+    const lines=[];
+    const primary=semLendasData.moves[attacks[0]?.[0]];
+    const [typ]=semLendasMoveClass(primary,shown.version)||[];
+    const primaryName=primary && formatEnglishName(primary);
+    const terrain=fieldPower[ability];
+    const effect=abilityFacts[ability?.toLowerCase().replaceAll(" ","-")];
+    const tera=types[element.toLowerCase()];
+    if(kind==="bond")lines.push("O primeiro nocaute direto aumenta Ataque, Ataque Especial e Velocidade. Battle Bond só rende depois dessa vitória e toma a vaga da habilidade que ajudaria a conquistá-la.");
+    else if(terrain && terrain[0]===typ) lines.push(ability+" ativa "+terrain[1]+" na entrada. "+primaryName+" aproveita esse reforço"+(shown.types.includes(typ)?" e o bônus de tipo":"")+" já na primeira ação.");
+    else if(effect && !["Imposter"].includes(ability))lines.push(effect+".");
+    if(["mega","primal","ultra"].includes(kind)||entry.stats[0]!==shown.stats[0]){
+        const delta=shown.stats.map((s,i)=>[i,s-entry.stats[i]]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+        if(delta.length)lines.push("A transformação muda "+delta.slice(0,2).map(([i])=>statNames[i]+" de "+entry.stats[i]+" para "+shown.stats[i]).join(" e ")+".");
     }
-    if (ability && kind!=="bond") lines.push(abilityFacts[ability] ? abilityFacts[ability]+"." : "A avaliação considera "+abilities.map(a=>formatEnglishName(shown.abilities.find(b=>slug(b)===slug(a)) || a)).join(" ou ")+".");
-    const t=traits(shown);
-    if (selected && ["physical","special"].includes(category) && !["body-press","foul-play","psywave","night-shade","seismic-toss","counter","mirror-coat","endeavor","super-fang","final-gambit","fissure","guillotine","horn-drill","sheer-cold"].includes(selected)) {
-        lines.push(name+" é uma opção "+(stat===1?"física":"especial")+" de "+(types[type] || type)+
-            (shown.types.includes(type)?" com bônus de tipo":" de cobertura")+". O "+statNames[stat]+" base é "+shown.stats[stat]+".");
-    } else if (selected) lines.push("O repertório inclui "+name+".");
-    if (t.useful && !["dyna","gmax"].includes(kind)) lines.push(t.useful[1]+".");
-    const defensive = kind==="tera" ? [elements[0].toLowerCase()] : shown.types;
-    const weak=Object.keys(semLendasData.chart).map(k=>[k,semLendasMatchup(k,defensive)]).sort((a,b)=>b[1]-a[1])[0];
-    if (weak[1]>1) lines.push("Pela tipagem"+(kind==="tera"?" após Tera "+typesUsed[0]:"")+", ataques de "+types[weak[0]]+" causam dano ×"+weak[1]+" antes de outros efeitos.");
-    else lines.push("A tipagem por si só não tem fraquezas.");
-    const labels=["no duelo","em duplas","em grupo","no individual de seis"];
-    const best=formats.indexOf(Math.max(...formats)), low=formats.indexOf(Math.min(...formats));
-    const cut={S:90,A:80,B:70,C:54,D:43,E:0};
-    const upper={A:"S",B:"A",C:"B",D:"C",E:"D"}[tier];
-    const bestTier=Object.keys(cut).find(k=>Math.round(formats[best]*10)/10>=cut[k]) || "E";
-    const lowTier=Object.keys(cut).find(k=>Math.round(formats[low]*10)/10>=cut[k]) || "E";
-    const span=bestTier===lowTier ? "Nos quatro formatos, o desempenho fica na faixa "+tier+"." :
-        "O melhor resultado vem "+labels[best]+" (faixa "+bestTier+") e o menor, "+labels[low]+" (faixa "+lowTier+").";
-    const reason=upper ? "A média dos quatro fica abaixo do corte do tier "+upper+"." : "A média dos quatro alcança o corte mais alto.";
-    return [lines.join(" "), span+" "+reason];
+    if(kind==="tera") {
+        const removed=Object.keys(types).filter(t=>semLendasMatchup(t,entry.types)>1 && semLendasMatchup(t,[element.toLowerCase()])<=1);
+        lines.push("Tera "+tera+(removed.length?" elimina a fraqueza a "+typeList(removed.slice(0,2)):entry.types.includes(element.toLowerCase())?" reforça o bônus ofensivo desse tipo":" substitui as defesas originais")+" e preserva os bônus ofensivos originais.");
+    }
+    if(kind==="stellar")lines.push("Stellar mantém as resistências e fraquezas originais. O ganho vem de reforçar ataques de tipos diferentes.");
+    if(kind==="z")lines.push("O cristal de "+tera+" concentra o efeito em uma ação e ocupa a vaga de outro item durante a batalha inteira.");
+    if(isMax) {
+        const move=shown.signature && shown.signature[0]===typ?shown.signature[1]:maxNames[typ];
+        lines.push((move&&primaryName?primaryName+" vira "+move+". ":"")+"O HP extra dá margem para atacar sob pressão, mas os golpes de status viram Max Guard enquanto durar a transformação.");
+    }
+    if(attacks.length){
+        const [first,second]=attacks;
+        const amount=first[1]===count?"todos os "+numberPT(count)+" adversários":numberPT(first[1])+" de "+numberPT(count)+" adversários";
+        const alt=second && movesForReading([second[0]])[0];
+        const nextType=second && semLendasMoveClass(semLendasData.moves[second[0]],shown.version)?.[0];
+        const blocked=typ && nextType && !["Scrappy","Mind's Eye"].includes(ability) &&
+            Object.keys(types).find(t=>semLendasMatchup(typ,[t])===0 && semLendasMatchup(nextType,[t])>0);
+        if(blocked && !["tera-blast","judgment","multi-attack","revelation-dance","techno-blast"].includes(primary))
+            lines.push(alt+" cobre o tipo "+types[blocked]+", imune a "+types[typ]+".");
+        if(second) lines.push("Sem itens comuns, "+formatContext[best]+", "+alt+" superou "+primaryName+" contra "+numberPT(second[1])+" dos "+numberPT(count)+" adversários.");
+        else lines.push("Sem itens comuns, "+formatContext[best]+", "+primaryName+" atingiu "+amount+" na projeção de dano.");
+    } else if(ability==="Imposter")lines.push("A pressão depende do adversário copiado. O HP continua sendo o de "+entry.name+", o que limita as trocas de golpes.");
+    else lines.push("O conjunto avaliado não gerou dano direto. Sem um aliado para aproveitar a abertura, fica difícil encerrar o confronto.");
+    const technique=techniques.find(([m])=>utility.some(i=>semLendasData.moves[i]===m));
+    if(!isMax && technique && !effect)lines.push(technique[1]+".");
+    else if(!isMax && !effect && required.length && strategy[plan])lines.push("Outra linha avaliada usa "+movesForReading(required.slice(0,2)).join(" e ")+" para "+strategy[plan]+".");
+    const defensive=kind==="tera"?[element.toLowerCase()]:shown.types;
+    const weak=Object.keys(types).map(t=>[t,semLendasMatchup(t,defensive)]).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
+    if(weak.length && lines.length<4){
+        const [type,mult]=weak[0];
+        lines.push("Na defesa, "+types[type]+" causa dano ×"+mult+" pela tipagem, antes dos efeitos de habilidades e itens.");
+    }
+    const positions=rating.places;
+    const comparison=[];
+    if(positions){
+        const peak=positions.indexOf(Math.min(...positions)),floor=positions.indexOf(Math.max(...positions));
+        comparison.push(positions[peak]===positions[floor]?"Ocupa a "+numberPT(positions[peak])+"ª posição nos quatro formatos.":
+            "Entre as opções desta lista, vai de "+numberPT(positions[peak])+"º "+formatContext[peak]+" a "+numberPT(positions[floor])+"º "+formatContext[floor]+".");
+    }
+    const alternative=shown===entry?rating.peer:entry;
+    if(alternative){
+        const other=alternative.ratings[mode];
+        const name=shown===entry?alternative.name:"a opção sem ativação";
+        const comparisonName=shown===entry?"Em comparação com "+name:"Em comparação com a opção sem ativação";
+        const ahead=rankLabels.filter((_,i)=>formats[i]>other.formats[i]),behind=rankLabels.filter((_,i)=>formats[i]<other.formats[i]);
+        const list=values=>values.length===4?"todos os formatos":new Intl.ListFormat("pt-BR").format(values);
+        if(other.score===rating.score)comparison.push("Empata com "+name+" na nota final. A ordem da lista serve apenas para desempatar.");
+        else if(ahead.length&&behind.length)comparison.push(comparisonName+", ganha em "+list(ahead)+" e perde em "+list(behind)+". Pesa mais a diferença "+formatContext[formats.map((v,i)=>Math.abs(v-other.formats[i])).reduce((i,d,j,a)=>d>a[i]?j:i,0)]+".");
+        else if(ahead.length||behind.length) comparison.push(comparisonName+", "+(ahead.length?"leva vantagem":"fica atrás")+" em "+list(ahead.length?ahead:behind)+".");
+    }
+    if(!comparison.length)comparison.push("Os quatro formatos têm o mesmo peso.");
+    return [lines.join(" "),comparison.join(" ")];
 }

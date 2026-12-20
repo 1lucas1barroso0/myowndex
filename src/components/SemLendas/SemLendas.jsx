@@ -1,3 +1,4 @@
+import BattleMark from "./BattleMark.jsx";
 import { metaGalleryRows, metaGalleryCounts, buildOptions, optionLabels, optionTier } from "../../core/metaGallery.js";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -40,11 +41,11 @@ const TYPE_NAMES = { normal: "Normal", fire: "Fogo", water: "Água", electric: "
 const ATTRIBUTE_NAMES = ["HP", "Ataque", "Defesa", "Ataque Especial", "Defesa Especial", "Velocidade"];
 const SPECIAL_FORMS = optionLabels;
 const routeLabel = { primal:"Reversão Primitiva", ultra:"Ultra Burst", tera: "Terastalização", stellar: "Terastalização", dyna: "Dynamax", gmax: "Gigantamax", mega: "Mega Evolução", "mega-z": "Mega Evolução", z: "Movimento Z" };
-const specialForms = entry => [
-    ...(entry.routes.some(([kind]) => kind === "mega" || kind === "mega-z") ? ["mega"] : []),
-    ...(entry.routes.some(([kind]) => kind === "gmax") ? ["gmax"] : []),
-    ...entry.routes.filter(([kind])=>["primal","ultra"].includes(kind)).map(([kind])=>kind),
-];
+function cardName(entry, shown) {
+    if (shown.gimmick!=="mega") return entry.name;
+    const suffix=shown.name.match(/ (X|Y|Z)$/)?.[1];
+    return suffix ? entry.name+" "+suffix : entry.name;
+}
 const TABS = { rules: "Regras", pokemon: "Pokémon", data: "Dados", team: "Equipe" };
 const TAB_ICONS = { rules: "guide", pokemon: "dex", data: "types", team: "pc" };
 const EMPTY_FILTERS = { search: "", generation: "all", type: "", combo: "", tier: "", gimmick: "" };
@@ -223,7 +224,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
             <header className="record-topbar sl-detail-head">
                 <div className="record-header">
                     <div className="sl-profile-meta">No. {String(entry.dex).padStart(4, "0")}</div>
-                    <h2 id="sl-profile-name">{shown.name}</h2>
+                    <h2 id="sl-profile-name"><BattleMark kind={shown.gimmick}/>{shown.name}</h2>
                 </div>
                 <button type="button" className="record-close" onClick={close} autoFocus>Fechar</button>
             </header>
@@ -553,6 +554,8 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
             <div className="sl-filter-panel">
                 <DexSearch value={filters.search} onChange={search => setFilter({ search })} />
                 <DexGenerations value={filters.generation} onChange={generation => setFilter({ generation })} />
+                <details className="dex-more-filters sl-filter-more" key={mode}>
+                    <summary>Mais filtros <small role="status">{galleryCount(gallery)}</small></summary>
                 {mode==="with" && <div className="dex-segmented sl-mode-switch sl-options" role="group" aria-label="Opções de batalha">
                     {optionKinds(mode).filter(([k])=>k!=="base" && k!=="bond").map(([kind, label]) => {
                         const active = activeForms.includes(kind);
@@ -560,8 +563,6 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                             onClick={() => setFilter({ combo:"", gimmick: (active ? activeForms.filter(value => value !== kind) : [...activeForms.filter(k=>k!=="base" && k!=="bond"), kind]).join("+") })}>{label}</button>;
                     })}
                 </div>}
-                <details className="dex-more-filters sl-filter-more" key={mode}>
-                    <summary>Mais filtros <small role="status">{galleryCount(gallery)}</small></summary>
                     <div className="sl-filters">
                         <Choice label="Tipo" value={filters.type} empty="Todos" options={sortedTypes.map(type => [type, TYPE_NAMES[type]])} onChange={type => setFilter({ type })} />
                         <Choice label="Combinação" value={filters.combo} empty="Todas" options={availableCombos.map(key => [key, comboLabel(key)])} onChange={combo => setFilter({ combo })} />
@@ -582,14 +583,11 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
                     <header className="sl-tier-head"><h3 id={`sl-tier-${tier}`}>Tier {tier}</h3>
                         <span>{galleryCount(entries)}</span></header>
                     <div className="dex-grid sl-gallery">{entries.slice(0, visible).map(({ entry, shown }) => <DexEntryCard key={entry.id + ":" + (shown === entry ? "regular" : shown.optionKey)} className={"sl-card sl-kind-"+(shown.gimmick||"base")}
-                        number={shown.dex} name={shown.name} pokemonId={shown.pokemonId} spriteKey={shown.sprite}
-                        label={picking && !teamFull && shown === entry ? `Adicionar ${entry.name}` : `Consultar ${shown.name}`}
+                        heading={<span className="sl-card-heading"><span>{displayNumber(shown.ratings[mode].place)}º</span><BattleMark kind={shown.gimmick}/></span>}
+                        number={shown.dex} name={cardName(entry,shown)} pokemonId={shown.pokemonId} spriteKey={shown.sprite}
+                        label={`${displayNumber(shown.ratings[mode].place)}º · ${picking && !teamFull && shown === entry ? "Adicionar" : "Consultar"} ${shown.name}`}
                         onOpen={() => picking && !teamFull && shown === entry ? addEntry(entry) : setSelected({ entry, shown })}>
-                        <span className="sl-option-rank">{displayNumber(shown.ratings[mode].place)}º</span><span className="sl-card-types">{shown.types.map(type => <Type key={type} type={type} />)}</span>
-                        {shown !== entry && <span className="sl-card-gimmicks sl-linked-form">{SPECIAL_FORMS[shown.gimmick]}</span>}
-                        {shown === entry && mode === "with" && specialForms(entry).length > 0 && <span className="sl-card-gimmicks">
-                            {specialForms(entry).map(kind => SPECIAL_FORMS[kind]).join(" · ")}
-                        </span>}
+                        <span className="sl-card-types">{shown.types.map(type => <Type key={type} type={type} />)}</span>
                     </DexEntryCard>)}</div>
                     {visible < entries.length && <button className="dex-load-more room-secondary-button" type="button"
                         onClick={event => {

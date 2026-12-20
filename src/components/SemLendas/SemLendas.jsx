@@ -123,7 +123,7 @@ const RULES = [
     ["Batalhas", "No duelo, cada lado usa um Pokémon sem reservas. Em duplas, dois lutam juntos. Em grupo, três ou mais. No individual 6×6, cada treinador usa um por vez e pode trocar entre os seis."],
     ["Gimmicks", "Sem gimmicks, as mudanças naturais de forma continuam valendo. Com gimmicks, cada treinador pode usar uma Mega Evolução (incluindo Mega Z), um Z-Move, um Dynamax ou Gigantamax e uma Terastalização (incluindo Stellar) por batalha. Trocas e nocautes não renovam esses usos. Cada gimmick exige compatibilidade e ocupa a vaga do item quando depende dele. Z-Moves ficam indisponíveis durante Dynamax e Gigantamax."+
         (isOpen ? " Reversão Primitiva exige o orbe correspondente. Ultra Burst exige a fusão compatível e Ultranecrozium Z." : "")],
-    ["Battle Bond", "Só com gimmicks. A classificação e as estatísticas consideram Battle Bond quando os jogos oficiais oferecem essa habilidade à espécie. No modo Livre, a mesa também pode permitir que ela desperte durante a aventura. Cada dupla tem sua história, e nenhum ranking consegue prever a força desse laço. Battle Bond substitui a habilidade inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
+    ["Battle Bond", "Só com gimmicks. A classificação e as estatísticas consideram Battle Bond quando os jogos oficiais oferecem essa habilidade à espécie. No modo Livre, a mesa também pode permitir que ela desperte durante a aventura. O laço entre treinador e Pokémon cresce com o que os dois vivem juntos. Nenhum ranking pode prever quando ele vai despertar e seu impacto em uma batalha. Battle Bond substitui a habilidade inicial. Uma vez por batalha, após um nocaute direto, aumenta Ataque, Ataque Especial e Velocidade em um estágio."],
     ["Classificação", "Cada opção tem posição própria. Os quatro formatos têm o mesmo peso. Vale a menor média entre três grupos de adversários, com e sem itens comuns. Os tiers S, A, B, C e D começam em 90, 80, 70, 54 e 43. Abaixo de 43 fica o E. Empates seguem a Pokédex e o nome. Nas barras, o comprimento indica a colocação e a letra mostra a faixa do formato."],
 ];
 
@@ -229,7 +229,7 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                         {section === "overview" && <>
                             {customBond(shown) ? <section className="sl-tier-reading">
                                 <h3>Vínculo excepcional</h3>
-                                <p>O laço entre treinador e Pokémon cresce com o que os dois vivem juntos. Nenhum ranking pode prever quando ele vai despertar.</p>
+                                <p>O laço entre treinador e Pokémon cresce com o que os dois vivem juntos. Nenhum ranking pode prever quando ele vai despertar e seu impacto em uma batalha.</p>
                                 <p>{optionReading(entry, shown, mode)[0]}</p>
                             </section> : <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>{displayNumber(ranking.place)}º · Tier {ranking.tier}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>

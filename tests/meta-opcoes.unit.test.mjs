@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { buildOptions,optionTier,rankOptions } from "../src/core/metaGallery.js";
 import { semLendasData,openProfiles,semLendasBattleForms } from "../src/core/semLendas.js";
 import { nativeBond } from "../src/core/semLendasFormat.js";
+import { formatEnglishName } from "../src/core/names.js";
 import { optionReading } from "../src/core/semLendasTierText.js";
 import open from "../src/data/meta-opcoes-open.json" with {type:"json"};
 import restricted from "../src/data/meta-opcoes-restricted.json" with {type:"json"};
@@ -51,15 +52,37 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
             if(kind==="setup") assert.ok(required.length===2 && status.includes(required[0]),id);
             assert.equal(tier,optionTier(score));
             assert.ok(Math.abs(Math.min(100,Math.max(1,formats.reduce((a,b)=>a+b)/4))-score)<.056);
-            const text=optionReading(shown.entry||shown,shown,mode).join(" ");
-            if(shown.gimmick==="bond" && !entry.nativeBond) {
+            const paragraphs=optionReading(entry,shown,mode);
+            const text=paragraphs.join(" ");
+            const custom=shown.gimmick==="bond" && !entry.nativeBond;
+            assert.equal(paragraphs.length,custom ? 1 : 2,id);
+            assert.ok(paragraphs.every(p=>p.trim()===p && p.endsWith(".")),id+" "+text);
+            if(custom) {
+                assert.match(text,/Battle Bond/,id);
                 assert.equal(place,undefined);
                 assert.equal(places,undefined);
             } else {
+                const best=formats.indexOf(Math.max(...formats));
+                const context=["No duelo,","Em duplas,","Em grupo,","No individual 6×6,"][best];
+                assert.ok(text.startsWith(context),id+" "+text);
+                if(shown.gimmick==="dyna" || shown.gimmick==="gmax") {
+                    assert.match(text,/Max |Dynamax|Gigantamax/,id);
+                    assert.doesNotMatch(text,/nocaute instantâneo|forçar a troca|use Protect/i,id);
+                } else {
+                    // The displayed plan must use the actual evaluated sequence, even
+                    // when another utility move comes first in the compact data.
+                    const letters=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+                    const line=letters(paragraphs[0]);
+                    for(const move of required) {
+                        const label=formatEnglishName(semLendasData.moves[move]);
+                        assert.ok(line.includes(letters(label)),id+" "+label+" · "+paragraphs[0]);
+                    }
+                }
+                if(!best) assert.doesNotMatch(text,/seu parceiro|seus aliados|traga um aliado|rival precisa decidir se troca/i,id);
                 positions.push({place,orderScore});
                 assert.ok(places.every(n=>n>=1 && n<=all.length));
             }
-            assert.doesNotMatch(text,/a a opção|alcança o corte|undefined|NaN|null|\[object|pontos|\.\./,shown.name+" "+text);
+            assert.doesNotMatch(text,/a a opção|alcança o corte|undefined|\bNaN\b|\bnull\b|\[object|pontos|\.\.|Sem registro|itens comuns|\d+º|aumenta a Ataque\b|\s\s/,shown.name+" "+text);
         }
         positions.sort((a,b)=>a.place-b.place);
         for(const [i,r] of positions.entries()) {
@@ -84,4 +107,36 @@ test("true score breaks display ties before catalogue order, with no gaps from c
     const custom={...make(1,84.94),entry:{nativeBond:false},gimmick:"bond"};
     rankOptions({all:[low,custom,high,tied]},"with",(a,b)=>a.dex-b.dex);
     assert.deepEqual([tied,high,low,custom].map(p=>p.ratings.with.place),[1,2,3,undefined]);
+});
+
+function baseReading(id, key="restricted") {
+    const pool=key==="open" ? openProfiles : semLendasData.profiles;
+    const entry={...pool.find(p=>p.id===id),optionKey:"base"};
+    const formats=data[key].without[id+":base"].slice(1,5);
+    entry.ratings={without:{formats}};
+    return optionReading(entry,entry,"without");
+}
+
+test("the chosen follow-up distinguishes disruption from a safe switch",()=>{
+    const [deny,limit]=baseReading("morgrem");
+    const [switchOut,guard]=baseReading("grimmsnarl");
+    assert.match(deny,/Fake Out.*Taunt.*status/);
+    assert.match(limit,/Prankster.*Sombrio/);
+    assert.match(switchOut,/Fake Out.*Parting Shot.*aliado/);
+    assert.match(guard,/Prankster.*Sombrio/);
+});
+
+test("setup explains the attacking stat, the recipient and the risk in turn order",()=>{
+    const [pass,loss]=baseReading("smeargle");
+    assert.match(pass,/Spore.*Shell Smash.*Baton Pass.*aliado/);
+    assert.match(loss,/queda.*Defesas/);
+    assert.match(baseReading("forretress")[0],/Iron Defense.*Body Press.*Defesa/);
+    const [strike,cost]=baseReading("honchkrow");
+    assert.match(strike,/Nasty Plot.*Dark Pulse.*Ataque Especial/);
+    assert.match(cost,/Moxie.*encerra o duelo/);
+});
+
+test("an alternative must work against the blocker and on the suggested turn",()=>{
+    assert.match(baseReading("bulbasaur")[1],/Planta.*Sludge Wave.*supereficaz/);
+    assert.match(baseReading("slitherwing","open")[1],/abra com First Impression.*primeira rodada/);
 });

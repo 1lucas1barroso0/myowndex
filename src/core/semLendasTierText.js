@@ -3,6 +3,10 @@
 import { semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMoves, semLendasRanking, semLendasData } from "./semLendas.js";
 import { formatEnglishName } from "./names.js";
 
+import openEvidence from "../data/meta-leituras-open.json" with {type:"json"};
+import restrictedEvidence from "../data/meta-leituras-restricted.json" with {type:"json"};
+import { describeOption } from "./metaTactics.js";
+
 const types = { normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico", grass: "Planta",
     ice: "Gelo", fighting: "Lutador", poison: "Veneno", ground: "Terra", flying: "Voador",
     psychic: "Psíquico", bug: "Inseto", rock: "Pedra", ghost: "Fantasma", dragon: "Dragão",
@@ -1056,80 +1060,9 @@ export function semLendasBattleReading(entry, mode, shown=entry) {
     return [intro.replace("Tem muitas fraquezas.",danger.length?`É vulnerável a ${typeList(danger.slice(0,2))}.`:""), ...facts.slice(0,intro.length>120?1:2).map(sentence)].join(" ").trim();
 }
 
-import openEvidence from "../data/meta-leituras-open.json" with {type:"json"};
-import restrictedEvidence from "../data/meta-leituras-restricted.json" with {type:"json"};
-
-const formatContext=["no duelo","em duplas","em grupo","no individual 6×6"];
-const movesForReading=ids=>ids.map(i=>formatEnglishName(semLendasData.moves[i]));
-const strategy={
-    redirect:"desviar ataques do parceiro", pivot:"trocar de Pokémon sem perder a iniciativa", sleep:"negar ações pelo sono",
-    trap:"impedir a troca do adversário", setup:"preparar uma sequência de ataques", disrupt:"interromper a preparação adversária",
-    field:"controlar o campo", support:"proteger a equipe ou controlar a ordem das ações", sustain:"prolongar a permanência em campo",
-    pass:"preparar a entrada do próximo aliado", attrition:"vencer pelo desgaste", ohko:"buscar um nocaute imediato, com risco de errar",
-};
-const fieldPower={"Electric Surge":["electric","Electric Terrain"],"Grassy Surge":["grass","Grassy Terrain"],
-    "Psychic Surge":["psychic","Psychic Terrain"],Drizzle:["water","a chuva"],Drought:["fire","o sol"]};
-const maxNames={electric:"Max Lightning",fire:"Max Flare",water:"Max Geyser",grass:"Max Overgrowth",ice:"Max Hailstorm",
-    rock:"Max Rockfall",flying:"Max Airstream",dark:"Max Darkness",ghost:"Max Phantasm",normal:"Max Strike",bug:"Max Flutterby",
-    poison:"Max Ooze",fairy:"Max Starfall",dragon:"Max Wyrmwind",steel:"Max Steelspike",psychic:"Max Mindstorm",ground:"Max Quake",fighting:"Max Knuckle"};
-export function optionReading(entry,shown,mode) {
-    const rating=shown.ratings[mode];
-    const {formats}=rating;
-    const best=formats.indexOf(Math.max(...formats));
-    const [ability,element,attacks,utility,plan,required]=(entry.openRanking?openEvidence:restrictedEvidence)[mode+"|"+entry.id+":"+shown.optionKey];
-    const kind=shown.gimmick;
-    const isMax=kind==="dyna" || kind==="gmax";
-    const lines=[];
-    const primary=semLendasData.moves[attacks[0]?.[0]];
-    const [typ]=semLendasMoveClass(primary,shown.version)||[];
-    const primaryName=primary && formatEnglishName(primary);
-    const terrain=fieldPower[ability];
-    const effect=abilityFacts[ability?.toLowerCase().replaceAll(" ","-")];
-    const tera=types[element.toLowerCase()];
-    if(kind==="bond")lines.push("O primeiro nocaute direto aumenta Ataque, Ataque Especial e Velocidade. Battle Bond só rende depois dessa vitória e toma a vaga da habilidade que ajudaria a conquistá-la.");
-    else if(terrain && terrain[0]===typ) lines.push(ability+" ativa "+terrain[1]+" na entrada. "+primaryName+" aproveita esse reforço"+(shown.types.includes(typ)?" e o bônus de tipo":"")+" já na primeira ação.");
-    else if(effect && !["Imposter"].includes(ability))lines.push(effect+".");
-    if(["mega","primal","ultra"].includes(kind)||entry.stats[0]!==shown.stats[0]){
-        const delta=shown.stats.map((s,i)=>[i,s-entry.stats[i]]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-        if(delta.length)lines.push("A transformação muda "+delta.slice(0,2).map(([i])=>statNames[i]+" de "+entry.stats[i]+" para "+shown.stats[i]).join(" e ")+".");
-    }
-    if(kind==="tera") {
-        const removed=Object.keys(types).filter(t=>semLendasMatchup(t,entry.types)>1 && semLendasMatchup(t,[element.toLowerCase()])<=1);
-        lines.push("Tera "+tera+(removed.length?" elimina a fraqueza a "+typeList(removed.slice(0,2)):entry.types.includes(element.toLowerCase())?" reforça o bônus ofensivo desse tipo":" substitui as defesas originais")+" e preserva os bônus ofensivos originais.");
-    }
-    if(kind==="stellar")lines.push("Stellar mantém as resistências e fraquezas originais. O ganho vem de reforçar ataques de tipos diferentes.");
-    if(kind==="z")lines.push("O cristal de "+tera+" concentra o efeito em uma ação e ocupa a vaga de outro item durante a batalha inteira.");
-    if(isMax) {
-        const move=shown.signature && shown.signature[0]===typ?shown.signature[1]:maxNames[typ];
-        lines.push((move&&primaryName?primaryName+" vira "+move+". ":"")+"O HP extra dá margem para atacar sob pressão, mas os golpes de status viram Max Guard enquanto durar a transformação.");
-    }
-    if(attacks.length){
-        const second=attacks[1];
-        const alt=second && movesForReading([second[0]])[0];
-        const nextType=second && semLendasMoveClass(semLendasData.moves[second[0]],shown.version)?.[0];
-        const variable=["tera-blast","judgment","multi-attack","revelation-dance","techno-blast","weather-ball","terrain-pulse"];
-        const coverage=typ && nextType && !isMax && !variable.includes(primary) && !variable.includes(semLendasData.moves[second[0]]) &&
-            Object.keys(types).find(t=>semLendasMatchup(typ,[t])<=0.5 && semLendasMatchup(nextType,[t])>1);
-        if(coverage) lines.push("Contra o tipo "+types[coverage]+", prefira "+alt+" a "+primaryName+" para explorar a fraqueza do alvo.");
-        else if(!isMax && primaryName && !lines.some(line=>line.includes(primaryName)))
-            lines.push("A principal opção de dano "+formatContext[best]+" é "+primaryName+".");
-    } else if(ability==="Imposter")lines.push("A pressão depende do adversário copiado. O HP continua sendo o de "+entry.name+", o que limita as trocas de golpes.");
-    else lines.push("O conjunto avaliado não gerou dano direto. Sem um aliado para aproveitar a abertura, fica difícil encerrar o confronto.");
-    const technique=techniques.find(([m])=>utility.some(i=>semLendasData.moves[i]===m));
-    let tip="";
-    if(!isMax && technique) tip=technique[1]+".";
-    else if(!isMax && required.length && strategy[plan]) {
-        const tools=movesForReading(required.slice(0,2)).join(" e ");
-        tip="Use "+tools+" para "+strategy[plan]+".";
-        if(plan==="redirect" && (best===1 || best===2)) tip+=" Assim, o parceiro pode se preparar enquanto você atrai os golpes que aceitam redirecionamento.";
-    }
-    const defensive=kind==="tera"?[element.toLowerCase()]:shown.types;
-    const weak=Object.keys(types).map(t=>[t,semLendasMatchup(t,defensive)]).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
-    if(!tip && weak.length){
-        const [type,mult]=weak[0];
-        tip="Pela tipagem, golpes de "+types[type]+" causam dano ×"+mult+".";
-        if(best===3) tip+=" Guarde uma troca que resista a esse tipo.";
-        if(best===1 || best===2) tip+=" Um parceiro que pressione atacantes desse tipo ajuda a manter "+entry.name+" em campo.";
-    }
-    return [lines.join(" "),tip].filter(Boolean);
+const vocabulary = { types, statNames, techniques, abilityFacts, maxEffects };
+export function optionReading(entry, shown, mode) {
+    const source = entry.openRanking ? openEvidence : restrictedEvidence;
+    const evidence = source[mode + "|" + entry.id + ":" + shown.optionKey];
+    return describeOption(entry, shown, mode, evidence, vocabulary);
 }

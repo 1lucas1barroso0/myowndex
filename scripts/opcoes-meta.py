@@ -32,6 +32,9 @@ def options(i,context):
         out[str(n)]=prepare_profile(q,context)
     return out
 
+def ranked_keys(raw,opts):
+    return [k for k in opts if k!='bond' or raw['id']=='greninja']
+
 def worker(args):
     context,equip=args
     os.environ['AUDIT_NO_ITEMS']=str(equip)
@@ -48,7 +51,7 @@ def worker(args):
         field=[]
         for raw,o in zip(ELENCO,opts):
             seed=int(hashlib.sha256(raw['id'].encode()).hexdigest()[:8],16)
-            keys=list(o)
+            keys=ranked_keys(raw,o)
             field.append(o[keys[(seed+ROLES.index(context))%len(keys)]])
         direct,team,eligible=against(field,field)
         avg=(direct*WEIGHTS).sum(1)

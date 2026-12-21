@@ -71,46 +71,66 @@ ITEM_REGISTRY=json.loads((ROOT.parent/'src/data/sem-lendas-held-items.json').rea
 USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENCO])
 MECHANICS = {m: set(flags) for m,flags in DATA["mechanics"].items()}
 # Verified Sheer Force affected moves; utility scores are not secondary-effect flags.
-SHEER_FORCE=set('airslash ancientpower astonish bite blizzard bodyslam bounce breakingswipe bubble bubblebeam bugbuzz bulldoze burningjealousy chargebeam chillingwater confusion crunch crushclaw darkpulse dragonrush dragonbreath dynamicpunch earthpower ember esperwing extrasensory fakeout fireblast firefang firepunch flamecharge flamewheel flamethrower flareblitz flashcannon focusblast forcepalm gunkshot headbutt heatwave hurricane icebeam icefang icepunch iciclecrash icywind ironhead irontail lavaplume liquidation lowsweep lunge metalclaw mudbomb muddywater mudshot mudslap mysticalfire playrough poisonfang poisonjab poisonsting poisontail pounce poweruppunch psybeam psychic psychicnoise razorshell rockclimb rockslide rocksmash rocktomb sandsearstorm scald scorchingsands secretpower shadowball signalbeam skittersmack skyattack sludgebomb sludgewave snarl snore steelwing stomp stoneaxe strugglebug throatchop thunder thunderfang thunderbolt thunderpunch trailblaze twister upperhand waterpulse waterfall zapcannon zenheadbutt acid acidspray alluringvoice anchorshot appleacid aquastep aurawheel aurorabeam axekick barbbarrage bittermalice blazekick blazingtorque bleakwindstorm blueflare boltstrike boneclub buzzybuzz ceaselessedge chatter clangoroussoulblaze combattorque constrict crosspoison diamondstorm direclaw discharge dizzypunch doubleironbash drumbeating eeriespell electroshot electroweb energyball fierydance fierywrath firelash floatyfall freezedry freezeshock freezingglare genesissupernova glaciate gravapple heartstamp hyperfang iceburn infernalparade inferno leaftornado lick luminacrash lusterpurge magicaltorque malignantchain matchagotcha meteormash mirrorshot mistball moonblast mortalspin mountaingale mysticalpower needlearm nightdaze noxioustorque nuzzle octazooka ominouswind orderup powdersnow psyshieldbash pyroball rapidspin relicsong rollingkick sacredfire saltcure searingshot seedflare shadowbone shellsidearm silverwind sizzlyslide sludge smog spark sparklingaria spiritbreak spiritshackle splishysplash springtidestorm steameruption steamroller stokedsparksurfer strangesteam syrupbomb thundershock thunderouskick torchsong triattack triplearrows tropkick twineedle volttackle wickedtorque wildboltstorm zingzap'.split())
+SHEER_FORCE=set('airslash ancientpower astonish bite blizzard bodyslam bounce breakingswipe bubble bubblebeam bugbuzz bulldoze burningjealousy chargebeam chillingwater confusion crunch crushclaw darkpulse dragonrush dragonbreath dynamicpunch earthpower ember esperwing extrasensory fakeout fireblast firefang firepunch flamecharge flamewheel flamethrower flareblitz flashcannon focusblast forcepalm gunkshot headbutt heatwave hurricane icebeam icefang icepunch iciclecrash icywind ironhead irontail lavaplume liquidation lowsweep lunge metalclaw mudbomb muddywater mudshot mudslap mysticalfire playrough poisonfang poisonjab poisonsting poisontail pounce poweruppunch psybeam psychic psychicnoise razorshell rockclimb rockslide rocksmash rocktomb sandsearstorm scald scorchingsands secretpower shadowball signalbeam skittersmack skyattack sludgebomb sludgewave snarl snore steelwing stomp stoneaxe strugglebug throatchop thunder thunderfang thunderbolt thunderpunch trailblaze twister upperhand waterpulse waterfall zapcannon zenheadbutt acid acidspray alluringvoice anchorshot appleacid aquastep aurawheel aurorabeam axekick barbbarrage bittermalice blazekick blazingtorque bleakwindstorm blueflare boltstrike boneclub buzzybuzz ceaselessedge chatter clangoroussoulblaze combattorque constrict crosspoison diamondstorm direclaw discharge dizzypunch doubleironbash drumbeating eeriespell electroshot electroweb energyball fierydance fierywrath firelash floatyfall freezeshock freezingglare genesissupernova glaciate gravapple heartstamp hyperfang iceburn infernalparade inferno leaftornado lick luminacrash lusterpurge magicaltorque malignantchain matchagotcha meteormash mirrorshot mistball moonblast mortalspin mountaingale mysticalpower needlearm nightdaze noxioustorque nuzzle octazooka ominouswind orderup powdersnow psyshieldbash pyroball rapidspin relicsong rollingkick sacredfire saltcure searingshot seedflare shadowbone shellsidearm silverwind sizzlyslide sludge smog spark sparklingaria spiritbreak spiritshackle splishysplash springtidestorm steameruption steamroller stokedsparksurfer strangesteam syrupbomb thundershock thunderouskick torchsong triattack triplearrows tropkick twineedle volttackle wickedtorque wildboltstorm zingzap'.split())
 HIGH_CRIT=set("aeroblast aircutter aquacutter attackorder blazekick crabhammer crosschop crosspoison drillrun esperwing karatechop leafblade nightslash poisontail psychocut razorleaf razorwind shadowclaw slash spacialrend stoneedge triplearrows snipeshot".split())
 MULTI_HIT = set("armthrust barrage bonesrush bonerush bulletseed cometpunch doubleslap furyattack furyswipes iciclespear pinmissile rockblast scaleshot spikecannon tailslap watershuriken".split())
-def raw_move_powers():
-    catalog=json.loads((ROOT.parent/'public/catalog/v1/move.json').read_text())['entries']
-    patch=json.loads((ROOT.parent/'src/data/champions-patch-1-3-0.json').read_text())['moves']
-    by_move={k.replace('-',''): (k,v.get('battleData',{})) for k,v in catalog.items()}
-    result={}
-    for k in CARTAS:
+# The version chooses legal moves, not obsolete combat properties.
+def current_cards():
+    def read(path): return json.loads((ROOT.parent/path).read_text())
+    catalog=read('public/catalog/v1/move.json')['entries']
+    changes=[read('src/data/'+name+'.json')['moves'] for name in
+             ('champions-move-overrides','current-battle-reference','champions-patch-1-3-0')]
+    by_move={}
+    for name,entry in catalog.items():
+        meta=entry.get('battleData',{})
+        detail={**meta.get('base',{}),**meta.get('champions',{})}
+        for layer in changes: detail.update(layer.get(name,{}))
+        by_move[name.replace('-','').replace('visegrip','vicegrip')]=detail
+    powers,accuracy,sure={}, {},set()
+    for k,row in CARTAS.items():
         v,m=k.split(':',1)
-        version=DATA['versions'].get(v,{})
-        name,meta=by_move.get(m,('',{}))
-        if not meta.get('base') or version.get('name') in ('legends-arceus','legends-za','mega-dimension'): continue
-        details=dict(meta['base'])
-        for gen in range(8,version.get('generation',9)-1,-1): details.update(meta.get(f'gen{gen}',{}))
-        special={'champions':'champions','lets-go-pikachu-lets-go-eevee':'letsgo','brilliant-diamond-shining-pearl':'bdsp'}.get(version.get('name'))
-        if special: details.update(meta.get(special,{}))
-        if special=='champions': details.update(patch.get(name,{}))
-        if details.get('basePower'): result[k]=details['basePower']
-    return result
-RAW_POWER=raw_move_powers()
-# Card power includes accuracy; No Guard removes only that loss.
-def raw_accuracy():
-    catalog=json.loads((ROOT.parent/'public/catalog/v1/move.json').read_text())['entries']
-    patch=json.loads((ROOT.parent/'src/data/champions-patch-1-3-0.json').read_text())['moves']
-    by_move={k.replace('-',''):(k,v.get('battleData',{})) for k,v in catalog.items()}
-    result={}
-    for key in CARTAS:
-        v,m=key.split(':',1); version=DATA['versions'].get(v,{})
-        name,meta=by_move.get(m,('',{}))
-        if not meta.get('base') or version.get('name') in ('legends-arceus','legends-za','mega-dimension'): continue
-        details=dict(meta['base'])
-        for gen in range(8,version.get('generation',9)-1,-1): details.update(meta.get(f'gen{gen}',{}))
-        special={'champions':'champions','lets-go-pikachu-lets-go-eevee':'letsgo','brilliant-diamond-shining-pearl':'bdsp'}.get(version.get('name'))
-        if special: details.update(meta.get(special,{}))
-        if special=='champions': details.update(patch.get(name,{}))
-        acc=details.get('accuracy')
-        if isinstance(acc,(int,float)) and not isinstance(acc,bool): result[key]=acc
-    return result
-RAW_ACCURACY=raw_accuracy()
+        rule=by_move.get(m,{})
+        if not rule: continue
+        row[0]=rule.get('category',row[0])
+        row[1]=rule.get('type',row[1])
+        row[5]=rule.get('priority',row[5])
+        acc=rule.get('accuracy',100)
+        if acc is True or acc is None:
+            sure.add(m)
+            acc=100
+        accuracy[k]=acc
+        bp=rule.get('basePower',0)
+        if bp: powers[k]=bp
+    # Keep the audit's recoil, multi-hit and conditional discounts. Use the
+    # current Champions card if present; otherwise use the newest legal card.
+    next_name={n.replace('-','').replace('visegrip','vicegrip'):n for n in catalog}
+    by_name={}
+    for k,row in CARTAS.items():
+        v,m=k.split(':',1)
+        if int(v) in (24,30,31): continue
+        if m not in by_name or int(v)>by_name[m][0]: by_name[m]=(int(v),row.copy())
+    for k,row in CARTAS.items():
+        v,m=k.split(':',1)
+        if m in by_name:
+            row[2:5]=by_name[m][1][2:5]
+        bp=powers.get(k)
+        if bp and m in by_move and row[0]!='Status':
+            # Preserve discounts relative to the original power and accuracy.
+            source=by_name.get(m,(int(v),))[0]
+            name=next_name.get(m)
+            if not name: continue
+            meta=catalog[name].get('battleData',{})
+            old=dict(meta.get('base',{}))
+            if source==32:
+                old.update(meta.get('champions',{}))
+                old.update(changes[-1].get(name,{}))
+            elif source in (24,30,31): continue
+            old_acc=old.get('accuracy',100)
+            if old_acc is True or old_acc is None: old_acc=100
+            if old.get('basePower') and old_acc:
+                row[2]*=bp/old['basePower']*accuracy[k]/old_acc
+    return powers,accuracy,sure
+RAW_POWER,RAW_ACCURACY,SURE_MOVES=current_cards()
 SPREAD_MOVES=set('earthquake rockslide heatwave discharge blizzard dazzlinggleam muddywater surf hypervoice snarl waterspout eruption expandingforce makeitrain sludgewave petalblizzard razorleaf bulldoze icywind electroweb breaking swipe'.replace('breaking swipe','breakingswipe').split())
 DANO_INDIRETO={'willowisp','toxic','leechseed','sandstorm','stealthrock','spikes','toxicspikes','saltcure'}
 PESO_ALVO={'lowkick','grassknot'}
@@ -404,7 +424,7 @@ def golpes(p, pool, target):
             if p.gmax_type==t and p.key in ('rillaboom','cinderace','inteleon'): power=160
         elif m in CONDITIONS and not (m in ('solarbeam','solarblade') and own_weather=='Fire'):
             power*=CONDITIONS[m]
-        if m=='blizzard' and own_weather=='Ice' and not p.is_max: power /= .7
+
         # Cards already include a generic recoil discount; these moves
         # specifically spend half of maximum HP, limiting a two-action window.
         if m in ('steelbeam','mindblown','chloroblast') and not p.is_max: power*=.75
@@ -474,7 +494,7 @@ def golpes(p, pool, target):
         if TYPE_BOOST_ITEMS.get(item)==t: power=np.asarray(power)*1.2
         if (item=='muscleband' and not c) or (item=='wiseglasses' and c): power=np.asarray(power)*1.1
         if p.ability=='Water Bubble' and t=='Water': power=np.asarray(power)*2
-        if item=='widelens' or p.ability=='Compound Eyes': power=np.asarray(power)*1.05
+
         contact='contact' in MECHANICS.get(m,()) and not p.is_max and p.kind!='Z-Move'
         if p.ability in BYPASS or p.ability=='Neutralizing Gas': effectiveness=target.suppressed[:,j]
         elif p.ability in GHOST_BYPASS and t in ('Normal','Fighting'): effectiveness=target.spectral[:,j]
@@ -506,10 +526,18 @@ def golpes(p, pool, target):
         # Numeric accuracy requires a contest; Max/Z and moves without
         # numerical accuracy bypass it. Cards include accuracy as an estimate.
         acc=RAW_ACCURACY.get(f'{p.cards_version}:{m}',100)
-        sure=p.is_max or m==crystal or m in ('swift','aerialace','magicalleaf','shockwave','shadowpunch','disarmingvoice','smartstrike','feintattack','aurasphere','whirlwind','hyperspacehole','hyperspacefury','flowertrick','trumpcard','struggle')
+        sure=p.is_max or m==crystal or (m=='blizzard' and own_weather=='Ice') or m in SURE_MOVES or m in ('swift','aerialace','magicalleaf','shockwave','shadowpunch','disarmingvoice','smartstrike','feintattack','aurasphere','whirlwind','hyperspacehole','hyperspacefury','flowertrick','trumpcard','struggle')
         defense=target.contest[:,c]
-        chance=1. if sure else contest_probability(metric,defense)
-        precision=1. if sure or p.ability=='No Guard' else min(1,acc/100)
+        if not hasattr(target,'_memo'):
+            object.__setattr__(target,'_memo',{})
+        memo=target._memo
+        mk=(c,float(metric)) if np.ndim(metric)==0 else None
+        if sure: chance,basecrit=1.,0.
+        elif mk in memo: chance,basecrit=memo[mk]
+        else:
+            chance,basecrit=contest_probability(metric,defense),contest_critical_probability(metric,defense)
+            if mk is not None: memo[mk]=(chance,basecrit)
+        precision=1. if sure or p.ability=='No Guard' else min(1,acc/100*(1.1 if item=='widelens' else 1)*(1.3 if p.ability=='Compound Eyes' else 1))
         if 0<acc<100 and not p.is_max and m!=crystal: power=np.asarray(power)*100/acc
         reduction=np.ones(N)
         if c: reduction*=np.where(target.defense_item=='assaultvest',2/3,1.)
@@ -521,7 +549,7 @@ def golpes(p, pool, target):
             fraction=np.minimum(1,np.maximum(1,np.floor(fixed/8+.5))/target.rpg_hp) if fixed is not None else .40
             result.append((m,np.log1p(3*fraction*(effectiveness>0)*availability*chance*precision)))
         else:
-            crit_chance=0. if sure else contest_critical_probability(metric,defense)
+            crit_chance=basecrit
             # Enhanced criticals are a second roll only after a valid hit, never
             # a substitute for its contest. Declarations have no natural d6 crit.
             guaranteed=m in ("stormthrow","frostbreath","zippyzap","surgingstrikes","wickedblow","flowertrick") and not p.is_max and m!=crystal
@@ -529,7 +557,8 @@ def golpes(p, pool, target):
             extra=1. if guaranteed or stage>=3 else .5 if stage==2 else .13 if stage==1 else 0.
             crit_chance=crit_chance+(chance-crit_chance)*extra
             if p.ability not in BYPASS and p.ability!='Neutralizing Gas':
-                crit_chance=crit_chance*~np.isin(target.abilities,['Battle Armor','Shell Armor'])
+                if 'crit' not in memo: memo['crit']=~np.isin(target.abilities,['Battle Armor','Shell Armor'])
+                crit_chance=crit_chance*memo['crit']
             normal=expected_direct(power,boost,effectiveness,reduction,target.rpg_hp,(chance-crit_chance)*precision,target.survival)
             critical=expected_direct(power,boost*1.5,effectiveness,reduction,target.rpg_hp,crit_chance*precision,target.survival,critical=True)
             fraction=normal+critical
@@ -695,8 +724,6 @@ def best_legal_profile(i,p,context,mode):
     if p.kind in ('Mega','Mega Z'): return selecionar(i,p,context)
     abilities=tuple(dict.fromkeys([p.ability,*ELENCO[i]['abilities']]))
     if mode=='without': abilities=tuple(a for a in abilities if a!='Battle Bond')
-    if mode=='with' and context!='duelo' and os.environ.get('AUDIT_BOND')=='1':
-        abilities=tuple(dict.fromkeys((*abilities,'Battle Bond')))
     if len(abilities)==1: return selecionar(i,replace(p,ability=abilities[0]),context)
     def quality(option):
         attack=golpes(option,option.pool,NORMAL)
@@ -1135,10 +1162,6 @@ def evaluate(mode):
     if intrinsic_path:
         intrinsic=np.load(intrinsic_path+'-'+mode+'.npz')
         results=[(.5*matrix+.5*intrinsic[f'arr_{k}']) for k,matrix in enumerate(results)]
-    if mode=='with' and os.environ.get('AUDIT_BOND_MATRICES'):
-        # One exceptional opportunity among six slots, not a guaranteed ability.
-        with np.load(os.environ['AUDIT_BOND_MATRICES']+'-with.npz') as bond:
-            results=[(5*matrix+bond[f'arr_{k}'])/6 for k,matrix in enumerate(results)]
     return rank_matrices(mode,results)
 
 def rank_matrices(mode,results):

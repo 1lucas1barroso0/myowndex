@@ -430,7 +430,7 @@ return function MetaView({ experienceMode, draft, setDraft, onCreateBox, switchW
             query: filters.search, generation: filters.generation, variantMode: "separate",
         }));
         return metaGalleryRows({regular:profiles, transformed:kinds.includes("bond") ? catalog[mode].extra : choices[mode].extra, mode, kinds,
-            compare:(a,b)=>customBond(a) || customBond(b) ? Number(customBond(a))-Number(customBond(b)) || a.dex-b.dex : compareRank(mode),
+            compare:(a,b)=>customBond(a) || customBond(b) ? Number(customBond(a))-Number(customBond(b)) || a.dex-b.dex : a.ratings[mode].place-b.ratings[mode].place,
             matches:(entry,shown)=>(matched.has(entry.id) || matchedForms.has(shown))
                 && (!filters.type || shown.types.includes(filters.type))
                 && (!filters.tier || (!customBond(shown) && semLendasRanking(shown,mode).tier===filters.tier))

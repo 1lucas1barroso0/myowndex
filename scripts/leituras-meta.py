@@ -14,7 +14,7 @@ def replay(context):
         field=[]
         for raw,o in zip(ELENCO,opts):
             seed=int(hashlib.sha256(raw['id'].encode()).hexdigest()[:8],16)
-            field.append(o['base' if mode=='without' else list(o)[(seed+ROLES.index(context))%len(o)]])
+            field.append(o['base' if mode=='without' else ranked_keys(raw,o)[(seed+ROLES.index(context))%len(ranked_keys(raw,o))]])
         target=alvo(field)
         for i,(raw,o) in enumerate(zip(ELENCO,opts)):
             for key,p in o.items():

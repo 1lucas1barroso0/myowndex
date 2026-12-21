@@ -26,7 +26,9 @@ for group in ['restricted','open']:
         values=np.asarray([list(r.values()) for r in rows]).reshape(4,2,len(keys),3).mean(1)
         # Each regular representative supplies one mean, regardless of build count.
         groups={}
-        for i,k in enumerate(keys):groups.setdefault(k.split(':')[0],[]).append(i)
+        for i,k in enumerate(keys):
+            if k.endswith(':bond') and k!='greninja:bond': continue
+            groups.setdefault(k.split(':')[0],[]).append(i)
         center=np.mean([values[:,indices,:].mean(1) for indices in groups.values()],axis=0)[:,None,:]
         values=70+48*(values-center)
         assert np.isfinite(values).all()

@@ -85,11 +85,28 @@ export const normalizeTraitState = (value, currentItem = "", currentAbility = ""
         },
         ability: {
             id: abilityId,
+            ...(abilityId && abilityId === traitSlug(value?.ability?.id) && value?.ability?.beforeSwap
+                ? { beforeSwap: traitSlug(value.ability.beforeSwap).slice(0, 80) } : {}),
             suppressed: Boolean(value?.ability?.suppressed && abilityId),
             suppressionReason: abilityId ? asText(value?.ability?.suppressionReason).slice(0, 160) : "",
         },
         markers: [...new Set(asArray(value?.markers).map(traitSlug).filter(Boolean))].slice(0, 24),
         history: normalizeTraitHistory(value?.history),
+    };
+};
+
+// Keep the ability held before the first exchange. Repeated swaps must not
+// overwrite it or clear unrelated item, choice and once-per-battle markers.
+export const exchangeAbility = (token, ability) => {
+    const state = normalizeTraitState(token.traitState, token.item, token.ability);
+    const original = state.ability.beforeSwap || state.ability.id;
+    const id = traitSlug(ability);
+    return {
+        ...token, ability: id,
+        traitState: { ...state, ability: {
+            id, suppressed: false, suppressionReason: "",
+            ...(original && original !== id ? { beforeSwap: original } : {}),
+        } },
     };
 };
 
@@ -362,6 +379,7 @@ const ABILITY_PROFILES = Object.freeze({
     "dry-skin": profile("dry-skin", "Absorve Water, recupera HP na chuva e sofre com sol e Fire.", "Water, clima ou Fire", "automatic"),
     "battle-bond": profile("battle-bond", "Uma vez por batalha, um nocaute eleva Ataque, Ataque Especial e Velocidade em um estágio na referência atual.", "Nocaute causado", "automatic"),
     "color-change": profile("color-change", "Ao sofrer dano, assume o tipo do movimento recebido.", "Dano direto", "automatic"),
+    contrary: profile("contrary", "Inverte os aumentos e as reduções de atributos, inclusive os dos próprios golpes. Preserva os estágios já acumulados e os bônus Z de movimentos de estado.", "Mudança de estágio", "automatic"),
     "costar": profile("costar", "Copia os estágios do aliado ao entrar em campo.", "Entrada em campo", "contextual"),
     "commander": profile("commander", "Tatsugiri entra na boca de Dondozo aliado, que ganha dois estágios nos cinco atributos de combate. Tatsugiri fica protegido e não age; Dondozo não pode trocar.", "Entrada da dupla em campo", "automatic"),
     "water-compaction": profile("water-compaction", "Eleva a Defesa em dois estágios após sofrer dano de Water.", "Dano direto de Water", "automatic"),

@@ -33,6 +33,7 @@ import {
 import {
     assignHeldItem,
     consumeHeldItem,
+    exchangeAbility,
     getAccuracyTraitModifiers,
     addCriticalFocus,
     getSurvivalTrait,
@@ -194,6 +195,14 @@ export const applyStageChange = (token, stat, change) => {
     return { ...next, stats: calculateStagedStats(next) };
 };
 
+// Invert a new battle effect before clamping, never a stored stage, a manual
+// correction, a copied stat map, or the extra bonus of a status Z-Move.
+const hasContrary = token => traitSlug(token?.ability) === "contrary" && isAbilityActive(token);
+export const applyEffectStageChange = (token, stat, change, moveUser = null) => {
+    const invert = hasContrary(token) && !(moveUser && moveUser.id !== token.id && bypassesDefensiveAbility(moveUser, token));
+    return applyStageChange(token, stat, invert ? -change : change);
+};
+
 // Copy an opponent's actual positive stage changes, not its total stages.
 export const applyMirrorHerbs = (before, after, round = 0) => {
     const previous = new Map(before.map(token => [token.id, token]));
@@ -207,10 +216,11 @@ export const applyMirrorHerbs = (before, after, round = 0) => {
     return after.map(token => {
         if (token.currentHp <= 0 || !token.side || token.side === "neutral" || !isHeldItemActive(token) || traitSlug(token.item) !== "mirror-herb") return token;
         const current = normalizeStageMap(token.stages);
-        const selected = boosts.find(event => event.token.side !== token.side && event.changes.some(([stat]) => current[stat] < 6));
+        const selected = boosts.find(event => event.token.side !== token.side && event.changes.some(([stat]) =>
+            hasContrary(token) ? current[stat] > -6 : current[stat] < 6));
         if (!selected) return token;
         let next = consumeHeldItem(token, { reason: "Mirror Herb copiou aumentos de "+selected.token.name, round }).token;
-        for (const [stat, change] of selected.changes) next = applyStageChange(next, stat, change);
+        for (const [stat, change] of selected.changes) next = applyEffectStageChange(next, stat, change);
         return recordTraitEvent(next, {kind:"item",sourceId:"mirror-herb",label:"Aumentos copiados",detail:"Mirror Herb copiou "+selected.token.name,round});
     });
 };
@@ -298,6 +308,12 @@ export const getSelectableMoveTargets = (tokens, attacker, move) => {
     if (profile.scope === "ally") return source.filter(token => token.id !== attacker.id && sameSide(token, attacker));
     if (profile.scope === "ally-or-self") return source.filter(token => sameSide(token, attacker));
     const opponents = source.filter(token => opposingSide(token, attacker));
+    if (profile.name === "selected-pokemon" && ["skill-swap", "spicy-extract"].includes(normalizeSlug(move?.name))) {
+        // Preserve the usual first opponent while also offering legal partners.
+        const partners = source.filter(token => token.id !== attacker.id && sameSide(token, attacker) && !token.hidden && !token.captured);
+        return opponents.length ? [...opponents, ...partners]
+            : source.filter(token => token.id !== attacker.id && !token.hidden && !token.captured);
+    }
     return opponents.length ? opponents : source.filter(token => token.id !== attacker.id);
 };
 
@@ -1158,7 +1174,7 @@ export const applyMoveConsequences = ({
             supportedChanges.forEach(entry => {
                 const stat = entry.stat.name;
                 const before = normalizeStageMap(changedTarget.stages)[stat];
-                changedTarget = applyStageChange(changedTarget, stat, entry.change);
+                changedTarget = applyEffectStageChange(changedTarget, stat, entry.change, attacker);
                 const after = normalizeStageMap(changedTarget.stages)[stat];
                 stageChanges.push({
                     tokenId: changedTarget.id,
@@ -1185,7 +1201,7 @@ export const applyMoveConsequences = ({
     const applyTraitStage = (entity, stat, change, sourceKind, sourceId, detail) => {
         if (!entity || !STAGE_STAT_KEYS.includes(stat) || !change) return entity;
         const before = normalizeStageMap(entity.stages)[stat];
-        let changed = applyStageChange(entity, stat, change);
+        let changed = applyEffectStageChange(entity, stat, change);
         const after = normalizeStageMap(changed.stages)[stat];
         if (after === before) return entity;
         changed = recordTraitEvent(changed, {
@@ -1481,12 +1497,11 @@ export const applyMoveConsequences = ({
         specialChange = { kind: "swap-items", targetId: target.id };
     }
 
-    if (moveConnected && moveName === "skill-swap" && target) {
-        const attackerAbility = attacker.ability || "";
-        const targetAbility = target.ability || "";
-        replaceEntity(attacker.id, { ...attacker, ability: targetAbility, traitState: normalizeTraitState({ item: attacker.traitState?.item, history: attacker.traitState?.history }, attacker.item, targetAbility) });
-        replaceEntity(target.id, { ...target, ability: attackerAbility, traitState: normalizeTraitState({ item: target.traitState?.item, history: target.traitState?.history }, target.item, attackerAbility) });
-        specialNarratives.push(`${attacker.name} e ${target.name} trocaram suas habilidades.`);
+    if (moveConnected && moveName === "skill-swap" && target && target.id !== attacker.id && attacker.ability && target.ability) {
+        const previous = attacker.ability;
+        replaceEntity(attacker.id, exchangeAbility(attacker, target.ability));
+        replaceEntity(target.id, exchangeAbility(target, previous));
+        specialNarratives.push(`${attacker.name} ficou com ${formatName(attacker.ability)} e ${target.name} com ${formatName(target.ability)}. Cada um recupera sua habilidade ao sair de campo.`);
         specialChange = { kind: "swap-abilities", targetId: target.id };
     }
 

@@ -30,6 +30,7 @@ import {
 import {
     adjustMoveAccuracy,
     applyStageChange,
+    applyEffectStageChange,
     applyMirrorHerbs,
     calculateStagedStats,
     clearHitKillSurvivalGrace,
@@ -634,7 +635,7 @@ export const activateCommanderPairs = (tokens, round=0) => {
         if(hosts.length!==1)continue;
         const host=hosts[0],form=guest.speciesName==="tatsugiri"?"tatsugiri-curly":guest.speciesName;
         let boosted={...host,volatileEffects:[...normalizeVolatileEffects(host.volatileEffects),{id:"commander-host",sourceTokenId:guest.id,sourceName:guest.name,sourceMove:form,turns:null}]};
-        for(const stat of ["attack","defense","special-attack","special-defense","speed"])boosted=applyStageChange(boosted,stat,2);
+        for(const stat of ["attack","defense","special-attack","special-defense","speed"])boosted=applyEffectStageChange(boosted,stat,2);
         boosted=recordTraitEvent(boosted,{kind:"ability",sourceId:"commander",label:"Commander ativo",detail:guest.name+" entrou na boca de "+host.name,round});
         const swallowed=recordTraitEvent({...guest,volatileEffects:[...normalizeVolatileEffects(guest.volatileEffects),{id:"commander-guest",sourceTokenId:host.id,sourceName:host.name,sourceMove:"commander",turns:null}]},{kind:"ability",sourceId:"commander",label:"Protegido por Dondozo",detail:"Não pode agir ou ser alvo enquanto estiver na boca de "+host.name,round});
         result=result.map(token=>token.id===host.id?boosted:token.id===guest.id?swallowed:token);
@@ -745,12 +746,11 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
                 if (intimidateImmunities.has(targetAbility)) {
                     return recordTraitEvent(candidate, { kind: "ability", sourceId: targetAbility, label: "Intimidate impedido", detail: `${candidate.name} preservou o Ataque`, round: room.round });
                 }
-                const direction = targetAbility === "contrary" ? 1 : -1;
-                let changed = applyStageChange(candidate, "attack", direction);
+                let changed = applyEffectStageChange(candidate, "attack", -1);
                 if (targetAbility === "defiant") changed = applyStageChange(changed, "attack", 2);
                 if(isHeldItemActive(changed) && traitSlug(changed.item)==="adrenaline-orb" && normalizeStageMap(changed.stages).speed<6) {
                     changed=consumeHeldItem(changed,{reason:"Adrenaline Orb reagiu a Intimidate",round:room.round}).token;
-                    changed=applyStageChange(changed,"speed",1);
+                    changed=applyEffectStageChange(changed,"speed",1);
                 }
                 if (targetAbility === "competitive") changed = applyStageChange(changed, "special-attack", 2);
                 return recordTraitEvent(changed, {
@@ -775,7 +775,7 @@ const activateEnteredTokens = (room, tokenInput, enteredIdInput) => {
         if (!seed || seed[0] !== terrain || token.currentHp <= 0) return token;
         const itemId = traitSlug(token.item);
         const consumed = consumeHeldItem(token, { reason: `${itemId} reagiu ao terreno`, round: room.round });
-        const changed = applyStageChange(consumed.token, seed[1], 1);
+        const changed = applyEffectStageChange(consumed.token, seed[1], 1);
         return recordTraitEvent(changed, { kind: "item", sourceId: itemId, label: "Semente ativada", detail: `Terreno ${terrain}`, round: room.round });
     });
     if(room.phase === "batalha" || room.battleStarted)combined=activateCommanderPairs(combined,room.round);
@@ -879,6 +879,10 @@ export const addTeamToSnapshot = (snapshot, teamInput, side = "ally", ownerPlaye
 };
 
 const prepareTokenForSwitch = tokenInput => {
+    // Skill Swap ends independently for each participant. Restore the active
+    // form's ability before reverting any temporary forms or transformations.
+    const beforeSwap = normalizeTraitState(tokenInput.traitState, tokenInput.item, tokenInput.ability).ability.beforeSwap;
+    if (beforeSwap) tokenInput = { ...tokenInput, ability: beforeSwap };
     const active=normalizeGimmickState(tokenInput?.gimmickState,tokenInput).active;
     let token = ["dyna","gmax","primal"].includes(active) ? endGimmick(tokenInput) : tokenInput;
     token=restoreTeraShift(token);

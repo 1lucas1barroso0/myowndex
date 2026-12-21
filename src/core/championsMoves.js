@@ -3,6 +3,15 @@ import champions from '../data/champions-move-overrides.json' with { type: 'json
 
 import { getChampionsPatchMove } from './championsPatch.js';
 
+// Some catalog entries only include the basic move data. Keep changes in
+// their natural direction here. The recipient's current ability acts on hit.
+const fallbackStages = new Map([
+    ['superpower', { attack: -1, defense: -1 }],
+    ['overheat', { 'special-attack': -2 }],
+    ['leaf-storm', { 'special-attack': -2 }],
+    ['spicy-extract', { attack: 2, defense: -2 }],
+]);
+
 const targetNames = {
     normal: 'selected-pokemon', adjacentFoe: 'selected-pokemon', any: 'selected-pokemon',
     self: 'user', all: 'entire-field', allySide: 'users-field', foeSide: 'opponents-field',
@@ -54,6 +63,10 @@ export const getCurrentMoveReference = move => {
     if (champions.statChanges[name]) {
         result.stat_changes = champions.statChanges[name].map(({ stat, change }) => ({
             stat: { name: stat }, change,
+        }));
+    } else if (!result.stat_changes?.length && fallbackStages.has(name)) {
+        result.stat_changes = Object.entries(fallbackStages.get(name)).map(([key, change]) => ({
+            stat: { name: key }, change,
         }));
     }
     // Secondary effects must match the values displayed on the card.

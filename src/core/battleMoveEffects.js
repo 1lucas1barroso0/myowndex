@@ -1,5 +1,5 @@
 import { getBaseMaxHp, rollIntegerRatio } from "./integerRules.js";
-import { applyStageChange, getStatusBlockReason, normalizeVolatileEffects } from "./automation.js";
+import { applyEffectStageChange, getStatusBlockReason, normalizeVolatileEffects, STAGE_LABELS } from "./automation.js";
 import { confusionDuration } from "./battleConditions.js";
 import { isAbilityActive, isGrounded, addChiStrike } from "./traitMechanics.js";
 import { randomInt } from "./random.js";
@@ -59,13 +59,17 @@ export const applyMaxMoveSecondary=({tokens,attackerId,presentation,connected,te
   const stages=STAT_SECONDARIES[label];
   if(stages){
     const [side,stat,delta]=stages;
+    const changes=[];
     updated=updated.map(token=>{
       if(token.currentHp<=0||token.hidden||token.captured)return token;
       const friendly=safeSide(token)===safeSide(user);
       if((side==="allies"&&!friendly)||(side==="foes"&&friendly))return token;
-      return applyStageChange(token,stat,delta);
+      const next=applyEffectStageChange(token,stat,delta,user);
+      const actual=next.stages[stat]-(token.stages?.[stat]||0);
+      changes.push(`${token.name||token.id} ${actual>0?"+":""}${actual}`);
+      return next;
     });
-    notes.push(`${label}: ${stat} ${delta>0?"+":""}${delta} na equipe afetada.`);
+    if(changes.length)notes.push(`${label} • ${STAGE_LABELS[stat]} • ${changes.join(", ")}.`);
   }
   const condition=DIRECT_CONDITIONS[label];
   if(condition){

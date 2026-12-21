@@ -3,21 +3,15 @@ import runpy,sys,json,os
 from pathlib import Path
 from multiprocessing import get_context
 m=runpy.run_path(str(Path(__file__).with_name('opcoes-meta.py')))
-for p in m['ELENCO']:p['abilities']=[a for a in p['abilities'] if a!='Battle Bond']
 def recover(args):
  c,e=args
- os.environ['AUDIT_NO_ITEMS']=str(e)
  result={}
- for i,p in enumerate(m['ELENCO']):
-  for key,q in m['options'](i,c).items():
+ for p,opts in zip(m['ELENCO'],m['builds'](c,e),strict=True):
+  for key,q in opts.items():
    typ=q.tera or q.z_type or q.gmax_type
-   cards=[(move,m['card'](q,move)) for move in q.pool]
-   def merit(pair):
-    name,(cat,t,bp,util,_,_)=pair
-    if cat=='Status':return util
-    return bp*q.stats[1 if cat=='Physical' else 3]/100*(1.5 if t in q.tipos else 1)
-   same=[card for card in cards if card[1][1]==typ and card[1][0]!='Status']
-   mv=max(same or cards,key=merit,default=('',None))[0]
+   attacks=[move for move in q.moves if m['card'](q,move)[0]!='Status']
+   same=[move for move in attacks if m['card'](q,move)[1]==typ]
+   mv=max(same or attacks,key=lambda move:(m['projected_power'](q,move),move),default='')
    result[p['id']+':'+key]=[q.ability,typ,mv]
  return result
 with get_context('fork').Pool(3) as pool:

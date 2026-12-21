@@ -8,6 +8,7 @@ import { createDexPartner } from "../src/core/team.js";
 import { applyRecordAppearance } from "../src/core/pokemonRecordForms.js";
 import { semLendasFormat } from "../src/core/semLendasFormat.js";
 import { resolveCombatAction } from "../server/authoritativeActions.js";
+import performancePanels from "../src/data/meta-desempenho.json" with {type:"json"};
 
 const pokemon = (name, move, extra = {}) => ({ ...makeSemLendasPokemon(semLendasEntry(name)), moves: [move], ...extra });
 const team = (id) => ({ id, name: id, pokemon: [
@@ -365,10 +366,21 @@ test("pure competition rejects a later injected Battle Bond or forged modality",
     assert.deepEqual(getGimmickChoices(joined.tokens[0], { snapshot: joined }), []);
 });
 
-test("new unrestricted rankings cover both modes, remain independent, and use fixed cutoffs", () => {
-    const counts = mode => Object.fromEntries([..."SABCDE"].map(tier => [tier, semLendasData.profiles.filter(p => semLendasRanking(p,mode).tier === tier).length]));
-    assert.deepEqual(counts("without"), {S:3,A:134,B:371,C:370,D:58,E:19});
-    assert.deepEqual(counts("with"), {S:1,A:38,B:463,C:434,D:17,E:2});
+test("each tier follows the four measured formats without a preset population", () => {
+    const panels=performancePanels.restricted;
+    assert.deepEqual(Object.keys(panels).sort(),semLendasData.profiles.map(p=>p.id).sort());
+    for(const mode of ["without","with"]) {
+        const counts=Object.fromEntries([..."SABCDE"].map(tier=>[tier,0]));
+        for (const p of semLendasData.profiles) {
+            const observed=panels[p.id][mode].slice(1,5);
+            const mean=Math.min(100,Math.max(1,observed.reduce((a,b)=>a+b,0)/4));
+            const {score,tier}=semLendasRanking(p,mode);
+            assert.ok(Math.abs(score-mean)<=.055001,p.id);
+            assert.equal(tier,"SABCDE"[[90,80,70,54,43].filter(x=>score<x).length],p.id);
+            counts[tier]++;
+        }
+        assert.equal(Object.values(counts).reduce((a,b)=>a+b),semLendasData.profiles.length);
+    }
 });
 test("v4 has no extra species, item, sleep, evasion, Baton Pass or Moody restrictions and requires legal starting abilities", () => {
     const roster = { pokemon: [

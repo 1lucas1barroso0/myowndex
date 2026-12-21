@@ -1,19 +1,30 @@
 # MyOwnDex 2.6.0
 
-A classificação de cada opção conserva as quatro médias e as posições da versão anterior. As fichas comparam o resultado com a opção sem ativação ou, no caso da entrada principal, com a vizinha na tabela. A classificação por formato usa o mesmo painel decisivo da nota geral.
+## Classificações
 
-O exemplo de cobertura usa o formato de maior desempenho numérico no cenário sem itens comuns. Primeiro, o motor escolhe o ataque com maior contribuição média. Depois, escolhe o golpe que mais acrescenta ao conjunto. A ficha conta contra quantos adversários o segundo supera o primeiro. O indicador inclui a pressão de prioridade e a precisão. Não mede vitórias. O modelo testa linhas de apoio separadamente. A opção de combate e o formato determinam os dados apresentados.
+O motor escolhe um conjunto de até quatro golpes por configuração, formato e condição de equipamento. Ataque, proteção, preparação, troca e resposta ao adversário disputam as mesmas vagas. A ficha recupera o conjunto usado no formato de melhor desempenho no cenário sem item opcional.
 
-Após reproduzir a auditoria descrita em META-2.5.7.md, execute na raiz do projeto
+O núcleo de batalha informa os atributos do usuário e do alvo que participam da disputa e as restrições de uma ação após a preparação. Antes de pontuar uma sequência ofensiva, o motor compara o golpe com e sem a preparação contra o mesmo elenco de referência. O ganho precisa sobreviver à conversão dos atributos para a escala do RPG. A transferência de aumentos para um parceiro é avaliada separadamente.
+
+Cada representante contribui uma vez para o painel de adversários. A avaliação combina em partes iguais os confrontos com e sem item opcional. Pedras, cristais e itens exigidos pela forma continuam ocupando a vaga. Os quatro formatos têm pesos iguais. A menor média entre as três distribuições de adversários determina a nota. Battle Bond personalizado fica disponível para consulta no Livre com gimmicks, fora das posições e estatísticas. A habilidade nativa participa apenas com gimmicks.
+
+Os cortes de S a E permanecem em 90, 80, 70, 54, 43 e 0. O tier usa a nota exibida. Para desempatar na classificação geral, o motor conserva oito casas decimais antes de recorrer à ordem da Pokédex. A nota estima o desempenho tático. Uma pequena diferença entre posições não prevê quem vence um confronto direto.
+
+## Reprodução e validação
+
+Na raiz do projeto, use Bash, Node.js 24, Python 3.10 ou superior e NumPy. O comando abaixo prepara os dois elencos, calcula as quatro listas em uma pasta temporária e só copia os sete arquivos de dados após as verificações.
 
 ```sh
-export OPENBLAS_NUM_THREADS=1
-for g in restricted open; do
-  python scripts/leituras-meta.py /tmp/meta256 "$g" "/tmp/meta256/$g-input.json"
-done
-python scripts/empacotar-leituras.py /tmp/meta256
-node --test tests/meta-opcoes.unit.test.mjs
+bash scripts/regerar-meta.sh
 ```
+
+Use `bash scripts/regerar-meta.sh --check` para comparar o resultado com a versão do repositório sem substituir os arquivos. O cálculo foi verificado com Python 3.12 e NumPy 2.3.5.
+
+O catálogo fornece as espécies, formas, atributos e repertórios. O arquivo `scripts/parametros-meta.json` conserva os dados complementares da auditoria, incluindo estimativas dos golpes, estados intrínsecos e a habilidade de referência para a triagem. A etapa final compara as habilidades elegíveis. As posições e os tiers anteriores não entram no cálculo.
+
+As verificações cobrem legalidade, condições de uso, planos de preparação, simetria dos confrontos, separação entre faixas, notas por formato, ordem das posições e correspondência dos textos com os golpes avaliados. O modelo usa configurações representativas e não simula todas as sequências de uma partida.
+
+## Recordes e apresentação
 
 Os recordes comparam os atributos base das formas elegíveis. O segundo cálculo aplica uma habilidade por vez sobre a escala da Pokédex, com HP cheio, sem preparação ou ajuda externa. Inclui efeitos de entrada e clima ou terreno criados pela própria habilidade. O aumento temporário do HP durante Dynamax não altera o HP base. As fichas de recordistas preservam as formas e os empates.
 

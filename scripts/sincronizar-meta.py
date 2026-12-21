@@ -2,12 +2,52 @@
 from pathlib import Path
 from collections import defaultdict
 import json, re, hashlib,sys
-out=Path(sys.argv[2]);(out/'open').mkdir(parents=True,exist_ok=True)
+out=Path(sys.argv[-1]);(out/'open').mkdir(parents=True,exist_ok=True)
 def read(p):return json.loads(Path(p).read_text())
 def save(p,v): (out/p).write_text(json.dumps(v,ensure_ascii=False,separators=(',',':')))
 d=read('src/data/sem-lendas.json');b=read('src/data/vale-tudo-catalogo.json')
-assert hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()==d['auditSha256']
-a=read(sys.argv[1]);md=read('src/data/champions-md-learnsets.json');patch=read('src/data/champions-patch-1-3-0.json')
+def local_inputs():
+    # These parameters contain the audited move estimates and intrinsic states.
+    # Species attributes, learnsets and eligible actions come from the app.
+    seed=read(Path(__file__).with_name('parametros-meta.json'))
+    forms=read('src/data/sem-lendas-battle-forms.json')
+    def name(slug):return seed['abilityNames'].get(slug,slug.replace('-',' ').title())
+    def moves(indices):
+        return sorted(d['moves'][i].replace('-','').replace('vicegrip','visegrip') for i in indices)
+    entries=[]
+    kinds={'mega':'Mega','mega-z':'Mega Z','gmax':'Gigantamax','dyna':'Dynamax','tera':'Tera','stellar':'Stellar','z':'Z-Move'}
+    for q in d['profiles']:
+        key=q['id']; version=q['version']
+        abilities=list(map(name,q['abilities']))
+        ability=seed['defaultAbilities'].get(key,abilities[0])
+        if ability not in abilities: raise ValueError((key,ability,'neutral roster'))
+        base=[[t.title() for t in q['types']],q['stats'],ability,seed['mass'].get(key,q['weight']/10)]
+        routes=[];versions=[]
+        for i,(kind,v,ids) in enumerate(q['routes']):
+            body=base;cv=version
+            if kind in ('mega','mega-z'):
+                slug,a=seed['forms'][key+':'+str(i)]
+                form=forms[slug]
+                if form['abilities'] and a not in map(name,form['abilities']):
+                    raise ValueError((slug,a,'form ability'))
+                body=[[t.title() for t in form['types']],form['stats'],a,form['weight']/10]
+                cv=seed['moveVersions'].get(slug,version)
+            routes.append([kinds[kind],*body,v,moves(ids)])
+            versions.append(cv)
+        entries.append(dict(id=key,dex=q['dex'],name=q['name'],abilities=abilities,
+                            kit=[*base,version,moves(q['moves'])],evolves=q['evolves'],
+                            states=seed['states'].get(key,[]),routes=routes,card_versions=versions))
+    chart={t.title():[[v.title() for v in lane] for lane in row] for t,row in d['chart'].items()}
+    return dict(profiles=entries,cards=seed['cards'],mechanics=seed['mechanics'],chart=chart,
+                eligibility=d['excluded'],versions=d['versions'])
+
+if len(sys.argv)==3:
+    if hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()!=d['auditSha256']:
+        raise ValueError('Invalid audit source')
+    a=read(sys.argv[1])
+else:
+    a=local_inputs()
+md=read('src/data/champions-md-learnsets.json');patch=read('src/data/champions-patch-1-3-0.json')
 def norm(s):return re.sub('[^a-z0-9]','',s.lower()).replace('visegrip','vicegrip')
 for p,q in zip(a['profiles'],d['profiles'],strict=True):
  assert p['id']==q['id'] and p['kit'][1]==q['stats']

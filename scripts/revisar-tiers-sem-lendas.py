@@ -1,6 +1,7 @@
 """Recompute the tactical audit from the frozen inputs. Python 3.10+ and NumPy."""
 import json
 import math
+import subprocess
 import re
 import sys
 import os
@@ -17,6 +18,7 @@ CARTAS = DATA['cards']
 TIPOS = tuple(DATA['chart'])
 TIPO = {t:i for i,t in enumerate(TIPOS)}
 N = len(ELENCO)
+INDEX={r["id"]:i for i,r in enumerate(ELENCO)}
 # Upper bands require positive average margins: B >= neutral, A >= 10 points, S >= 20.
 CORTES = (('S',90),('A',80),('B',70),('C',54),('D',43),('E',0))
 # Minimum useful head-to-head gap: approximately half a regular tier step
@@ -40,17 +42,31 @@ TYPED_ABILITIES = {"Aerilate":"Flying", "Pixilate":"Fairy", "Refrigerate":"Ice",
                    "Galvanize":"Electric", "Dragonize":"Dragon"}
 TYPE_WEATHER = {"Drought":"Fire", "Drizzle":"Water", "Sand Stream":"Rock", "Snow Warning":"Ice"}
 ALLY_ROLES = {"proteção de equipe","barreira","pivô","redirecionamento","controle de velocidade"}
-# One-turn setup; a separate action, not an always-active stat boost.
-SETUP_STAGES = {
-    'swordsdance':(2,0,0),'nastyplot':(0,2,0),'dragondance':(1,0,1),
-    'quiverdance':(0,1,1),'calmmind':(0,1,0),'bulkup':(1,0,0),
-    'shellsmash':(2,2,2),'agility':(0,0,2),'coil':(1,0,0),
-    'shiftgear':(1,0,2),'growth':(1,1,0),'workup':(1,1,0),
-    'honeclaws':(1,0,0),'rockpolish':(0,0,2),'autotomize':(0,0,2),
-    'flamecharge':(0,0,1),
+# One action, in order: Attack, Sp. Atk, Speed, Defense, Sp. Def, other
+# positive stages (accuracy/evasion). The last column is relevant to Stored Power.
+STAGES = {
+    'swordsdance':(2,0,0,0,0,0), 'nastyplot':(0,2,0,0,0,0), 'dragondance':(1,0,1,0,0,0),
+    'quiverdance':(0,1,1,0,1,0), 'calmmind':(0,1,0,0,1,0), 'bulkup':(1,0,0,1,0,0),
+    'shellsmash':(2,2,2,-1,-1,0), 'agility':(0,0,2,0,0,0), 'coil':(1,0,0,1,0,1),
+    'shiftgear':(1,0,2,0,0,0), 'growth':(1,1,0,0,0,0), 'workup':(1,1,0,0,0,0),
+    'honeclaws':(1,0,0,0,0,1), 'rockpolish':(0,0,2,0,0,0), 'autotomize':(0,0,2,0,0,0),
+    'geomancy':(0,2,2,0,2,0), 'curse':(1,0,-1,1,0,0), 'cosmicpower':(0,0,0,1,1,0),
+    'defendorder':(0,0,0,1,1,0), 'stockpile':(0,0,0,1,1,0), 'amnesia':(0,0,0,0,2,0),
+    'victorydance':(1,0,1,1,0,0), 'clangoroussoul':(1,1,1,1,1,0), 'noretreat':(1,1,1,1,1,0),
+    'tailglow':(0,3,0,0,0,0), 'filletaway':(2,2,2,0,0,0), 'bellydrum':(6,0,0,0,0,0),
+    'cottonguard':(0,0,0,3,0,0), 'minimize':(0,0,0,0,0,2), 'doubleteam':(0,0,0,0,0,1),
+    'acupressure':(0,0,0,0,0,2), 'howl':(1,0,0,0,0,0),
+    **dict.fromkeys(('irondefense','acidarmor','shelter','barrier'), (0,0,0,2,0,0)),
+    **dict.fromkeys(('harden','withdraw','defensecurl'),(0,0,0,1,0,0)),
 }
-SETUP_MOVES = {"swordsdance","nastyplot","dragondance","quiverdance","calmmind","bulkup",
-               "shellsmash","irondefense","geomancy","curse","agility","coil","shiftgear"}
+SETUP_MOVES=frozenset(STAGES)
+LOCKED={'choiceband','choicespecs','choicescarf'}
+NO_STATUS=LOCKED|{'assaultvest'}
+SNOWBALL={'storedpower','powertrip'}
+FIXED={'nightshade','seismictoss','dragonrage','sonicboom','superfang','ruination','naturesmadness',
+       'finalgambit','endeavor','metalburst','counter','mirrorcoat','comeuppance','bide','psywave',
+       'fissure','guillotine','horndrill','sheercold'}
+ZERO=(0.,)*6
 FIELD_TYPES = {"soak":"Water","magicpowder":"Psychic","forestscurse":"+Grass","trickortreat":"+Ghost"}
 # Relevant item and ability effects represented in the tactical model.
 TYPE_BOOST_ITEMS=dict(zip(
@@ -129,8 +145,12 @@ def current_cards():
             if old_acc is True or old_acc is None: old_acc=100
             if old.get('basePower') and old_acc:
                 row[2]*=bp/old['basePower']*accuracy[k]/old_acc
-    return powers,accuracy,sure
-RAW_POWER,RAW_ACCURACY,SURE_MOVES=current_cards()
+    inputs={m:[m,next_name.get(m,m),c[0]] for k,c in CARTAS.items()
+            for m in [k.split(':',1)[1]] if c[0]!='Status'}
+    contest=json.loads(subprocess.check_output(['node',str(ROOT/'atributos-meta.mjs')],
+                        input=json.dumps(list(inputs.values())),text=True))
+    return powers,accuracy,sure,contest['result'],frozenset(contest['blocked'])
+RAW_POWER,RAW_ACCURACY,SURE_MOVES,CONTEST,BLOCKED_AFTER_SETUP=current_cards()
 SPREAD_MOVES=set('earthquake rockslide heatwave discharge blizzard dazzlinggleam muddywater surf hypervoice snarl waterspout eruption expandingforce makeitrain sludgewave petalblizzard razorleaf bulldoze icywind electroweb breaking swipe'.replace('breaking swipe','breakingswipe').split())
 DANO_INDIRETO={'willowisp','toxic','leechseed','sandstorm','stealthrock','spikes','toxicspikes','saltcure'}
 PESO_ALVO={'lowkick','grassknot'}
@@ -179,7 +199,12 @@ class Perfil:
     cards_version: int
     util: float = 0.
     utility_slots: int = 0
-    preparation: tuple = (0.,0.,0.)  # expected Attack, Sp. Atk, Speed stage gains
+    preparation: tuple = ZERO
+    selected: tuple | None = None
+    plan: tuple = ()
+    @property
+    def moves(self):
+        return self.pool if self.selected is None else self.selected
     tera: str = ''
     item: str = ''
     preferred_types: tuple = ()
@@ -189,6 +214,7 @@ class Perfil:
     bond: bool = False
     context: str = 'duelo'
     z_type: str = ''
+    z_move: str = ''
     gmax: bool = False
     gmax_type: str = ''
 
@@ -258,12 +284,16 @@ def contest_probability(atk,defense):
     # total reaches double the full attacking total. Count only newly won rolls.
     override=(dice_cdf(2*(a+12)-d-1)-dice_cdf(a+12-d-1))/1296
     return ordinary+override
+def stage_factor(v):
+    return 1+v/2 if v>=0 else 1/(1-v/2)
+
 def contest_defenses(p):
     df,sd=p.stats[2]+20,p.stats[4]+20
     if p.states:
         _,stats,chance,_=p.states
         df=df*(1-chance)+(stats[2]+20)*chance
         sd=sd*(1-chance)+(stats[4]+20)*chance
+    df*=stage_factor(p.preparation[3]); sd*=stage_factor(p.preparation[4])
     if p.item=='eviolite': df*=1.5; sd*=1.5
     if p.ability=='Stamina': df*=1.20
     if p.item=='deepseascale': sd*=2
@@ -302,8 +332,12 @@ class Alvo:
     abilities: np.ndarray
     contest: np.ndarray
     defense_item: np.ndarray
+    equipped: np.ndarray
     rpg_hp: np.ndarray
     survival: np.ndarray
+
+def required_item(key):
+    return (key.startswith(('arceus','silvally','genesect')) and key not in ('arceus','silvally','genesect')) or key in ('ogerponwellspringmask','ogerponhearthflamemask','ogerponcornerstonemask','giratinaorigin','dialgaorigin','palkiaorigin')
 
 def alvo(sets, alterations=True):
     def values(p, fld='', ability=None, contact=False, transition=''):
@@ -343,12 +377,13 @@ def alvo(sets, alterations=True):
         np.asarray([p.effective_mass() for p in sets]),
         np.asarray([p.is_max for p in sets]),
         np.asarray([p.ability=='Wonder Guard' for p in sets]),
-        np.asarray([(p.stats[1]+20)*(1+.5*p.preparation[0]) for p in sets]),
+        np.asarray([(p.stats[1]+20)*stage_factor(p.preparation[0]) for p in sets]),
         np.asarray([1 if p.stats[0]==1 else (p.stats[0]+75)*(2 if p.is_max else 1) for p in sets]),
         np.asarray([bool(p.item) and p.ability!='Sticky Hold' and p.kind not in ('Mega','Mega Z','Z-Move') for p in sets]),
         np.asarray([p.ability for p in sets]),
         np.asarray([contest_defenses(p) for p in sets]),
         np.asarray([p.item for p in sets]),
+        np.asarray([bool(p.item) or required_item(p.key) or p.kind in ('Mega','Mega Z','Ultra','Primal','Z-Move') for p in sets]),
         np.asarray([rpg_hp(p) for p in sets]),
         np.asarray([p.stats[0]!=1 for p in sets]),
     )
@@ -364,6 +399,105 @@ def peso_potencia(move,own,target):
 def card(p,m):
     return CARTAS[f'{p.cards_version}:{m}']
 
+def contest_keys(p,m):
+    if p.is_max:
+        special=card(p,m)[0]=='Special'
+        return ('spa' if special else 'atk'),int(special)
+    return CONTEST[m][int(bool(p.tera))]
+
+def uncontested(p,m):
+    return (p.is_max or m in SURE_MOVES or (m=='blizzard' and TYPE_WEATHER.get(p.ability)=='Ice')
+            or m in ('swift','aerialace','magicalleaf','shockwave','shadowpunch','disarmingvoice',
+                     'smartstrike','feintattack','aurasphere','hyperspacehole','hyperspacefury','flowertrick','trumpcard','struggle'))
+
+def stages(p,move):
+    if p.is_max or move not in STAGES or p.ability=='Contrary': return ZERO
+    if move=='curse' and 'Ghost' in p.defense(): return ZERO
+    if move in ('filletaway','bellydrum','clangoroussoul') and p.stats[0]==1: return ZERO
+    v=STAGES[move]
+    if p.item=='whiteherb': v=tuple(max(0,x) for x in v)
+    if p.ability=='Simple': v=tuple(min(6,2*x) for x in v)
+    return v
+
+def setup_gain(p,setup,m):
+    """Benefit to this attack, distinct from passing boosts or gaining initiative."""
+    a,b,_,d,_,_=v=stages(p,setup)
+    if not any(v) or card(p,m)[0]=='Status' or m in FIXED: return 0.
+    if m==p.z_move or m in BLOCKED_AFTER_SETUP or not action_available(p,m): return 0.
+    if m in SNOWBALL: return sum(max(0,x) for x in v)
+    if uncontested(p,m): return 0.
+    src=contest_keys(p,m)[0]
+    if src=='higher':
+        x,y=p.stats[1]+20,p.stats[3]+20
+        return 2*(max(x*stage_factor(a),y*stage_factor(b))/max(x,y)-1)
+    if src=='ratio': return max(a,b)
+    return {'atk':a,'spa':b,'def':d,'target':0}[src]
+
+SURGES={'Electric Surge','Misty Surge','Grassy Surge','Psychic Surge'}
+TERRAINS={'electricterrain','mistyterrain','grassyterrain','psychicterrain'}
+
+def action_available(p,m):
+    # Check preconditions on the equipped set, never the entire species list.
+    if p.is_max or p.z_move==m: return True
+    if m=='snore': return p.ability=='Comatose' or ('rest' in p.moves and p.item not in ('chestoberry','lumberry'))
+    if m=='dreameater': return bool(set(p.moves)&SLEEP)
+    if m=='burnup': return 'Fire' in p.defense()
+    if m=='doubleshock': return 'Electric' in p.defense()
+    if m=='belch': return p.item.endswith('berry')
+    if m in ('fling','naturalgift'): return bool(p.item) and (m=='fling' or p.item.endswith('berry'))
+    if m=='steelroller': return p.ability in SURGES or bool(set(p.moves)&TERRAINS)
+    if m=='lastresort': return len(p.moves)>1 and p.item not in LOCKED
+    return True
+
+def projected_power(p,m):
+    cat,t,power,_,_,_=card(p,m)
+    if cat=='Status' or not action_available(p,m): return 0.
+    src=contest_keys(p,m)[0]
+    _,a,d,b,_,_=p.stats
+    stat={'atk':a,'spa':b,'def':d,'target':80,'higher':max(a,b),'ratio':max(a,b)}[src]
+    # A cheap shortlist only. Final attacks use the same roll model as the matrix.
+    if m in FIXED or uncontested(p,m): stat=80
+    if p.is_max: power=max(75,min(145,power*.75+44))
+    if not p.is_max: power*=CONDITIONS.get(m,1.)
+    if t in p.tipos: power*=1.5
+    if t==p.tera or p.tera=='Stellar': power*=1.12
+    if m in ('steelbeam','chloroblast','mindblown','explosion','selfdestruct','mistyexplosion','finalgambit'): power*=.55
+    return power*math.sqrt((stat+20)/100)
+
+def expected_stages(p,boost):
+    chance=min(.50,max(.15,.25+.003*(p.bulk().min()-65)))+(.08 if p.context!='duelo' else 0)
+    if boost=='geomancy' and p.item!='powerherb': chance*=.55
+    if boost in ('bellydrum','clangoroussoul','filletaway'): chance*=.65
+    return tuple(float(chance*x) for x in stages(p,boost))
+
+def improves_attack(p,boost,move):
+    """A compatible attribute alone does not guarantee any benefit in this RPG."""
+    before=replace(p,preparation=ZERO,selected=p.selected or (boost,move))
+    after=replace(before,preparation=expected_stages(before,boost))
+    initial=golpes(before,(move,),NORMAL)[0][1]
+    ready=golpes(after,(move,),NORMAL)[0][1]
+    return float((ready-initial)@WEIGHTS[INDEX[p.key]])>1e-10
+
+def best_setup(p,moves,attacks,screen=False):
+    """A stat boost must have a beneficiary. Baton Pass is handled independently."""
+    options=[]
+    for boost in sorted(moves & SETUP_MOVES):
+        v=stages(p,boost)
+        if not any(v): continue
+        cost={'bellydrum':.6,'filletaway':.6,'clangoroussoul':.75,'geomancy':1 if p.item=='powerherb' else .55}.get(boost,1)
+        for move in attacks:
+            gain=setup_gain(p,boost,move)
+            if gain<=0: continue
+            power=projected_power(p,move)
+            if move in SNOWBALL: power=max(power,(1+gain)*20*(1.5 if card(p,move)[1] in p.tipos else 1))
+            if power<=0: continue
+            merit=power*(1+.5*gain+.2*max(0,v[2]))*cost
+            options.append((merit,boost,move))
+    for _,boost,move in sorted(options,reverse=True):
+        if screen or improves_attack(p,boost,move): return boost,move
+    return None,None
+
+
 def golpes(p, pool, target):
     result=[]
     _,atk,de,spa,_,_=p.stats
@@ -375,7 +509,7 @@ def golpes(p, pool, target):
     if p.ability=='Battle Bond' or p.bond:
         factor={'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context]
         atk*=factor; spa*=factor
-    atk*=1+.5*p.preparation[0]; spa*=1+.5*p.preparation[1]
+    atk*=stage_factor(p.preparation[0]); spa*=stage_factor(p.preparation[1]); de*=stage_factor(p.preparation[3])
     if p.ability in ('Huge Power','Pure Power'): atk*=2
     if p.ability in ('Gorilla Tactics','Hustle') and not p.is_max:
         atk*=1.5 if p.ability=='Gorilla Tactics' else 1.2
@@ -391,17 +525,22 @@ def golpes(p, pool, target):
     if item=='lightball': atk*=2; spa*=2
     if item=='thickclub': atk*=2
     if item=='deepseatooth': spa*=2
-    crystal = max(
-        (m for m in pool if card(p,m)[0]!='Status' and (not p.z_type or card(p,m)[1]==p.z_type) and m not in PESO_REL|PESO_ALVO),
-        key=lambda m: (card(p,m)[2],m), default=None,
-    ) if p.kind=='Z-Move' and not p.is_max else None
+    crystal=p.z_move if not p.is_max else None
     # A type-changing move must occupy a selected status slot.
-    active_status={m for _,(_,m) in utility_roles(p,p.context)}
+    active_status=set(p.moves) if not p.is_max and item not in NO_STATUS else set()
     field = [target.changed[typ] for m,typ in FIELD_TYPES.items() if m in active_status and typ in target.changed]
     own_weather = TYPE_WEATHER.get(p.ability)
     for m in pool:
         cat,t,power,_,_,prio=card(p,m)
         if cat=='Status' or t not in TIPO: continue
+        if not action_available(p,m):
+            result.append((m,np.zeros(N)))
+            continue
+        if m in BLOCKED_AFTER_SETUP and any(p.preparation):
+            # An opening attack may still be selected, but it comes before
+            # the boost. The same constraint applies outside the main combo.
+            result.extend(golpes(replace(p,preparation=ZERO),(m,),target))
+            continue
         if m=='judgment' and p.key.startswith('arceus'): t=p.tipos[0]
         if m=='multiattack' and p.key.startswith('silvally'): t=p.tipos[0]
         if m=='technoblast' and p.key.startswith('genesect'):
@@ -416,7 +555,20 @@ def golpes(p, pool, target):
             elif t=='Normal' and p.ability in TYPED_ABILITIES:
                 t=TYPED_ABILITIES[p.ability]; power*=1.2
             elif p.ability=='Liquid Voice' and 'sound' in MECHANICS.get(m,()): t='Water'
-        j=TIPO[t]; c=int(cat=='Special')
+        j=TIPO[t]
+        source,def_index=contest_keys(p,m)
+        if source=='higher':
+            def_index=int(atk<=spa)
+            source=('atk','spa')[def_index]
+        elif source=='ratio':
+            def_index=(atk*target.contest[:,1]<=spa*target.contest[:,0])
+        c=(source=='spa') if source!='ratio' else def_index
+        # A changed defensive stat does not change the category of the damage.
+        if source=='ratio': metric=np.where(c,spa,atk)
+        elif source=='target': metric=target.attack
+        elif source=='def': metric=de
+        elif c: metric=spa
+        else: metric=atk
         if m in PESO_REL|PESO_ALVO and not p.is_max:
             power=peso_potencia(m,p.effective_mass(),target.mass)*~target.maxed
         elif p.is_max:
@@ -477,10 +629,7 @@ def golpes(p, pool, target):
         if p.tera=='Stellar': boost*=1.08  # temporary type-specific boost
         elif p.tera==t:
             boost=2.25 if p.ability=='Adaptability' and t in p.tipos else 2.0 if t in p.tipos or p.ability=='Adaptability' else 1.5
-        metric=spa if c else atk
-        if m=='bodypress': metric=de
-        if m=='foulplay' and not p.is_max: metric=target.attack
-        if m in ('storedpower','powertrip') and not p.is_max:
+        if m in SNOWBALL and not p.is_max and m!=crystal:
             stages=sum(max(0,v) for v in p.preparation)
             if p.ability=='Speed Boost': stages+=1.0 if p.context=='duelo' else 1.6
             if p.ability=='Moody': stages+=.8
@@ -489,10 +638,11 @@ def golpes(p, pool, target):
         if m==crystal: power=np.asarray(power)*1.25
         if p.kind=='Mega Z': power=np.asarray(power)*.90
         if m=='knockoff' and not p.is_max: power=np.asarray(power)*np.where(target.removable,1.5,1.)
-        if item=='choiceband' and not c or item=='choicespecs' and c: power=np.asarray(power)*1.5
+        if item in ('choiceband','choicespecs','muscleband','wiseglasses'):
+            special=item in ('choicespecs','wiseglasses')
+            power=np.asarray(power)*np.where(c==special,1.5 if item in LOCKED else 1.1,1.)
         if item=='lifeorb': power=np.asarray(power)*1.3
         if TYPE_BOOST_ITEMS.get(item)==t: power=np.asarray(power)*1.2
-        if (item=='muscleband' and not c) or (item=='wiseglasses' and c): power=np.asarray(power)*1.1
         if p.ability=='Water Bubble' and t=='Water': power=np.asarray(power)*2
 
         contact='contact' in MECHANICS.get(m,()) and not p.is_max and p.kind!='Z-Move'
@@ -515,23 +665,26 @@ def golpes(p, pool, target):
             if 'sound' in flags and not p.is_max: blocked|=target.abilities=='Soundproof'
             if 'bullet' in flags and not p.is_max: blocked|=target.abilities=='Bulletproof'
             effectiveness=np.where(blocked,0.,effectiveness)
+        if m=='poltergeist' and not p.is_max and m!=crystal:
+            # NORMAL is the neutral shortlist. The actual matrix checks each
+            # target, including an occupied stone/crystal slot and species items.
+            if target is not NORMAL or os.environ.get('AUDIT_NO_ITEMS')=='1':
+                effectiveness=effectiveness*target.equipped
         if p.ability=='Gale Wings' and t=='Flying' and not p.is_max:
             prio+=.45
         # Priority helps slow attackers actually land a hit; Max attacks lose
         # the base move's priority. Conditional move availability is in cards.
         if p.is_max: prio=0.
         priority_bonus=(.07+.10*np.clip((95-p.stats[5])/75,0,1))*min(2,max(0,prio))
-        value=availability*power*boost*(np.maximum(1,metric)/110)*(1+priority_bonus)
-        bulk = target.bulk_suppressed if p.ability in BYPASS or p.ability=='Neutralizing Gas' else target.bulk
         # Numeric accuracy requires a contest; Max/Z and moves without
         # numerical accuracy bypass it. Cards include accuracy as an estimate.
         acc=RAW_ACCURACY.get(f'{p.cards_version}:{m}',100)
-        sure=p.is_max or m==crystal or (m=='blizzard' and own_weather=='Ice') or m in SURE_MOVES or m in ('swift','aerialace','magicalleaf','shockwave','shadowpunch','disarmingvoice','smartstrike','feintattack','aurasphere','whirlwind','hyperspacehole','hyperspacefury','flowertrick','trumpcard','struggle')
-        defense=target.contest[:,c]
+        sure=uncontested(p,m) or m==crystal
+        defense=target.contest[:,def_index] if source!='ratio' else np.where(c,target.contest[:,1],target.contest[:,0])
         if not hasattr(target,'_memo'):
             object.__setattr__(target,'_memo',{})
         memo=target._memo
-        mk=(c,float(metric)) if np.ndim(metric)==0 else None
+        mk=(def_index,float(metric)) if np.ndim(metric)==0 else None
         if sure: chance,basecrit=1.,0.
         elif mk in memo: chance,basecrit=memo[mk]
         else:
@@ -540,9 +693,9 @@ def golpes(p, pool, target):
         precision=1. if sure or p.ability=='No Guard' else min(1,acc/100*(1.1 if item=='widelens' else 1)*(1.3 if p.ability=='Compound Eyes' else 1))
         if 0<acc<100 and not p.is_max and m!=crystal: power=np.asarray(power)*100/acc
         reduction=np.ones(N)
-        if c: reduction*=np.where(target.defense_item=='assaultvest',2/3,1.)
+        reduction*=np.where((def_index==1)&(target.defense_item=='assaultvest'),2/3,1.)
         if p.ability not in BYPASS and p.ability!='Neutralizing Gas':
-            reduction*=np.where(target.abilities==('Ice Scales' if c else 'Fur Coat'),.5,1.)
+            reduction*=np.where(np.where(c,target.abilities=='Ice Scales',target.abilities=='Fur Coat'),.5,1.)
         if m in ('nightshade','seismictoss','dragonrage','sonicboom','superfang','ruination','naturesmadness') and not p.is_max:
             # Fixed damage ignores resistance, not immunity. Standardized level 50.
             fixed={'nightshade':50,'seismictoss':50,'dragonrage':40,'sonicboom':20}.get(m)
@@ -566,13 +719,12 @@ def golpes(p, pool, target):
     return result
 
 
-def required_item(key):
-    return (key.startswith(('arceus','silvally','genesect')) and key not in ('arceus','silvally','genesect')) or key in ('ogerponwellspringmask','ogerponhearthflamemask','ogerponcornerstonemask','giratinaorigin','dialgaorigin','palkiaorigin')
+VALID_ITEMS={v:frozenset(re.sub('[^a-z]','',k.lower()) for k in names) for v,names in ITEM_REGISTRY.items()}
 
 def item_options(p, evolves):
     if required_item(p.key): return ('',)
     if os.environ.get('AUDIT_NO_ITEMS')=='1': return ('',)
-    if p.kind in ('Mega','Mega Z','Z-Move'):
+    if p.kind in ('Mega','Mega Z','Z-Move','Primal','Ultra'):
         return ('',)
     kinds = [*ITEMS]
     if p.key=='clamperl': kinds.extend(('deepseatooth','deepseascale'))
@@ -584,30 +736,27 @@ def item_options(p, evolves):
     if 'Poison' not in p.tipos: forbidden=forbidden|{'blacksludge'}
     if p.is_max:
         forbidden=forbidden|{'choiceband','choicespecs','choicescarf'}
-    valid={re.sub('[^a-z]','',k.lower()) for k in ITEM_REGISTRY[str(p.version)]}
+    valid=VALID_ITEMS[str(p.version)]
     return ('',*(item for item in kinds if item not in forbidden and item in valid))
 
 
 def utility_roles(p, context):
+    if p.is_max or p.item in NO_STATUS: return []
     benefits={}
-    for m in p.pool:
+    for m in sorted(p.moves):
         cat,_,_,q,role,_=card(p,m)
         if cat!='Status' or q<1: continue
-        if p.item in ('assaultvest','choiceband','choicespecs','choicescarf'): continue
         if m in CLIMA: q*=.40
         if m=='auroraveil' and p.ability!='Snow Warning': q*=.57
         if m in ('wonderroom','magicroom','watersport','mudsport'): q*=.42
         if context!='duelo' and role in ALLY_ROLES: q*=1.18
         if role=='controle de preparo' and m in ('haze','clearsmog'):
             q*=.68+.70*USE_SETUP
-        if m in SETUP_STAGES:
-            if p.ability=='Contrary': continue
-            a,b,v=SETUP_STAGES[m]
-            atk,spa,speed=p.stats[1],p.stats[3],p.stats[5]
-            useful=(a*atk+b*spa)/max(atk,spa,1)+.65*v
-            if useful<.8: continue
-            # Avoid confusing boosts to the unused attacking stat with real setup.
-            q=max(q,1.25+.9*useful)
+        if m in SETUP_MOVES:
+            # A planned boost has its own turn and beneficiary. Never buy
+            # generic support points just for knowing another setup move.
+            if p.selected is None: continue
+        if context=='duelo' and (m in REDIRECT or m in ('helpinghand','coaching','allyswitch','batonpass','shedtail','partingshot','teleport','chillyreception')): continue
         if m=='trickroom' and p.stats[5]>80: q*=.45
         if m=='tailwind' and context=='duelo' and p.stats[5]>=100: q*=.55
         if m=='protect' and context=='duelo': q*=.55
@@ -623,27 +772,113 @@ def repertoire_utility(p, context):
     # action-plan exchange (hazards, screens, hazard removal etc.).
     covered=RECOVERY|SHIELD|SLEEP|PIVOT|STOP|RESET|REDIRECT|SETUP_MOVES|{'substitute','batonpass','minimize','doubleteam','acupressure','tailwind','trickroom','wideguard','quickguard','helpinghand','coaching','skillswap','entrainment','simplebeam','doodle','shedtail','revivalblessing'}
     value=sum(q/(1+.30*i) for i,(_,(q,m)) in enumerate(roles) if m not in covered)
-    if p.item=='lightclay' and any(role=='barreira' for role,_ in roles): value+=1.4
+    if p.item=='lightclay' and set(p.moves)&SCREENS: value+=1.4
     if p.item=='rockyhelmet': value+=.65
     if p.item in ('lumberry','covertcloak','whiteherb','mirrorherb'): value+=.6
-    if p.kind=='Z-Move' and not p.is_max:
-        status=[Z_STATUS[m] for m in p.pool if m in Z_STATUS and card(p,m)[1]==p.z_type]
-        if status: value+=1.1
-    if p.gmax and any(card(p,m)[1]==p.gmax_type and card(p,m)[0]!='Status' for m in p.pool): value+=.7
+    if not p.is_max and p.z_move in Z_STATUS and card(p,p.z_move)[0]=='Status': value+=1.1
+    if p.gmax and any(card(p,m)[1]==p.gmax_type and card(p,m)[0]!='Status' for m in p.moves): value+=.7
     if p.ability=='Truant': value*=.6
     return value
 
 
 def prepare_profile(p,context):
-    roles=utility_roles(p,context)
-    prep=next((SETUP_STAGES[m] for _,(_,m) in roles if m in SETUP_STAGES),(0,0,0))
-    # One action to prepare is never assumed to succeed. Bulk and team openings
-    # affect the estimated opportunity, independent of type or previous tier.
-    chance=float(np.clip(.25+.003*(p.bulk().min()-65),.15,.50))
-    if context!='duelo': chance=min(.60,chance+.08)
-    if p.ability=='Simple': chance*=2
-    return replace(p,util=repertoire_utility(p,context)*.62,
-                   utility_slots=len(roles),preparation=tuple(chance*k for k in prep))
+    """Compile ONE four-slot set per format, resource window and held item."""
+    p=replace(p,context=context,selected=None,plan=(),preferred_types=(),preparation=ZERO,utility_slots=0,util=0.)
+    raw=ELENCO[INDEX[p.key]]
+    pool=tuple(sorted(set(p.pool)))
+    available=[m for m in pool if card(p,m)[0]!='Status']
+    plan=strategic_plan(raw,context,p)
+    chosen=list(plan[3])
+    limit=1 if p.item in LOCKED else 4
+    # The activation itself needs a usable slot. Prefer a damaging move of
+    # the crystal/signature type, then a supported status Z move.
+    if p.z_move:
+        if p.z_move not in chosen:
+            if len(chosen)>=limit: chosen=[]
+            chosen.append(p.z_move)
+    elif p.gmax:
+        candidates=[m for m in available if card(p,m)[1]==p.gmax_type]
+        if candidates and not set(chosen).intersection(candidates):
+            if len(chosen)>=limit: chosen=[]
+            chosen.append(max(candidates,key=lambda m:(projected_power(p,m),m)))
+    # Reserve the remaining slots before assigning attack, utility or counter credit.
+    if p.item not in NO_STATUS and not p.is_max:
+        status_limit=min(limit-int(bool(available) and not any(m in available for m in chosen)),len(chosen)+2)
+        for _,(_,move) in utility_roles(p,context):
+            if len(chosen)>=status_limit or sum(m not in available for m in chosen)>=2: break
+            if move in chosen or move in SETUP_MOVES: continue
+            if move=='haze' and set(chosen)&SETUP_MOVES: continue
+            if move in ('substitute','shedtail') and p.stats[0]==1: continue
+            if move=='auroraveil' and p.ability!='Snow Warning' and not set(chosen)&{'snowscape','hail'}: continue
+            if move in SHIELD and set(chosen)&SHIELD: continue
+            chosen.append(move)
+    if not chosen and not available and p.item not in NO_STATUS and pool:
+        # With status moves only, Max Guard is the sole Max action.
+        chosen.append(max(pool,key=lambda m:(card(p,m)[3],m)))
+    status=tuple(m for m in chosen if m not in available)
+    p=replace(p,selected=tuple(chosen),utility_slots=len(status))
+    boost=next((m for m in chosen if m in SETUP_MOVES and not p.is_max),None)
+    if boost: p=replace(p,preparation=expected_stages(p,boost))
+    if len(chosen)<limit and available:
+        parts=golpes(p,available,NORMAL)
+        weights=WEIGHTS[INDEX[p.key]]
+        for move,_ in pick_attacks(parts,limit-len(status),weights,chosen):
+            if move not in chosen: chosen.append(move)
+    p=replace(p,selected=tuple(chosen))
+    # Only the chosen set can grant tactical value, counterplay or type changes.
+    plan=strategic_plan(raw,context,p)
+    p=replace(p,plan=plan,util=repertoire_utility(p,context)*.62,preferred_types=possible_types(p))
+    validate_profile(p)
+    return p
+
+def validate_profile(p):
+    moves=set(p.moves)
+    def check(ok,reason):
+        if not ok: raise ValueError((p.key,p.kind,p.context,p.ability,p.item,p.moves,reason))
+    check(len(moves)==len(p.moves)<=4 and moves<=set(p.pool),'slots or movepool')
+    check(set(p.plan[3])<=moves,'plan not in set')
+    status={m for m in moves if card(p,m)[0]=='Status'}
+    check(p.utility_slots==len(status),'status slot accounting')
+    check(not status or (p.item not in NO_STATUS and (not p.is_max or status==moves)),'blocked status')
+    check(p.item not in LOCKED or len(moves)<=1,'choice lock')
+    check(not (p.item and (p.kind in ('Mega','Mega Z','Z-Move','Primal','Ultra') or required_item(p.key))),'activation slot')
+    if p.z_type:
+        check(p.z_move in moves and card(p,p.z_move)[1]==p.z_type and
+              (p.z_move not in status or p.z_move in Z_STATUS),'missing crystal move')
+    if p.gmax:
+        check(any(card(p,m)[1]==p.gmax_type for m in moves-status),'missing G-Max attack')
+    if p.plan[2]=='setup':
+        setup,attack=p.plan[3]
+        check(setup_gain(p,setup,attack)>0 and improves_attack(p,setup,attack),'incompatible setup')
+    if any(p.preparation):
+        check(any(stages(p,m)!=ZERO for m in status),'phantom preparation')
+    if p.item:
+        check(p.item in item_options(p,ELENCO[INDEX[p.key]]['evolves']),'ineligible item')
+    check(not (status&SETUP_MOVES and 'haze' in moves),'self reset')
+    return p
+
+def pick_attacks(parts,slots,weights,required=()):
+    """Maximize marginal pressure while reserving attacks needed by the plan."""
+    if not parts or slots<=0: return []
+    matrix=np.stack([q for _,q in parts])
+    best=np.zeros(matrix.shape[1])
+    picked=[]
+    chosen=set()
+    mandatory={j for j,(m,_) in enumerate(parts) if m in required}
+    for _ in range(min(slots,len(parts))):
+        gains=np.maximum(matrix-best,0.)@weights
+        if chosen: gains[list(chosen)]=-1
+        if mandatory:
+            k=max(mandatory,key=lambda j:(gains[j],parts[j][0]))
+            mandatory.remove(k)
+        else:
+            k=int(np.argmax(gains))
+            if gains[k]<=1e-10: break
+        chosen.add(k)
+        picked.append(parts[k])
+        best=np.maximum(best,matrix[k])
+    return picked
+
 
 
 def possible_types(p):
@@ -651,36 +886,43 @@ def possible_types(p):
     options=set()
     if p.ability=='Forecast': options.update((t,) for t in ('Fire','Water','Ice'))
     if p.ability=='Mimicry': options.update((t,) for t in ('Electric','Grass','Psychic','Fairy'))
-    if p.ability=='Color Change' or 'conversion2' in p.pool:
+    if p.ability=='Color Change' or 'conversion2' in p.moves:
         options.update((t,) for t in TIPOS)
-    if 'reflecttype' in p.pool: options.update((t,) for t in TIPOS)
-    if 'camouflage' in p.pool: options.update((t,) for t in ('Normal','Electric','Grass','Psychic','Fairy'))
-    if p.ability in ('Protean','Libero') or 'conversion' in p.pool:
-        options.update((card(p,m)[1],) for m in p.pool if card(p,m)[1] in TIPO and card(p,m)[0]!='Status')
-    if 'roost' in p.pool and 'Flying' in p.tipos:
+    if 'reflecttype' in p.moves: options.update((t,) for t in TIPOS)
+    if 'camouflage' in p.moves: options.update((t,) for t in ('Normal','Electric','Grass','Psychic','Fairy'))
+    if p.ability in ('Protean','Libero') or 'conversion' in p.moves:
+        options.update((card(p,m)[1],) for m in p.moves if card(p,m)[1] in TIPO and card(p,m)[0]!='Status')
+    if 'roost' in p.moves and 'Flying' in p.tipos:
         options.add(tuple(t for t in p.tipos if t!='Flying') or ('Normal',))
-    if 'burnup' in p.pool and 'Fire' in p.tipos:
+    if 'burnup' in p.moves and 'Fire' in p.tipos:
         options.add(tuple(t for t in p.tipos if t!='Fire'))
-    if 'doubleshock' in p.pool and 'Electric' in p.tipos:
+    if 'doubleshock' in p.moves and 'Electric' in p.tipos:
         options.add(tuple(t for t in p.tipos if t!='Electric'))
     if p.states:
         options.add(tuple(p.states[0]))
     return tuple(sorted(options-{p.tipos}))
 
 
+SCREENS={'lightscreen','reflect','auroraveil'}
 def selecionar(i,p,context):
     raw=ELENCO[i]
     p=replace(p,context=context)
-    if raw['states'] and p.kind not in ('Mega','Mega Z'):
+    if raw['states'] and p.kind not in ('Mega','Mega Z','Primal','Ultra','Terapagos Stellar'):
         state=raw['states']
         if p.ability==state[3]:
             p=replace(p,states=tuple(state))
+    if len(item_options(p,raw['evolves']))==1:
+        return prepare_profile(replace(p,item=''),context)
     # Score choices over the legal repertoire without capping the number of moves
     # available to the analysis. Choose a single item for each evaluated route.
-    atk_strength=max((bp for m in p.pool for cat,_,bp,_,_,_ in [card(p,m)] if cat=='Physical'),default=0)
-    spa_strength=max((bp for m in p.pool for cat,_,bp,_,_,_ in [card(p,m)] if cat=='Special'),default=0)
-    phys=atk_strength*math.sqrt(p.stats[1])
-    spec=spa_strength*math.sqrt(p.stats[3])
+    phys=spec=0.
+    for m in p.pool:
+        if card(p,m)[0]=='Status': continue
+        source=contest_keys(p,m)[0]
+        if source in ('higher','ratio'): source='atk' if p.stats[1]>p.stats[3] else 'spa'
+        strength=projected_power(p,m)*10
+        if source=='spa': spec=max(spec,strength)
+        else: phys=max(phys,strength)
     total=max(phys+spec,1)
     recovery=any(m in p.pool for m in ('recover','roost','slackoff','softboiled','milkdrink','shoreup','strengthsap'))
     hazards=defesa(p.tipos,'')[TIPO['Rock']]
@@ -707,17 +949,42 @@ def selecionar(i,p,context):
         'weaknesspolicy':.10,'loadeddice':.24 if p.ability!='Skill Link' and set(p.pool)&MULTI_HIT else 0.,
         'shellbell':.065,'whiteherb':.14 if set(p.pool)&{'shellsmash','closecombat','overheat','dracometeor'} else .02,'mirrorherb':.06})
     support = .016 if context=='duelo' else .026
-    def item_merit(option):
-        val,_,kind,used=strategic_plan(raw,context,option)
-        value=score.get(option.item,0.)
-        support_only=kind in ('pass','sleep','redirect','support','pivot','transfer','field','disrupt','trap')
-        if support_only:
-            if option.item=='loadeddice' and not set(used)&MULTI_HIT: value=0.
-            if option.item=='whiteherb' and not set(used)&{'shellsmash','closecombat','overheat','dracometeor'}: value=0.
-            if option.item in ('lifeorb','choiceband','choicespecs','choicescarf','muscleband','wiseglasses') and not any(card(option,m)[0]!='Status' for m in used): value=0.
-        return value+support*repertoire_utility(option,context)/3+.30*val
-    best=max((replace(p,item=item) for item in item_options(p,raw['evolves'])),key=item_merit)
-    return replace(prepare_profile(best,context),preferred_types=possible_types(best))
+    # Equivalent item classes share a shortlist. Check any item-specific
+    # prerequisite again on the final set, including status and Choice locks.
+    groups={}
+    def item_merit(name):
+        value=score.get(name,0.)
+        if name in NO_STATUS: category='choiceband' if name in LOCKED else 'assaultvest'
+        elif name=='chestoberry' and 'rest' in p.pool or name=='powerherb' and 'geomancy' in p.pool or name in ('focussash','eviolite'):
+            category=name
+        else: category=''
+        if category not in groups:
+            option=replace(p,item=category)
+            groups[category]=(strategic_plan(raw,context,option,screen=True),repertoire_utility(option,context))
+        (val,_,kind,used),utility=groups[category]
+        if name=='lightclay' and set(p.pool)&SCREENS: utility+=1.4
+        if name in ('lifeorb',*LOCKED,'muscleband','wiseglasses') and kind in ('pass','sleep','redirect','support','pivot','transfer','field','disrupt','trap'):
+            if not any(card(p,m)[0]!='Status' for m in used): value=0.
+        return value+support*utility/3+.30*val
+    legal=[name for name in item_options(p,raw['evolves']) if not name or score.get(name,0.)>0]
+    for name in sorted(legal,key=item_merit,reverse=True):
+        chosen=prepare_profile(replace(p,item=name),context)
+        if item_compatible(chosen): return chosen
+    raise ValueError((p.key,'no compatible equipment'))
+
+def item_compatible(p):
+    item=p.item
+    if not item: return True
+    moves=set(p.moves)
+    gates={'lightclay':SCREENS,'chestoberry':{'rest'},'powerherb':{'electroshot','geomancy','meteorbeam'},
+           'whiteherb':{'shellsmash','closecombat','overheat','dracometeor'},'loadeddice':MULTI_HIT}
+    if item in gates: return bool(moves&gates[item])
+    damage=[card(p,m) for m in moves if card(p,m)[0]!='Status']
+    if item in TYPE_BOOST_ITEMS: return any(c[1]==TYPE_BOOST_ITEMS[item] for c in damage)
+    if item in ('choiceband','muscleband'): return any(c[0]=='Physical' for c in damage)
+    if item in ('choicespecs','wiseglasses'): return any(c[0]=='Special' for c in damage)
+    if item in NO_STATUS or item in ('lifeorb','expertbelt','shellbell'): return bool(damage)
+    return True
 
 
 def best_legal_profile(i,p,context,mode):
@@ -726,7 +993,7 @@ def best_legal_profile(i,p,context,mode):
     if mode=='without': abilities=tuple(a for a in abilities if a!='Battle Bond')
     if len(abilities)==1: return selecionar(i,replace(p,ability=abilities[0]),context)
     def quality(option):
-        attack=golpes(option,option.pool,NORMAL)
+        attack=golpes(option,option.moves,NORMAL)
         average=float(WEIGHTS[i]@np.maximum.reduce([row for _,row in attack])) if attack else 0
         susceptibility=float(defesa(option.tipos,option.ability,option.item).mean())
         durability=float(option.bulk().mean())
@@ -734,104 +1001,121 @@ def best_legal_profile(i,p,context,mode):
     options=[selecionar(i,replace(p,ability=a),context) for a in abilities]
     if 'Imposter' in abilities and not any(card(p,m)[0]!='Status' for m in p.pool):
         return next(r for r in options if r.ability=='Imposter')
-    return max(options,key=quality)
+    return max(options,key=lambda q:(quality(q),q.ability))
 
 
-def route_profiles(i, context, baseline, threats):
-    """Every compatible persistent layer, every type, and both attack windows.
-    Screen configurations against a neutral opponent ensemble, then use finalists
-    from separate resource categories in the mode-specific confrontation matrix.
-    """
+def native_bond(raw):
+    return 'Battle Bond' in raw['abilities']
+
+def ranked_keys(raw,options):
+    return [k for k in options if k!='bond' or native_bond(raw)]
+
+def activation(i,q,context,base):
+    """Keep the actual version, movepool and item rules of this route."""
+    if q.kind in ('Mega','Mega Z','Primal','Ultra','Terapagos Stellar'):
+        if q.kind=='Terapagos Stellar': q=replace(q,tera='Stellar')
+        return selecionar(i,q,context)
+    q=replace(q,ability=base.ability,context=context)
+    if q.kind=='Z-Move':
+        if required_item(q.key): return None
+        playable=[m for m in q.pool if card(q,m)[1] in TIPO and (card(q,m)[0]!='Status' or m in Z_STATUS)]
+        if not playable: raise ValueError((q.key,'no Z activation'))
+        signature=max(playable,key=lambda m:(projected_power(q,m) or card(q,m)[3],m))
+        q=replace(q,z_type=card(q,signature)[1],z_move=signature)
+    elif q.kind=='Tera':
+        power=dict.fromkeys(TIPOS,0.)
+        for m in q.pool:
+            t=card(q,m)[1]
+            if t in power: power[t]=max(power[t],projected_power(q,m))
+        t=max(TIPOS,key=lambda t:power[t]/150-defesa((t,),q.ability).mean())
+        q=replace(q,tera=t)
+    elif q.kind=='Stellar': q=replace(q,tera='Stellar')
+    elif q.kind=='Gigantamax':
+        q=replace(q,gmax=True,gmax_type=GMAX_TYPES.get(q.key,q.tipos[0]))
+    elif q.kind!='Dynamax': raise ValueError((q.key,q.kind))
+    return selecionar(i,q,context)
+
+def options(i,context,base=None):
     raw=ELENCO[i]
-    candidates=[]
-    regular=baseline
-    # Canonical forms and move intersections from the frozen published data.
-    for r,mv in zip(raw['routes'],raw['card_versions'],strict=True):
-        if r[0] in ('Mega','Mega Z','Primal','Ultra','Terapagos Stellar'):
-            p=row_profile('Mega' if r[0] in ('Primal','Ultra') else r[0],r[1:],raw['id'],mv)
-            candidates.append(selecionar(i,p,context))
-    candidates.append(regular)
-    options=[]
-    for p in candidates:
-        meg=p.kind in ('Mega','Mega Z')
-        for tera in (('Stellar',) if p.kind=='Terapagos Stellar' else ('',*TIPOS,'Stellar')):
-            for max_layer in ((False,) if raw['dex'] in (888,889,890) else (False,True)):
-                if not (meg or tera or max_layer): continue
-                kind=p.kind if meg else 'Dynamax' if max_layer else 'Tera'
-                options.append(replace(p,kind=kind,tera=tera,max_layer=max_layer,
-                    preferred_types=(),bond=meg and baseline.ability=='Battle Bond'))
-                if max_layer and not meg and any(r[0]=='Gigantamax' for r in raw['routes']):
-                    signature=GMAX_TYPES.get(raw['id'],p.tipos[0])
-                    g=replace(p,kind='Gigantamax',tera=tera,max_layer=True,preferred_types=(),gmax=True,gmax_type=signature)
-                    options.append(replace(g,util=repertoire_utility(g,context)*.62))
-    # Z consumes the item slot: a stone and crystal cannot coexist. A crystal
-    # can remain equipped through the Max window but is used only outside it.
-    types={card(regular,m)[1] for m in regular.pool if card(regular,m)[1] in TIPO}
-    for t in (() if required_item(regular.key) else types):
-        z=replace(regular,kind='Z-Move',item='',z_type=t,preferred_types=())
-        base_z=prepare_profile(z,context)
-        max_z=replace(z,max_layer=True)
-        max_z=prepare_profile(max_z,context)
-        for tera in ('',*TIPOS,'Stellar'):
-            options.append(replace(base_z,tera=tera))
-            # A crystal remains equipped during Max; Z is spent before or after.
-            if raw['dex'] not in (888,889,890): options.append(replace(max_z,tera=tera))
-    # Cheap screening uses the complete repertoire, preserving each resource
-    # combination independently before the full opponent comparisons.
-    def category(p):
-        return ('mega' if p.kind in ('Mega','Mega Z') else 'z' if p.kind=='Z-Move' else 'gmax' if p.gmax else 'regular',bool(p.tera),p.is_max)
-    def screen(p):
-        hit=float(threats[i]@defesa(p.defense(),p.ability,p.item))/max(.65,min(1.8,float(p.bulk().mean()/85)))
-        potential=0.
-        for m in p.pool:
-            cat,t,power,_,_,_=card(p,m)
-            if cat=='Status' or t not in TIPO: continue
-            if m=='terablast' and p.tera in TIPO: t=p.tera
-            stat=p.stats[1 if cat=='Physical' else 3]
-            boost=(1.32 if t in p.tipos else 1)*(1.12 if p.tera==t or p.tera=='Stellar' else 1)
-            power=max(75,min(145,power*.75+44)) if p.is_max else power*1.25 if p.z_type==t else power
-            potential=max(potential,power*boost*math.sqrt(max(1,stat)/90))
-        return .004*potential-.115*hit+.01*p.util
-    screened={}
-    for p in options:
-        k=category(p)
-        v=screen(p)
-        if k not in screened or v>screened[k][0]: screened[k]=(v,p)
+    regular=base or best_legal_profile(i,BASE[i],context,'without')
+    if regular.ability=='Battle Bond': raise ValueError('Bond outside activation')
+    out={'base':regular,'bond':selecionar(i,replace(BASE[i],ability='Battle Bond'),context)}
+    for n,(route,version) in enumerate(zip(raw['routes'],raw['card_versions'],strict=True)):
+        q=activation(i,row_profile(route[0],route[1:],raw['id'],version),context,regular)
+        if q is not None: out[str(n)]=q
+    return out
+
+def route_profiles(i,context,choices,threats):
+    """Screen the legal actions only. A stacked window must share a real set."""
+    raw=ELENCO[i]
+    candidates=[choices[k] for k in ranked_keys(raw,choices) if k!='base']
     def merit(p):
-        lane=golpes(p,p.pool,NORMAL)
-        weighted=float(WEIGHTS[i]@np.maximum.reduce([x for _,x in lane])) if lane else 0
         hit=float(threats[i]@defesa(p.defense(),p.ability,p.item))/max(.65,min(1.8,float(p.bulk().mean()/85)))
-        fee=.025 if p.is_max or p.kind=='Z-Move' else .012
-        return weighted-.115*hit+(.010 if context=='duelo' else .022)*p.util-fee
-    choices=sorted(((merit(p),p) for _,p in screened.values()),key=lambda a:-a[0])
-    high=choices[0][1] if choices else baseline
-    alternative=next((p for _,p in choices[1:] if category(p)!=category(high)),high)
-    return high,alternative,len(options)
+        lane=golpes(p,p.moves,NORMAL)
+        score=float(WEIGHTS[i]@np.maximum.reduce([x for _,x in lane])) if lane else 0.
+        return score-.115*hit+(.010 if context=='duelo' else .022)*p.util+.45*p.plan[0]
+    if not candidates: return choices['base'],choices['base'],0
+    scored=sorted(((merit(p),p) for p in candidates),key=lambda pair:-pair[0])
+    primary=scored[0][1]
+    # Evaluate a second, combined window only when the same moves are eligible
+    # across the active forms. A Max turn cannot also use a Z attack.
+    layers=[primary]
+    for _,p in scored[1:]:
+        if p.ability=='Battle Bond' or primary.ability=='Battle Bond': continue
+        if p.kind not in ('Dynamax','Gigantamax','Tera','Stellar','Mega','Mega Z','Primal','Ultra'): continue
+        if p.kind in ('Mega','Mega Z','Primal','Ultra') and any(q.kind in ('Mega','Mega Z','Primal','Ultra','Z-Move') for q in layers): continue
+        if p.is_max and any(q.is_max or q.z_type for q in layers): continue
+        if p.tera and any(q.tera for q in layers): continue
+        if not set(primary.moves)<=set(p.pool): continue
+        if p.gmax and not any(card(primary,m)[1]==p.gmax_type and card(primary,m)[0]!='Status' for m in primary.moves): continue
+        if (p.is_max or primary.is_max) and any(card(primary,m)[0]=='Status' for m in primary.moves): continue
+        layers.append(p)
+    if len(layers)>1:
+        body=next((q for q in layers if q.kind in ('Mega','Mega Z','Primal','Ultra')),primary)
+        maxed=next((q for q in layers if q.is_max),None)
+        tera=next((q.tera for q in layers if q.tera),'')
+        combo=replace(body,tera=tera,max_layer=bool(maxed),gmax=bool(maxed and maxed.gmax),
+                      gmax_type=maxed.gmax_type if maxed else '',pool=primary.moves,selected=None,plan=(),preparation=ZERO)
+        if all(f'{combo.cards_version}:{m}' in CARTAS for m in combo.pool):
+            combo=selecionar(i,combo,context)
+            scored.append((merit(combo),combo))
+            scored.sort(key=lambda pair:-pair[0])
+    return scored[0][1],scored[min(1,len(scored)-1)][1],len(scored)
+
+def keep_sets(path,roster):
+    """Intermediate only. Reuse the exact evaluated sets for all evidence."""
+    Path(path).write_text(json.dumps([{k:vars(p) for k,p in opts.items()} for opts in roster],
+                                    separators=(',',':'),allow_nan=False))
+
+def recover_sets(path,context):
+    def immutable(v):
+        return tuple(map(immutable,v)) if isinstance(v,list) else v
+    rows=json.loads(Path(path).read_text())
+    for raw,opts in zip(ELENCO,rows,strict=True):
+        for key,values in opts.items():
+            p=Perfil(**{k:immutable(v) for k,v in values.items()})
+            if p.key!=raw['id'] or p.context!=context: raise ValueError('incompatible set cache')
+            if (p.ability=='Battle Bond')!=(key=='bond'): raise ValueError('unexpected Battle Bond')
+            if not item_compatible(p): raise ValueError((p.key,p.item))
+            opts[key]=validate_profile(p)
+    return rows
+
+
 
 def limited_pressure(parts, slots, weights):
-    # Select a single coherent offensive repertoire against the whole roster,
-    # rather than inventing a different unlimited moveset for every opponent.
-    matrix=np.stack([q for _,q in parts])
-    best=np.zeros(matrix.shape[1])
-    chosen=set()
-    for _ in range(min(slots,len(parts))):
-        gains=np.maximum(matrix-best,0.)@weights
-        if chosen: gains[list(chosen)]=-1
-        k=int(np.argmax(gains))
-        if gains[k]<=1e-10: break
-        chosen.add(k)
-        best=np.maximum(best,matrix[k])
-    return best
+    picked=pick_attacks(parts,slots,weights)
+    return np.maximum.reduce([row for _,row in picked]) if picked else np.zeros(len(weights))
 
 
 def press(att,defenders):
     tgt=alvo(defenders)
     raw=np.zeros((N,N))
     for i,p in enumerate(att):
-        parts=golpes(p,p.pool,tgt)
-        if parts: raw[i]=limited_pressure(parts,4-p.utility_slots,WEIGHTS[i])
+        parts=golpes(p,p.moves,tgt)
+        if p.selected is None: raise ValueError((p.key,'unresolved set'))
+        if parts: raw[i]=np.maximum.reduce([row for _,row in parts])
         indirect = not p.is_max and p.item not in ('assaultvest','choiceband','choicespecs','choicescarf')
-        if (indirect and set(p.pool)&DANO_INDIRETO) or p.ability in ('Sand Stream','Iron Barbs','Rough Skin'):
+        if (indirect and set(p.moves)&DANO_INDIRETO) or p.ability in ('Sand Stream','Iron Barbs','Rough Skin'):
             raw[i,tgt.wonder]=np.maximum(raw[i,tgt.wonder],.85)
     for i,p in enumerate(att):
         if p.ability=='Imposter':
@@ -842,7 +1126,7 @@ def press(att,defenders):
 def velocidade(sets):
     return np.asarray([
         ((1-p.states[2])*p.stats[5]+p.states[2]*p.states[1][5] if p.states else p.stats[5])
-        *(1+.5*p.preparation[2])
+        *stage_factor(p.preparation[2])
         *(1.28 if p.item=='choicescarf' and not p.is_max else 1)
         *({'duelo':1.,'dupla':1.10,'grupo':1.15,'equipe':1.20}[p.context] if p.ability=='Battle Bond' or p.bond else 1)
         *(1.35 if p.ability=='Unburden' and p.item in ('focussash','sitrusberry') else 1)
@@ -857,7 +1141,7 @@ def rock_entry_pressure(att, defenders):
     # not perpetual damage. No Boots/Magic Guard entry loss.
     rock=np.array([0. if p.item=='heavydutyboots' or p.ability=='Magic Guard'
         else .125*math.prod(tipo_dano('Rock',t) for t in p.tipos) for p in defenders])
-    has=np.array([any(m=='stealthrock' for _,(_,m) in utility_roles(p,p.context))
+    has=np.array(['stealthrock' in p.moves
         and p.context!='duelo' for p in att])
     return has[:,None]*rock[None,:]*.55
 
@@ -897,11 +1181,13 @@ STOP={'encore','taunt','disable','imprison'}
 PIVOT={'uturn','voltswitch','flipturn','partingshot','chillyreception','teleport'}
 REDIRECT={'followme','ragepowder'}
 TRAP={'shadowtag','arenatrap'}
-def strategic_plan(raw,context,profile):
-    moves=set(profile.pool)
+def strategic_plan(raw,context,profile,screen=False):
+    if profile.plan: return profile.plan
+    moves=set(profile.moves)
     ability=profile.ability
     if profile.item in ('assaultvest','choiceband','choicespecs','choicescarf') or profile.is_max:
         moves={m for m in moves if card(profile,m)[0]!='Status'}
+    moves={m for m in moves if action_available(profile,m)}
     attacks={m for m in moves if card(profile,m)[0]!='Status'}
     picks=lambda group: sorted(moves&group)
     one=lambda group: next(iter(picks(group)),None)
@@ -912,7 +1198,7 @@ def strategic_plan(raw,context,profile):
     endurance=float(np.clip((bulk-40)/65,.12,1.))
     tempo=float(np.clip(.36+.0035*(speed-50)+.24*endurance,.25,.90))
     if profile.item=='focussash': tempo=max(tempo,.75)
-    if ability=='Prankster': tempo=max(tempo,.78)
+    if ability=='Prankster' and moves-attacks: tempo=max(tempo,.78)
     heal=one(RECOVERY); shield=one(SHIELD)
     if not heal and 'rest' in moves and profile.item=='chestoberry': heal='rest'
     shelter=one({'substitute'})
@@ -920,36 +1206,27 @@ def strategic_plan(raw,context,profile):
     if 'spore' in moves: sleep='spore'
     sleep_chance={'spore':1.,'sleeppowder':.75,'hypnosis':.60,'sing':.55,'lovelykiss':.75,'darkvoid':.50,'yawn':.65}.get(sleep,0.)
     if ability=='No Guard' and sleep and sleep!='yawn': sleep_chance=1.
-    setups=picks(SETUP_MOVES|{'acupressure','cosmicpower','amnesia','bellydrum','irondefense','minimize','doubleteam'})
-    def setup_merit(m):
-        a,b,v=SETUP_STAGES.get(m,(0,0,0))
-        x=(a*atk+b*spa)/max(1,atk,spa)+.65*v
-        if m in ('minimize','cosmicpower','acupressure','irondefense','amnesia'): x=max(x,1.30*endurance)
-        if m=='bellydrum': x=2.5*atk/max(1,atk,spa)*endurance
-        if ability=='Speed Boost': x-=.45*SETUP_STAGES.get(m,(0,0,0))[2]
-        return x
-    setup=max(setups,key=setup_merit,default=None)
-    if ability=='Contrary' and 'superpower' in moves: setup='superpower'
-    snowball=one({'storedpower','powertrip'})
+    setup,follow=best_setup(profile,moves,attacks,screen)
+    passable=[m for m in picks(SETUP_MOVES) if any(stages(profile,m))]
+    passed=max(passable,key=lambda m:(sum(max(0,x) for x in stages(profile,m)),m),default=None)
     team=context!='duelo'
     multi=context in ('dupla','grupo')
     plans=[]
     def add(kind,required,value,attack_required=False):
         if any(m is None or m not in moves for m in required): return
-        used=set(required)
-        if attack_required and not (used&attacks):
+        used=list(dict.fromkeys(required))
+        if attack_required and not attacks.intersection(used):
             if not attacks: return
-            # A real damage slot is required; choose best neutral STAB here.
-            used.add(max(attacks,key=lambda m:card(profile,m)[2]*(1.5 if card(profile,m)[1] in profile.tipos else 1)*(atk if card(profile,m)[0]=='Physical' else spa)*(.55 if m in {'steelbeam','chloroblast','mindblown','explosion','selfdestruct','mistyexplosion','finalgambit'} else 1)))
+            used.append(max(attacks,key=lambda m:(projected_power(profile,m),m)))
         if len(used)>4 or (profile.item in ('choiceband','choicespecs','choicescarf') and len(used)>1): return
-        plans.append((value,kind,used))
+        plans.append((value,kind,tuple(used)))
     # Passive effects and real on-entry / switching opportunities.
     passive=0.
     if ability=='Regenerator' and team: passive+=.15
     if ability=='Poison Heal' and profile.item=='toxicorb': passive+=.18
     if ability=='Intimidate' and team: passive+=.16*(1.30 if multi else 1)
     if ability in ('Drizzle','Drought','Sand Stream','Snow Warning','Grassy Surge','Psychic Surge','Electric Surge','Misty Surge') and team: passive+=.21
-    if ability in ('Good as Gold','Magic Bounce','Neutralizing Gas','Unaware','Armor Tail','Friend Guard','Purifying Salt','Prankster','Magic Guard'): passive+=.13 if team else .10
+    if ability in ('Good as Gold','Magic Bounce','Neutralizing Gas','Unaware','Armor Tail','Friend Guard','Purifying Salt','Magic Guard') or (ability=='Prankster' and moves-attacks): passive+=.13 if team else .10
     if ability=='Imposter': passive+=.35
     add('passive',[],passive)
     if heal and attacks: add('sustain',[heal],max(.31*endurance,passive),True)
@@ -962,14 +1239,16 @@ def strategic_plan(raw,context,profile):
         if team and 'entrainment' in moves and shield:
             add('transfer',['entrainment',shield],.38*tempo+passive,True)
     if setup:
-        fast=setup in ('shellsmash','quiverdance','shiftgear','acupressure','geomancy','superpower')
-        if ability in ('Speed Boost','Simple','Contrary','Moxie','Beast Boost','Grim Neigh','Chilling Neigh','Soul-Heart'): fast=True
-        add('setup',[setup],(.26 if fast else .17)*tempo+passive,True)
-        if snowball:
-            add('setup',[setup,snowball]+([shield] if shield else []),(.46 if fast else .32)*tempo+passive)
-        if team and 'batonpass' in moves:
-            for extra in ([],[sleep] if sleep else [],[shield] if shield else []):
-                add('pass',[setup,'batonpass',*extra],(.40 if fast else .29)*tempo+(.16*sleep_chance if extra==[sleep] and sleep else 0)+.5*passive)
+        fast=setup in ('shellsmash','quiverdance','shiftgear','filletaway') or (setup=='geomancy' and profile.item=='powerherb')
+        if ability in ('Speed Boost','Simple','Moxie','Beast Boost','Soul-Heart'): fast=True
+        rate=(.46 if fast else .32) if follow in SNOWBALL else (.26 if fast else .17)
+        if setup in ('bellydrum','filletaway','clangoroussoul'): rate*=endurance
+        if setup=='geomancy' and profile.item!='powerherb': rate*=.55
+        add('setup',[setup,follow],rate*tempo+passive)
+    if passed and team and 'batonpass' in moves:
+        quick=passed in ('shellsmash','quiverdance','shiftgear','filletaway') or ability in ('Speed Boost','Simple')
+        for extra in ([],[sleep] if sleep else [],[shield] if shield else []):
+            add('pass',[passed,'batonpass',*extra],(.40 if quick else .29)*tempo+(.16*sleep_chance if extra==[sleep] and sleep else 0)+.5*passive)
     if team and ability=='Moody' and 'batonpass' in moves and shield:
         add('pass',['batonpass',shield]+([shelter] if shelter else [])+([sleep] if sleep else []),.55*tempo+passive)
     if sleep:
@@ -994,7 +1273,7 @@ def strategic_plan(raw,context,profile):
             if m: add('redirect' if m in REDIRECT else 'support',[m],.34*tempo+passive)
     if ability in ('Shadow Tag','Arena Trap') and team:
         add('trap',[],.40*tempo+passive,True)
-        if setup and snowball: add('trap',[setup,snowball]+([heal] if heal else []),.48*tempo+passive)
+        if setup and follow in SNOWBALL: add('trap',[setup,follow]+([heal] if heal else []),.48*tempo+passive)
         if 'perishsong' in moves and shield:
             add('trap',['perishsong',shield]+([one(STOP)] if one(STOP) else []),.60*tempo+passive)
     if team and 'revivalblessing' in moves: add('support',['revivalblessing'],.38*tempo+passive)
@@ -1004,15 +1283,14 @@ def strategic_plan(raw,context,profile):
     if ohko: add('ohko',[ohko],(.55 if ability=='No Guard' else .21)*tempo+passive)
     if ability in ('Receiver','Power of Alchemy','Costar') and multi: add('support',[],.23*endurance+passive)
     val,kind,used=max(plans,key=lambda r:r[0])
-    # Reserve a possible counter move only if it fits. An independent passive
-    # response is legal without occupying a slot.
+    # Only an equipped move or an active passive response can counter a plan.
     counter=0.
     if ability in ('Unaware','Neutralizing Gas','Imposter','Magic Bounce','Good as Gold','No Guard'): counter=.23
     elif ability in ('Insomnia','Vital Spirit','Purifying Salt','Overcoat','Sturdy','Infiltrator'): counter=.12
-    if len(used)<4:
+    if profile.selected is not None:
         if one(RESET): counter=max(counter,.25)
         elif one(STOP): counter=max(counter,.17)
-    return min(.80,val),counter,kind,tuple(sorted(used))
+    return min(.80,val),counter,kind,used
 
 def unrestricted_value(raw,context,mode,profile):
     v,c,_,_=strategic_plan(raw,context,profile)
@@ -1028,7 +1306,8 @@ def tactical_gain(context, profiles, opponents):
         if kind in ('sleep','redirect','pass') and set(moves)&POWDER:
             mask=np.array(['Grass' in p.defense() or p.ability=='Overcoat' or p.item=='safetygoggles' for p in opponents])
             gain[i,mask]*=.35
-        if profiles[i].ability=='Prankster' and kind in ('sleep','transfer','disrupt') and any(card(profiles[i],m)[0]=='Status' for m in moves):
+        if profiles[i].ability=='Prankster' and (kind in ('sleep','transfer','disrupt') or
+                set(moves)&(STOP|{'partingshot'})) and any(card(profiles[i],m)[0]=='Status' for m in moves):
             mask=np.array(['Dark' in p.defense() for p in opponents])
             gain[i,mask]*=.35
         if kind=='trap':
@@ -1077,8 +1356,8 @@ def unrestricted_matchups(matrix, context, mode, profiles, opponents=None):
     adjusted=direct+actual[:,None]-actual[None,:]
     return np.clip(adjusted,-.999999,.999999)
 
-def read_scenario(context, mode):
-    regular=[best_legal_profile(i,p,context,mode) for i,p in enumerate(BASE)]
+def read_scenario(context, mode, regular=None):
+    regular=regular or [best_legal_profile(i,p,context,'without') for i,p in enumerate(BASE)]
     w={'duelo':.012,'dupla':.028,'grupo':.04,'equipe':.04}[context]
     p0=press(regular,regular)
     m0=margin(regular,regular,p0,p0,w)
@@ -1086,12 +1365,15 @@ def read_scenario(context, mode):
         return unrestricted_matchups(m0,context,mode,regular)
     freq=np.zeros((N,len(TIPOS)))
     for i,p in enumerate(regular):
-        for m in p.pool:
+        for m in p.moves:
             cat,t,power,_,_,_=card(p,m)
             if t in TIPO and cat!='Status': freq[i,TIPO[t]]=max(freq[i,TIPO[t]],max(40,power))
     threat=WEIGHTS@freq
     threat/=np.maximum(1,threat.sum(axis=1,keepdims=True))
-    tries=[route_profiles(i,context,p,threat) for i,p in enumerate(regular)]
+    roster=[options(i,context,p) for i,p in enumerate(regular)]
+    if os.environ.get('AUDIT_MATRICES'):
+        keep_sets(os.environ['AUDIT_MATRICES']+'-'+context+'-sets.json',roster)
+    tries=[route_profiles(i,context,choices,threat) for i,choices in enumerate(roster)]
     plus=[saved[0] for saved in tries]
     second=[saved[1] for saved in tries]
     p1=press(plus,plus)
@@ -1111,8 +1393,14 @@ def read_scenario(context, mode):
     r4=unrestricted_matchups(m4,context,mode,second)
     # Asymmetric windows share the same relative correction on each side.
     # Their direct effects remain independent and neither receives free access.
-    r2=m2; r3=m3
+    r2=unrestricted_matchups(m2,context,mode,regular,plus)[0]
+    r3=unrestricted_matchups(m3,context,mode,plus,regular)[0]
     return sum(x*z for x,z in zip((r0,r1,r2,r3,r4),factors))
+
+def both_scenarios(context):
+    print(context,'building sets',flush=True)
+    regular=[best_legal_profile(i,p,context,'without') for i,p in enumerate(BASE)]
+    return tuple(read_scenario(context,mode,regular) for mode in ('without','with'))
 
 def label(v):
     return next(l for l,c in CORTES if v>=c)
@@ -1169,6 +1457,9 @@ def rank_matrices(mode,results):
     # context. Smooth weights include every opponent (no arbitrary top-N gate).
     # Center panels on their full-roster mean to remove the common difficulty
     # shift from facing stronger opponents, not to prescribe a distribution.
+    for name,mat in zip(ROLES,results,strict=True):
+        if mat.shape!=(N,N) or not np.isfinite(mat).all() or np.max(np.abs(mat))>1.000001 or not np.allclose(mat,-mat.T,atol=1e-8):
+            raise ValueError((mode,name,'invalid or asymmetric matchup matrix'))
     combined=np.mean(results,axis=0)
     preliminary=(combined*WEIGHTS).sum(axis=1)
     panels=[]
@@ -1188,7 +1479,7 @@ def rank_matrices(mode,results):
     # discarded solely because its duel is weak. Penalize cross-pool volatility.
     vals=by_opponent.min(axis=0)
     
-    ranks=np.argsort(np.argsort(-by_opponent,axis=1),axis=1)+1
+    ranks=np.argsort(np.argsort(-by_opponent,axis=1,kind='stable'),axis=1,kind='stable')+1
     print(mode,'panel median rank span',float(np.median(ranks.max(axis=0)-ranks.min(axis=0))),flush=True)
     if os.environ.get('AUDIT_MATRICES'):
         np.savez_compressed(os.environ['AUDIT_MATRICES']+'-panels-'+mode+'.npz',panels=panels,ranks=ranks,score=vals)
@@ -1222,7 +1513,14 @@ def main():
     mode=sys.argv[4] if len(sys.argv)>4 else 'both'
     modes=('without','with') if mode=='both' else (mode,)
     assert all(m in ('without','with') for m in modes)
-    results={m:evaluate(m) for m in modes}
+    if mode=='both' and not any(os.environ.get(v) for v in ('AUDIT_REUSE_MATRICES','AUDIT_INTRINSIC_MATRICES')):
+        workers=min(len(ROLES),max(1,int(os.environ.get('AUDIT_WORKERS','1'))))
+        if workers==1: both=list(map(both_scenarios,ROLES))
+        else:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                both=list(pool.map(both_scenarios,ROLES))
+        results={m:rank_matrices(m,list(matrices)) for m,matrices in zip(modes,zip(*both),strict=True)}
+    else: results={m:evaluate(m) for m in modes}
     out={p['id']:{m:results[m][p['id']] for m in modes} for p in ELENCO}
     Path(sys.argv[2]).write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
 if __name__=='__main__': main()

@@ -56,3 +56,84 @@ assert np.isclose(f(100,1,0,1,20,1,True),0)
 assert np.isclose(f(200,1,1,1,20,1,True),.975)
 assert np.isclose(f(200,1,1,1,20,1,False),1)
 print(f"{checked} legal route checks and targeted mechanical regression cases passed.")
+
+# Cross the whole move catalogue with the supported preparation effects.
+# Do not pin the order of any species, family or configuration.
+def fixture(*moves,**changes):
+    available={int(k.split(':')[0]) for k in m['CARTAS']}
+    for move in moves:
+        available={v for v in available if f'{v}:{move}' in m['CARTAS']}
+    version=max(available)
+    q=replace(profiles[0],pool=tuple(moves),cards_version=version,
+              ability='Prankster',stats=(90,100,100,100,100,80),tipos=('Normal',))
+    return replace(q,**changes)
+
+for name,source_stat,defense_stat in (
+    ('foulplay','target',0),('bodypress','def',0),('psyshock','spa',0),
+    ('shellsidearm','ratio',-1),('terablast','spa',1)
+):
+    p=fixture(name)
+    assert tuple(m['contest_keys'](p,name))==(source_stat,defense_stat)
+assert m['contest_keys'](fixture('terablast',tera='Fire'),'terablast')[0]=='higher'
+assert m['setup_gain'](fixture('nastyplot','foulplay'),'nastyplot','foulplay')==0
+assert m['setup_gain'](fixture('irondefense','bodypress'),'irondefense','bodypress')==2
+assert m['setup_gain'](fixture('swordsdance','bodypress'),'swordsdance','bodypress')==0
+assert m['setup_gain'](fixture('calmmind','psyshock'),'calmmind','psyshock')==1
+assert m['setup_gain'](fixture('nastyplot','falsesurrender'),'nastyplot','falsesurrender')==0
+assert m['setup_gain'](fixture('irondefense','storedpower'),'irondefense','storedpower')==2
+assert m['setup_gain'](fixture('irondefense','powertrip'),'irondefense','powertrip')==2
+assert m['setup_gain'](fixture('nastyplot','psychic',ability='Contrary'),'nastyplot','psychic')==0
+assert m['setup_gain'](fixture('nastyplot','psychic',kind='Z-Move',z_move='psychic',
+                               z_type='Psychic'),'nastyplot','psychic')==0
+
+examples=0
+for move in sorted(m['CONTEST']):
+    p=fixture(move)
+    if m['card'](p,move)[0]=='Status': continue
+    for boost,stages in m['STAGES'].items():
+        gain=m['setup_gain'](p,boost,move)
+        source,defense=m['contest_keys'](p,move)
+        if move in m['FIXED'] or source=='target': assert gain==0,(boost,move)
+        if move not in m['SNOWBALL'] and source in ('atk','spa','def'):
+            index={'atk':0,'spa':1,'def':3}[source]
+            if stages[index]<=0: assert gain<=0,(boost,move)
+        examples+=1
+print(f'{examples} boost/attack pairs checked.')
+
+# The same set should be selected in any catalogue order, with a real
+# positive effect for the credited setup and no spare counter from the pool.
+q=fixture('nastyplot','foulplay','darkpulse','taunt','reflect')
+resolve=m['prepare_profile']
+chosen=resolve(q,'duelo')
+assert chosen.plan[2:] == ('setup',('nastyplot','darkpulse')),chosen.plan
+assert m['improves_attack'](chosen,*chosen.plan[3])
+assert resolve(replace(q,pool=q.pool[::-1]),'duelo').moves==chosen.moves
+assert resolve(fixture('nastyplot','foulplay'),'duelo').plan[2]!='setup'
+assert resolve(fixture('irondefense','bodypress'),'duelo').plan[2]=='setup'
+assert resolve(fixture('nastyplot','psychic',kind='Dynamax'),'duelo').plan[2]!='setup'
+assert plan(raws[0],'duelo',replace(q,selected=('darkpulse',)))[1]==0.
+for invalid in [
+    replace(chosen,selected=q.pool),
+    replace(chosen,selected=('darkpulse',)),
+    replace(chosen,selected=('notinthepool',)),
+    replace(chosen,item='assaultvest'),
+    replace(chosen,plan=(.1,0.,'setup',('nastyplot','foulplay'))),
+]:
+    try: m['validate_profile'](invalid)
+    except ValueError: pass
+    else: raise AssertionError(('invalid set accepted',invalid))
+
+# Opening-only moves cannot follow a setup, even if both use the same stat.
+assert {'fakeout','firstimpression','snore','dreameater'}<=m['BLOCKED_AFTER_SETUP']
+for setup,move in [('swordsdance','firstimpression'),('nastyplot','dreameater')]:
+    q=fixture(setup,move)
+    assert not m['setup_gain'](q,setup,move)
+q=fixture('firstimpression')
+direct=lambda q,mv: m['golpes'](q,(mv,),m['NORMAL'])[0][1]
+assert np.allclose(direct(q,'firstimpression'),direct(replace(q,preparation=(2,0,0,0,0,0)),'firstimpression'))
+q=fixture('dreameater')
+assert not direct(q,'dreameater').any()
+assert direct(fixture('dreameater','hypnosis'),'dreameater').any()
+for move in ('burnup','doubleshock','fling','belch','steelroller'):
+    if move in m['CONTEST']: assert not m['action_available'](fixture(move),move)
+print("Setup sequencing, action requirements and invalid-set rejection passed.")

@@ -15,7 +15,7 @@ export function buildOptions(profiles, forms, scores, mode, free) {
             const values = scores[entry.id+":"+key];
             if (!values) return;
             const score=values[0], formats=values.slice(1,5), facts=values[5];
-            const rating = {score, tier:optionTier(score), formats, facts};
+            const rating = {score, tier:optionTier(score), formats, facts, orderScore:values[6] ?? score};
             if (shown === entry) {
                 entry.ratings[mode] = rating;
                 return;
@@ -66,7 +66,12 @@ export const metaGalleryCounts = rows => ({
 });
 
 export function rankOptions(choices, mode, compare) {
-    const order=[...choices.all].sort(compare);
+    // Rounded display scores can coincide even when tactical results differ.
+    // Use the deterministic catalogue comparison only after a real tie.
+    const order=choices.all.filter(p=>p.gimmick!=="bond" || p.entry?.nativeBond).sort((a,b)=>{
+        const x=a.ratings[mode], y=b.ratings[mode];
+        return y.score-x.score || (y.orderScore ?? y.score)-(x.orderScore ?? x.score) || compare(a,b);
+    });
     const places=Array.from({length:4},(_,i)=>{
         const values=order.map(p=>p.ratings[mode].formats[i]).sort((a,b)=>b-a);
         return new Map(values.map((v,j)=>[v,j+1]).reverse());

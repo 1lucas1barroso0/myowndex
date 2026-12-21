@@ -70,7 +70,7 @@ function setupPlay({ required, move, format, attacks, status }) {
     const effect = ["stored-power", "power-trip"].includes(strike)
         ? `${hit.name} ganha potência com cada estágio positivo, inclusive os de ${passedBoost[boost] || "outros atributos"}.`
         : hit.source === "defense"
-            ? `A Defesa maior reduz o dano físico recebido e dá mais força a ${hit.name}, que usa a Defesa para atacar.`
+            ? `Depois, use ${hit.name}. Na disputa de 2d6 contra a Defesa do alvo, sua Defesa substitui o Ataque.`
             : `Depois, ataque com ${hit.name} para aproveitar o aumento de ${stat}.`;
     const other = attacks.find(m => m.id !== strike && m.source !== hit.source && m.direct && !neverFollow.has(m.id));
     let risk = riskOfBoost[boost];
@@ -424,7 +424,7 @@ function playDecision(ctx, hit) {
     if (plan === "support" && required.includes("coaching") && format === 3)
         return `Prefira ${hit.name} para causar dano. Em duplas ou em grupo, Coaching aumenta o Ataque e a Defesa de um aliado.`;
     if (plan === "support" && (first === "trick-room" || first === "tailwind")) {
-        if (ability === "Prankster" && first === "tailwind") return "Prankster dá prioridade a Tailwind. Um aliado que ainda não agiu pode aproveitar o aumento de Velocidade.";
+        if (ability === "Prankster" && first === "tailwind") return "Prankster dá prioridade a Tailwind. A Velocidade extra só altera a iniciativa a partir da próxima rodada.";
         if (first === "trick-room") {
             return `Se o rival já for mais lento, ataque com ${hit.name}. Inverter a ordem daria a ele a chance de agir primeiro.`;
         }
@@ -463,7 +463,7 @@ function playDecision(ctx, hit) {
     if (plan === "sustain" && stats[high]-stats[low]>=40)
         return `Prefira enfrentar atacantes ${side}. A ${ctx.statNames[high]} de ${stats[high]} ajuda a segurar o dano entre as curas. A ${ctx.statNames[low]} de ${stats[low]} é o ponto fraco.`;
     if (plan === "setup" && hit.source === "defense")
-        return "Contra ataques especiais, você ganha força para atacar, mas continua recebendo o mesmo dano. Escolha a hora de se preparar.";
+        return "Prefira se preparar contra ataques físicos. A Defesa ajuda a vencer a disputa, mas não reduz o dano se o rival vencer.";
     if (plan === "setup" && ["stored-power","power-trip"].includes(hit.id))
         return `Ataque antes que o rival apague seus aumentos. Sem os estágios, ${hit.name} perde a potência acumulada.`;
     if (plan === "setup" && ability === "Sturdy" && stats[0] > 1 && !status.includes("substitute") && !riskOfBoost[first])

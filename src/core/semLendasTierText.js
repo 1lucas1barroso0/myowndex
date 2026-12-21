@@ -1061,7 +1061,6 @@ import restrictedEvidence from "../data/meta-leituras-restricted.json" with {typ
 
 const formatContext=["no duelo","em duplas","em grupo","no individual 6×6"];
 const movesForReading=ids=>ids.map(i=>formatEnglishName(semLendasData.moves[i]));
-const numberPT=n=>n.toLocaleString("pt-BR");
 const strategy={
     redirect:"desviar ataques do parceiro", pivot:"trocar de Pokémon sem perder a iniciativa", sleep:"negar ações pelo sono",
     trap:"impedir a troca do adversário", setup:"preparar uma sequência de ataques", disrupt:"interromper a preparação adversária",
@@ -1073,13 +1072,11 @@ const fieldPower={"Electric Surge":["electric","Electric Terrain"],"Grassy Surge
 const maxNames={electric:"Max Lightning",fire:"Max Flare",water:"Max Geyser",grass:"Max Overgrowth",ice:"Max Hailstorm",
     rock:"Max Rockfall",flying:"Max Airstream",dark:"Max Darkness",ghost:"Max Phantasm",normal:"Max Strike",bug:"Max Flutterby",
     poison:"Max Ooze",fairy:"Max Starfall",dragon:"Max Wyrmwind",steel:"Max Steelspike",psychic:"Max Mindstorm",ground:"Max Quake",fighting:"Max Knuckle"};
-const rankLabels=["duelo","duplas","grupo","individual 6×6"];
 export function optionReading(entry,shown,mode) {
     const rating=shown.ratings[mode];
     const {formats}=rating;
     const best=formats.indexOf(Math.max(...formats));
     const [ability,element,attacks,utility,plan,required]=(entry.openRanking?openEvidence:restrictedEvidence)[mode+"|"+entry.id+":"+shown.optionKey];
-    const count=entry.openRanking?1173:954;
     const kind=shown.gimmick;
     const isMax=kind==="dyna" || kind==="gmax";
     const lines=[];
@@ -1107,45 +1104,32 @@ export function optionReading(entry,shown,mode) {
         lines.push((move&&primaryName?primaryName+" vira "+move+". ":"")+"O HP extra dá margem para atacar sob pressão, mas os golpes de status viram Max Guard enquanto durar a transformação.");
     }
     if(attacks.length){
-        const [first,second]=attacks;
-        const amount=first[1]===count?"todos os "+numberPT(count)+" adversários":numberPT(first[1])+" de "+numberPT(count)+" adversários";
+        const second=attacks[1];
         const alt=second && movesForReading([second[0]])[0];
         const nextType=second && semLendasMoveClass(semLendasData.moves[second[0]],shown.version)?.[0];
-        const blocked=typ && nextType && !["Scrappy","Mind's Eye"].includes(ability) &&
-            Object.keys(types).find(t=>semLendasMatchup(typ,[t])===0 && semLendasMatchup(nextType,[t])>0);
-        if(blocked && !["tera-blast","judgment","multi-attack","revelation-dance","techno-blast"].includes(primary))
-            lines.push(alt+" cobre o tipo "+types[blocked]+", imune a "+types[typ]+".");
-        if(second) lines.push("Sem itens comuns, "+formatContext[best]+", "+alt+" superou "+primaryName+" contra "+numberPT(second[1])+" dos "+numberPT(count)+" adversários.");
-        else lines.push("Sem itens comuns, "+formatContext[best]+", "+primaryName+" atingiu "+amount+" na projeção de dano.");
+        const variable=["tera-blast","judgment","multi-attack","revelation-dance","techno-blast","weather-ball","terrain-pulse"];
+        const coverage=typ && nextType && !isMax && !variable.includes(primary) && !variable.includes(semLendasData.moves[second[0]]) &&
+            Object.keys(types).find(t=>semLendasMatchup(typ,[t])<=0.5 && semLendasMatchup(nextType,[t])>1);
+        if(coverage) lines.push("Contra o tipo "+types[coverage]+", prefira "+alt+" a "+primaryName+" para explorar a fraqueza do alvo.");
+        else if(!isMax && primaryName && !lines.some(line=>line.includes(primaryName)))
+            lines.push("A principal opção de dano "+formatContext[best]+" é "+primaryName+".");
     } else if(ability==="Imposter")lines.push("A pressão depende do adversário copiado. O HP continua sendo o de "+entry.name+", o que limita as trocas de golpes.");
     else lines.push("O conjunto avaliado não gerou dano direto. Sem um aliado para aproveitar a abertura, fica difícil encerrar o confronto.");
     const technique=techniques.find(([m])=>utility.some(i=>semLendasData.moves[i]===m));
-    if(!isMax && technique && !effect)lines.push(technique[1]+".");
-    else if(!isMax && !effect && required.length && strategy[plan])lines.push("Outra linha avaliada usa "+movesForReading(required.slice(0,2)).join(" e ")+" para "+strategy[plan]+".");
+    let tip="";
+    if(!isMax && technique) tip=technique[1]+".";
+    else if(!isMax && required.length && strategy[plan]) {
+        const tools=movesForReading(required.slice(0,2)).join(" e ");
+        tip="Use "+tools+" para "+strategy[plan]+".";
+        if(plan==="redirect" && (best===1 || best===2)) tip+=" Assim, o parceiro pode se preparar enquanto você atrai os golpes que aceitam redirecionamento.";
+    }
     const defensive=kind==="tera"?[element.toLowerCase()]:shown.types;
     const weak=Object.keys(types).map(t=>[t,semLendasMatchup(t,defensive)]).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
-    if(weak.length && lines.length<4){
+    if(!tip && weak.length){
         const [type,mult]=weak[0];
-        lines.push("Na defesa, "+types[type]+" causa dano ×"+mult+" pela tipagem, antes dos efeitos de habilidades e itens.");
+        tip="Pela tipagem, golpes de "+types[type]+" causam dano ×"+mult+".";
+        if(best===3) tip+=" Guarde uma troca que resista a esse tipo.";
+        if(best===1 || best===2) tip+=" Um parceiro que pressione atacantes desse tipo ajuda a manter "+entry.name+" em campo.";
     }
-    const positions=rating.places;
-    const comparison=[];
-    if(positions){
-        const peak=positions.indexOf(Math.min(...positions)),floor=positions.indexOf(Math.max(...positions));
-        comparison.push(positions[peak]===positions[floor]?"Ocupa a "+numberPT(positions[peak])+"ª posição nos quatro formatos.":
-            "Entre as opções desta lista, vai de "+numberPT(positions[peak])+"º "+formatContext[peak]+" a "+numberPT(positions[floor])+"º "+formatContext[floor]+".");
-    }
-    const alternative=shown===entry?rating.peer:entry;
-    if(alternative){
-        const other=alternative.ratings[mode];
-        const name=shown===entry?alternative.name:"a opção sem ativação";
-        const comparisonName=shown===entry?"Em comparação com "+name:"Em comparação com a opção sem ativação";
-        const ahead=rankLabels.filter((_,i)=>formats[i]>other.formats[i]),behind=rankLabels.filter((_,i)=>formats[i]<other.formats[i]);
-        const list=values=>values.length===4?"todos os formatos":new Intl.ListFormat("pt-BR").format(values);
-        if(other.score===rating.score)comparison.push("Empata com "+name+" na nota final. A ordem da lista serve apenas para desempatar.");
-        else if(ahead.length&&behind.length)comparison.push(comparisonName+", ganha em "+list(ahead)+" e perde em "+list(behind)+". Pesa mais a diferença "+formatContext[formats.map((v,i)=>Math.abs(v-other.formats[i])).reduce((i,d,j,a)=>d>a[i]?j:i,0)]+".");
-        else if(ahead.length||behind.length) comparison.push(comparisonName+", "+(ahead.length?"leva vantagem":"fica atrás")+" em "+list(ahead.length?ahead:behind)+".");
-    }
-    if(!comparison.length)comparison.push("Os quatro formatos têm o mesmo peso.");
-    return [lines.join(" "),comparison.join(" ")];
+    return [lines.join(" "),tip].filter(Boolean);
 }

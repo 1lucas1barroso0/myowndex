@@ -2,6 +2,10 @@
 # Stage the complete audit so failed checks cannot replace a working ranking.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Use the release checks before scoring or replacing any of the four lists.
+npm audit --package-lock-only --omit=dev --audit-level=moderate
+npm run freshness
+node --test tests/catalog-bilingual.unit.test.mjs
 root=$PWD
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
@@ -11,7 +15,7 @@ mkdir -p "$stage"/{src,public/catalog/v1,tests,server}
 cp -R src/core src/data "$stage/src/"
 cp -R scripts "$stage/"
 cp package.json "$stage/"
-cp public/catalog/v1/move.json "$stage/public/catalog/v1/"
+cp public/catalog/v1/{item,move}.json "$stage/public/catalog/v1/"
 cp server/authoritativeActions.js "$stage/server/"
 cp tests/*meta*.unit.test.mjs tests/sem-lendas*.unit.test.mjs "$stage/tests/"
 cd "$stage"

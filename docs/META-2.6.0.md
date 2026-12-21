@@ -12,7 +12,9 @@ Os cortes de S a E permanecem em 90, 80, 70, 54, 43 e 0. O tier usa a nota exibi
 
 ## Reprodução e validação
 
-Na raiz do projeto, use Bash, Node.js 24, Python 3.10 ou superior e NumPy. O comando abaixo prepara os dois elencos, calcula as quatro listas em uma pasta temporária e só copia os sete arquivos de dados após as verificações.
+Na raiz do projeto, use Bash, Node.js 24 com npm, Python 3.10 ou superior e NumPy. Antes do cálculo, o comando consulta a auditoria de dependências de produção e as fontes externas, confere a revisão e a integridade do catálogo de itens e testa as descrições por geração. Essas verificações exigem internet apenas durante a preparação dos dados.
+
+O motor cruza os itens permitidos em cada versão com os efeitos atuais do catálogo. Se faltar a referência de um item avaliado, a geração para. Efeitos históricos ficam disponíveis para consulta na geração correspondente. As quatro listas são calculadas em uma pasta temporária e os sete arquivos de dados só são copiados após as verificações.
 
 ```sh
 bash scripts/regerar-meta.sh

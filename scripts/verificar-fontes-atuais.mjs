@@ -23,6 +23,20 @@ const POKEAPI_PIN = [...pokePins][0];
 const POKEMINERS_PIN = pin(pokedex, "GO_SHA");
 const SHOWDOWN_PIN = pin(catalog, "SHOWDOWN_PIN");
 
+// The source revision must match the actual catalogue used by the rankings.
+const [proofText, refreshText, itemBytes] = await Promise.all([
+  read("../docs/catalog-text-provenance.json"),
+  read("../docs/data-refresh-sources.json"),
+  readFile(new URL("../public/catalog/v1/item.json", here)),
+]);
+const proof = JSON.parse(proofText);
+const items = proof.outputs.find(output => output.file === "catalog/v1/item.json");
+if (JSON.parse(refreshText).sources.showdown.commit !== SHOWDOWN_PIN ||
+    proof.mechanicsSources.item.commit !== SHOWDOWN_PIN ||
+    items?.sha256 !== createHash("sha256").update(itemBytes).digest("hex")) {
+  throw new Error("O catálogo de itens e as fontes registradas estão fora de sincronia. Regenere o catálogo antes de recalcular os metas.");
+}
+
 const sources = [
   {
     repository: "PokeAPI/pokeapi",
@@ -79,6 +93,7 @@ const sources = [
       "data/text/abilities.ts",
       "data/text/moves.ts",
       "data/text/items.ts",
+      "data/items.ts",
       "data/moves.ts",
       "data/mods/gen1/moves.ts",
       "data/mods/gen2/moves.ts",

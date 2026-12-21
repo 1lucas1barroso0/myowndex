@@ -83,7 +83,7 @@ GMAX_TYPES=dict(zip(
 GMAX_TYPES.update({'melmetal':'Steel','urshifu':'Dark','urshifurapidstrike':'Water'})
 Z_STATUS=json.loads((ROOT.parent/'src/data/sem-lendas-z-status.json').read_text())
 Z_STATUS={k.replace('-',''):v for k,v in Z_STATUS.items()}
-ITEM_REGISTRY=json.loads((ROOT.parent/'src/data/sem-lendas-held-items.json').read_text())['versions']
+CLAMPERL_ITEMS = ('deepseatooth', 'deepseascale')
 USE_SETUP = np.mean([bool(SETUP_MOVES.intersection(p["kit"][-1])) for p in ELENCO])
 MECHANICS = {m: set(flags) for m,flags in DATA["mechanics"].items()}
 # Verified Sheer Force affected moves; utility scores are not secondary-effect flags.
@@ -719,7 +719,28 @@ def golpes(p, pool, target):
     return result
 
 
-VALID_ITEMS={v:frozenset(re.sub('[^a-z]','',k.lower()) for k in names) for v,names in ITEM_REGISTRY.items()}
+def eligible_items(registry, catalog):
+    """Versions permit equipment. Only current, documented effects enter the model."""
+    modeled = set(ITEMS).union(CLAMPERL_ITEMS)
+    result = {}
+    for version, names in registry.items():
+        permitted = set()
+        for slug in names:
+            item = slug.replace('-', '').lower()
+            if item not in modeled:
+                continue
+            rules = catalog['entries'].get(slug, {}).get('mechanics', {})
+            effect = rules.get('base', {}).get('effect')
+            if not effect or effect not in catalog['texts']:
+                raise ValueError(f'Item sem efeito atual no catálogo: {slug} (versão {version})')
+            permitted.add(item)
+        result[version] = frozenset(permitted)
+    return result
+
+VALID_ITEMS = eligible_items(
+    json.loads((ROOT.parent / 'src/data/sem-lendas-held-items.json').read_text())['versions'],
+    json.loads((ROOT.parent / 'public/catalog/v1/item.json').read_text()),
+)
 
 def item_options(p, evolves):
     if required_item(p.key): return ('',)
@@ -727,7 +748,7 @@ def item_options(p, evolves):
     if p.kind in ('Mega','Mega Z','Z-Move','Primal','Ultra'):
         return ('',)
     kinds = [*ITEMS]
-    if p.key=='clamperl': kinds.extend(('deepseatooth','deepseascale'))
+    if p.key=='clamperl': kinds.extend(CLAMPERL_ITEMS)
     forbidden = set()
     if not evolves: forbidden=forbidden|{'eviolite'}
     if p.key!='pikachu': forbidden=forbidden|{'lightball'}

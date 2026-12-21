@@ -1006,5 +1006,7 @@
   "Having a Pokémon smell this mint can make its Sp. Atk stat grow stronger. However, its Defense stat may suffer.": "Ao cheirar esta Mint, o Pokémon favorece o crescimento de Ataque Especial em relação a Defesa.",
   "An item to be held by a Pokémon. If the terrain becomes Psychic Terrain, the holder will use this seed to boost its own Sp. Def stat.": "Item equipado. Em Psychic Terrain, o portador usa esta semente para aumentar sua Defesa Especial.",
   "Having a Pokémon smell this mint can make its Defense stat grow stronger. However, its Sp. Def stat may suffer.": "Ao cheirar esta Mint, o Pokémon favorece o crescimento de Defesa em relação a Defesa Especial.",
-  "Sharply boosts the Sp. Atk stat of a Pokémon in battle. This effect disappears if the Pokémon leaves the battle.": "Aumenta muito Ataque Especial do Pokémon em batalha. O efeito termina ao sair de campo."
+  "Sharply boosts the Sp. Atk stat of a Pokémon in battle. This effect disappears if the Pokémon leaves the battle.": "Aumenta muito Ataque Especial do Pokémon em batalha. O efeito termina ao sair de campo.",
+  "Restores 20 HP when below 1/2 max HP. Single use.": "Recupera 20 HP quando o Pokémon fica com menos de 50% do HP máximo. Uso único.",
+  "Restores 20 HP when at 1/2 max HP or less. Single use.": "Recupera 20 HP quando o Pokémon fica com 50% do HP máximo ou menos. Uso único."
 }

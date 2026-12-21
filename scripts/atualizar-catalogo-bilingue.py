@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'public/catalog/v1'
 PIN = '8ad646541e6b13fd4a51734ea7444bfd4da224be'
-SHOWDOWN_PIN = 'a458f9d8c3b5782eb1053bd1a6b317f3163ea5a1'
+SHOWDOWN_PIN = '5c381314c7e1b7473bf51d67e97a177f72769cfd'
 CSV_ROOT = f'https://raw.githubusercontent.com/PokeAPI/pokeapi/{PIN}/data/v2/csv/'
 FILES = ['versions', 'version_groups', 'pokemon_species_names', 'pokemon_species_flavor_text',
          'ability_names', 'ability_prose', 'abilities', 'ability_flavor_text',

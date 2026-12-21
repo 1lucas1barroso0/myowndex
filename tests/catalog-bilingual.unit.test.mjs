@@ -128,6 +128,12 @@ test('EN/PT effects respect modern and historical mechanics and preserve named e
         assert.match(describeTrait('item', 'slowbronite').reference.portuguese, /Galarian Slowbro/);
         assert.match(getCatalogText('item', 'leftovers').portuguese, /6,25%/);
         assert.match(getCatalogText('item', 'focus-sash').portuguese, /1 HP/);
+        for (const versionGroup of ['gold-silver', 'crystal', 'sword-shield', 'brilliant-diamond-shining-pearl']) {
+            const juice = getCatalogText('item', 'berry-juice', {}, { versionGroup });
+            const gen2 = versionGroup === 'gold-silver' || versionGroup === 'crystal';
+            assert.match(juice.original, gen2 ? /below 50%/ : /at 50% max HP or less/);
+            assert.match(juice.portuguese, gen2 ? /menos de 50% do HP máximo/ : /50% do HP máximo ou menos/);
+        }
         await loadCatalogText('move');
         assert.match(getCatalogText('move', 'metronome', {}, { versionGroup: 'ruby-sapphire' }).portuguese, /Thief/);
         assert.match(getCatalogText('move', 'assist', {}, { versionGroup: 'x-y' }).portuguese, /Trick/);

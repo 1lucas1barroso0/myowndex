@@ -14,6 +14,19 @@ m=runpy.run_path(str(root/'revisar-tiers-sem-lendas.py'),run_name='sem_lendas_au
 raws=m['ELENCO']; profiles=m['BASE']; plan=m['strategic_plan']
 by_id={p['id']:i for i,p in enumerate(raws)}
 
+# A historical description cannot stand in for a missing current item effect.
+registry = {'20': ['sitrus-berry'], '24': []}
+rules = {'gen3': {'effect': 'old'}, 'base': {'effect': 'now'}}
+catalog = {'entries': {'sitrus-berry': {'mechanics': rules}}, 'texts': {'old': ['30 HP','30 HP'], 'now': ['25%','25%']}}
+assert m['eligible_items'](registry,catalog) == {'20': {'sitrusberry'}, '24': set()}
+del catalog['texts']['now']
+try:
+    m['eligible_items'](registry,catalog)
+except ValueError as error:
+    assert 'sitrus-berry' in str(error)
+else:
+    raise AssertionError('Historical item effect accepted as current')
+
 checked=0
 for i,(raw,p) in enumerate(zip(raws,profiles)):
     for context in m['ROLES']:

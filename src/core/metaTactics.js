@@ -1,26 +1,20 @@
 import { formatEnglishName as name } from "./names.js";
 import { battleMovePresentation } from "./battleMovePresentation.js";
 import { optionTier } from "./metaGallery.js";
-import { openProfiles, semLendasData, semLendasMoveClass } from "./semLendas.js";
+import { semLendasData, semLendasMoveClass } from "./semLendas.js";
 
 function offenseEvidence(ctx, prose) {
     const [first, second] = ctx.attacks;
     if (!first) return "";
-    const total = (ctx.entry.openRanking ? openProfiles : semLendasData.profiles).length - 1;
     const label = attack => ctx.isMax ? battleMovePresentation(ctx.token,attack.move).label : attack.name;
     const primary = label(first);
-    if (second && ctx.coverage.get(second.id) > 0) {
-        const count = ctx.coverage.get(second.id);
+    if (second && ctx.coverage.get(second.id) > 0 && label(second) !== primary) {
         const other = label(second);
-        if (primary !== other) {
-            const sample = count === 1 ? "um dos " + total : count + " dos " + total;
-            return `${other} complementa ${primary} e rende mais em ${sample} confrontos avaliados.`;
-        }
+        if (!ctx.isMax && second.id === "freeze-dry" && first.type === "ice")
+            return `${other} complementa ${primary} contra Pokémon de Água.`;
+        return `${primary} é o ataque principal, com ${other} para os confrontos em que ele rende menos.`;
     }
-    const count = ctx.coverage.get(first.id);
-    if (!count) return "";
-    if (count < total) return `${primary} gera pressão ofensiva contra ${count} dos ${total} adversários avaliados.`;
-    if (!prose.includes(primary)) return `${primary} dá uma opção de ataque contra todos os adversários avaliados.`;
+    if (!prose.includes(primary)) return `${primary} é o ataque principal.`;
     return "";
 }
 
@@ -79,8 +73,8 @@ function tierEvidence(ctx, mode) {
         return `Mesmo ${formatsInProse[low]}, onde o desempenho é menor, ${ctx.entry.name} se mantém no tier ${highest}.`;
     }
     if (rating.tier === highest)
-        return `Mesmo com um resultado de tier ${lowest} ${weak}, o desempenho ${strong} mantém a média no tier ${highest}.`;
-    return `O desempenho chega ao tier ${highest} ${strong}, mas cai para o tier ${lowest} ${weak}. Com os quatro formatos de mesmo peso, a média fica no tier ${rating.tier}.`;
+        return `O tier ${highest} vem da força ${strong}. ${weak[0].toUpperCase()+weak.slice(1)}, fica no tier ${lowest}.`;
+    return `O melhor desempenho é ${strong}, no tier ${highest}. ${weak[0].toUpperCase()+weak.slice(1)}, cai para o tier ${lowest}. O conjunto fica no tier ${rating.tier}.`;
 }
 
 const contexts = ["No duelo", "Em duplas", "Em grupo", "No individual 6×6"];
@@ -92,13 +86,13 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     const kind = shown.gimmick || "base";
     const moveNames = [...new Set([...pairs.map(([index])=>index),...support,...required])]
         .map(index=>name(semLendasData.moves[index]));
-    const movesText = moveNames.length ? ` Golpes registrados: ${moveNames.join(", ")}.` : "";
+    const movesText = moveNames.length ? ` Golpes: ${moveNames.join(", ")}.` : "";
     const type = lexicon.types[element.toLowerCase()] || element;
     const activation = kind === "tera" ? ` Terastalize no tipo ${type}.`
         : kind === "stellar" ? " Use o Tera Estelar."
         : kind === "z" && type ? ` Use o Cristal Z do tipo ${type}.`
         : "";
-    const build = `Monte com ${ability}.${movesText}${activation} A configuração usa apenas o item exigido pela ativação, quando houver.`;
+    const build = `Habilidade: ${ability}.${movesText}${activation}`;
     if (kind === "bond" && !entry.nativeBond)
         return [`${build} Battle Bond depende de um nocaute direto e fica fora da classificação.`];
 
@@ -120,7 +114,7 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     const moves = [...new Set(required.length ? required : support)].map(index=>name(semLendasData.moves[index]));
     const list = moves.length > 1 ? moves.slice(0,-1).join(", ") + " e " + moves.at(-1) : moves[0];
     const opening = `${contexts[format]}, ${entry.name} tem seu melhor desempenho com ${ability}`;
-    const strategy = list && !isMax ? `${opening}. A avaliação destaca ${roles[plan] || "a combinação de golpes"} com ${list}.`
+    const strategy = list && !isMax ? `${opening}. O forte é ${roles[plan] || "a combinação de golpes"} com ${list}.`
         : `${opening}${isMax ? ` durante o ${kind==="gmax" ? "Gigantamax" : "Dynamax"}` : ""}.`;
     const abilityFact = lexicon.abilityFacts[ability.toLowerCase().replace(/[' ]+/g,"-")];
     const snowBlizzard = !isMax && ability === "Snow Warning" && attacks.some(attack=>attack.id==="blizzard");

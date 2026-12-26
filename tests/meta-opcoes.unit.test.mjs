@@ -124,6 +124,6 @@ test("the explanation names the evaluated ability and combination",()=>{
 });
 
 test("offensive comparisons use the recorded results",()=>{
-    assert.match(baseReading("bulbasaur")[0],/Sludge Wave.*Magical Leaf.*310 dos 954/);
-    assert.match(baseReading("ivysaur")[0],/Sludge Wave.*Magical Leaf.*466 dos 954/);
+    assert.match(baseReading("bulbasaur")[0],/Magical Leaf é o ataque principal, com Sludge Wave/);
+    assert.match(baseReading("ivysaur")[0],/Magical Leaf é o ataque principal, com Sludge Wave/);
 });

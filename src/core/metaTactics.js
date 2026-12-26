@@ -90,8 +90,17 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     const { formats } = shown.ratings[mode];
     const format = formats.indexOf(Math.max(...formats));
     const kind = shown.gimmick || "base";
+    const moveNames = [...new Set([...pairs.map(([index])=>index),...support,...required])]
+        .map(index=>name(semLendasData.moves[index]));
+    const movesText = moveNames.length ? ` Golpes registrados: ${moveNames.join(", ")}.` : "";
+    const type = lexicon.types[element.toLowerCase()] || element;
+    const activation = kind === "tera" ? ` Terastalize no tipo ${type}.`
+        : kind === "stellar" ? " Use o Tera Estelar."
+        : kind === "z" && type ? ` Use o Cristal Z do tipo ${type}.`
+        : "";
+    const build = `Monte com ${ability}.${movesText}${activation} A configuração usa apenas o item exigido pela ativação, quando houver.`;
     if (kind === "bond" && !entry.nativeBond)
-        return ["Battle Bond substitui a habilidade inicial. O reforço depende de um nocaute direto e fica fora da classificação."];
+        return [`${build} Battle Bond depende de um nocaute direto e fica fora da classificação.`];
 
     const isMax = kind === "dyna" || kind === "gmax";
     const token = { gimmickState: {active:kind}, speciesName:entry.species, formName:entry.form };
@@ -123,5 +132,5 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
         : snowBlizzard && list ? `O conjunto avaliado também usa ${list}.` : "";
     const openingText = forcesSwitch && !snowBlizzard ? opening + "." : explanation;
     const offense = offenseEvidence(ctx,openingText);
-    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
+    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp,build].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
 }

@@ -436,9 +436,13 @@ def setup_gain(p,setup,m):
 SURGES={'Electric Surge','Misty Surge','Grassy Surge','Psychic Surge'}
 TERRAINS={'electricterrain','mistyterrain','grassyterrain','psychicterrain'}
 
+# A duel has no reserves to enter the field or be forced out.
+DUEL_ENTRY_ONLY={'stealthrock','spikes','toxicspikes','stickyweb','roar','whirlwind'}
+
 def action_available(p,m):
     # Check preconditions on the equipped set, never the entire species list.
     if p.is_max or p.z_move==m: return True
+    if p.context=='duelo' and m in DUEL_ENTRY_ONLY: return False
     if m=='snore': return p.ability=='Comatose' or ('rest' in p.moves and p.item not in ('chestoberry','lumberry'))
     if m=='dreameater': return bool(set(p.moves)&SLEEP)
     if m=='burnup': return 'Fire' in p.defense()
@@ -766,7 +770,7 @@ def utility_roles(p, context):
     benefits={}
     for m in sorted(p.moves):
         cat,_,_,q,role,_=card(p,m)
-        if cat!='Status' or q<1: continue
+        if cat!='Status' or q<1 or (context=='duelo' and m in DUEL_ENTRY_ONLY and m!=p.z_move): continue
         if m in CLIMA: q*=.40
         if m=='auroraveil' and p.ability!='Snow Warning': q*=.57
         if m in ('wonderroom','magicroom','watersport','mudsport'): q*=.42
@@ -806,7 +810,8 @@ def prepare_profile(p,context):
     """Compile ONE four-slot set per format, resource window and held item."""
     p=replace(p,context=context,selected=None,plan=(),preferred_types=(),preparation=ZERO,utility_slots=0,util=0.)
     raw=ELENCO[INDEX[p.key]]
-    pool=tuple(sorted(set(p.pool)))
+    pool=tuple(sorted(m for m in set(p.pool)
+                      if context!='duelo' or m not in DUEL_ENTRY_ONLY or m==p.z_move or p.is_max))
     available=[m for m in pool if card(p,m)[0]!='Status']
     plan=strategic_plan(raw,context,p)
     chosen=list(plan[3])

@@ -7,8 +7,14 @@ function offenseEvidence(ctx, prose) {
     if (!first) return "";
     const label = attack => ctx.isMax ? battleMovePresentation(ctx.token,attack.move).label : attack.name;
     const primary = label(first);
+    if (!ctx.isMax && first.id === "first-impression") {
+        const follow = second && !prose.includes(label(second)) ? ` Depois, ${label(second)} mantém a pressão.` : "";
+        return `First Impression só funciona como golpe de abertura ao entrar em campo.${follow}`;
+    }
     if (second && ctx.coverage.get(second.id) > 0 && label(second) !== primary) {
         const other = label(second);
+        if (!ctx.isMax && second.id === "first-impression")
+            return `First Impression é uma opção na entrada. Depois, a pressão fica por conta de ${primary}.`;
         if (!ctx.isMax && second.id === "freeze-dry" && first.type === "ice")
             return `${other} complementa ${primary} contra Pokémon de Água.`;
         return `${primary} é o ataque principal, com ${other} para os confrontos em que ele rende menos.`;

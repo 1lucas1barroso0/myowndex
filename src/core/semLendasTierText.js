@@ -725,6 +725,8 @@ const techniques = [
     ["defog","Defog ajuda a limpar perigos do campo"],
     ["rapid-spin","Rapid Spin remove perigos do campo e pode aumentar a Velocidade"],
     ["stealth-rock","Stealth Rock desgasta adversários que entram em campo"],
+    ["spikes","Spikes desgasta adversários no chão quando entram em campo"],
+    ["taunt","Taunt impede temporariamente que o adversário use golpes de status"],
     ["toxic-spikes","Toxic Spikes pode envenenar adversários que entram em campo"],
     ["leech-seed","Leech Seed desgasta o alvo e recupera HP"],
     ["will-o-wisp","Will-O-Wisp pode queimar e enfraquecer atacantes físicos"],

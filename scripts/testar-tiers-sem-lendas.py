@@ -150,3 +150,10 @@ assert direct(fixture('dreameater','hypnosis'),'dreameater').any()
 for move in ('burnup','doubleshock','fling','belch','steelroller'):
     if move in m['CONTEST']: assert not m['action_available'](fixture(move),move)
 print("Setup sequencing, action requirements and invalid-set rejection passed.")
+
+
+# Hazards that trigger on entry cannot buy a slot or utility in a true 1×1.
+for move in ('spikes','stealthrock','toxicspikes','stickyweb','roar','whirlwind'):
+    p=fixture('xscissor',move)
+    assert move not in resolve(p,'duelo').moves
+    assert move in resolve(p,'equipe').moves

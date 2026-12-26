@@ -46,6 +46,8 @@ def check_window(context):
                     legal=(raw['abilities'] if p.kind not in ('Mega','Mega Z','Primal','Ultra','Terapagos Stellar')
                            else [raw['routes'][int(key)][3]])
                     require(p.ability in legal and p.ability!='Battle Bond',context,uid,p.ability)
+                if context=='duelo' and not p.is_max:
+                    require(not (set(p.moves) - {p.z_move}) & m['DUEL_ENTRY_ONLY'],uid,'entry-only move in a duel')
                 expected=m['strategic_plan'](raw,context,replace(p,plan=()))
                 require(expected==p.plan,context,uid,'different tactical plan')
                 require(all(m['action_available'](p,move) for move in p.plan[3]),context,uid,'unavailable action')

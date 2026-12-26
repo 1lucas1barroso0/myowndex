@@ -74,6 +74,10 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                         assert.ok(paragraphs[i].includes(selectedAbility),id);
                         const cited = [...offense.map(([n])=>n),...utility,...sequence];
                         assert.ok(selected.length>=1 && selected.length<=4,id);
+                        if(i===0 && !["dyna","gmax"].includes(shown.gimmick)) {
+                            const entryOnly=["stealth-rock","spikes","toxic-spikes","sticky-web","roar","whirlwind"];
+                            assert.ok(selected.every(move=>move===byFormat[i][7] || !entryOnly.includes(semLendasData.moves[move])),id);
+                        }
                         assert.ok(cited.every(move=>selected.includes(move)),id);
                         assert.equal(builds[i].ability,selectedAbility,id);
                         assert.deepEqual(builds[i].moves,selected.map(move=>formatEnglishName(semLendasData.moves[move])),id);

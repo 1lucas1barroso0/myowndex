@@ -1,4 +1,4 @@
-"""Replay the highest rated format without ordinary items. Keep the selected moves and their marginal coverage."""
+"""Replay every format without ordinary items. Keep the selected moves and their marginal coverage."""
 from pathlib import Path
 import runpy,sys,json,os
 from multiprocessing import get_context
@@ -15,7 +15,7 @@ def replay(context):
         for i,(raw,o) in enumerate(zip(ELENCO,opts)):
             for key,p in o.items():
                 uid=raw['id']+':'+key
-                if uid not in rows or np.argmax(rows[uid][1:5])!=ROLES.index(context):continue
+                if uid not in rows:continue
                 parts=golpes(p,p.moves,target)
                 best=np.zeros(N);best[i]=1e6
                 picked=[]
@@ -30,6 +30,7 @@ def replay(context):
                 result[mode+'|'+uid]=[p.ability,p.tera or p.z_type or '',picked[:2],utility,plan[2],plan[3]]
     return result
 with get_context('fork').Pool(4) as pool:
-    allrows={k:v for r in pool.map(replay,ROLES) for k,v in r.items()}
+    by_format=pool.map(replay,ROLES)
+allrows={key:[rows[key] for rows in by_format] for key in by_format[0]}
 assert len(allrows)==sum(map(len,ratings.values()))
 (folder/f'{group}-readings.json').write_text(json.dumps(allrows))

@@ -1064,5 +1064,9 @@ const vocabulary = { types, statNames, techniques, abilityFacts, maxEffects };
 export function optionReading(entry, shown, mode) {
     const source = entry.openRanking ? openEvidence : restrictedEvidence;
     const evidence = source[mode + "|" + entry.id + ":" + shown.optionKey];
-    return describeOption(entry, shown, mode, evidence, vocabulary);
+    const best = describeOption(entry, shown, mode, evidence, vocabulary);
+    if (!evidence[6] || (shown.gimmick === "bond" && !entry.nativeBond)) return best;
+    const builds = evidence[6].map((row, format) =>
+        describeOption(entry, shown, mode, row, vocabulary, format)[0]);
+    return [...builds, ...best.slice(1)];
 }

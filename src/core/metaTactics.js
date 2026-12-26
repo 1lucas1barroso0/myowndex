@@ -27,15 +27,15 @@ function tierEvidence(ctx, mode) {
         const direction = rating.orderScore > other.ratings[mode].orderScore ? "à frente" : "atrás";
         return `A média dos quatro formatos dá o tier ${rating.tier}. A nota arredondada empata com a de ${other.name}, mas a nota exata deixa esta opção ${direction}.`;
     }
-    return `A classificação geral combina os quatro formatos. A build acima é a do formato em que esta opção se sai melhor.`;
+    return "O tier geral reúne os resultados dos quatro formatos.";
 }
 
 const contexts = ["No duelo", "Em duplas", "Em grupo", "No individual 6×6"];
 
-export function describeOption(entry, shown, mode, evidence, lexicon) {
+export function describeOption(entry, shown, mode, evidence, lexicon, formatOverride) {
     const [ability, element, pairs, support, plan, required] = evidence;
     const { formats } = shown.ratings[mode];
-    const format = formats.indexOf(Math.max(...formats));
+    const format = formatOverride ?? formats.indexOf(Math.max(...formats));
     const kind = shown.gimmick || "base";
     const moveNames = [...new Set([...pairs.map(([index])=>index),...support,...required])]
         .map(index=>name(semLendasData.moves[index]));
@@ -74,10 +74,12 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     const explanation = snowBlizzard
         ? `${contexts[format]}, Snow Warning traz neve assim que ${entry.name} entra em campo. Na neve, Blizzard dispensa a rolagem de acerto.`
         : strategy;
-    const forcesSwitch = !isMax && required.some(index=>["roar","whirlwind"].includes(semLendasData.moves[index]));
+    const forcesSwitch = format !== 0 && !isMax && required.some(index=>["roar","whirlwind"].includes(semLendasData.moves[index]));
     const followUp = forcesSwitch ? `${list} força a troca de um rival, o que corta o efeito dos aumentos que ele acumulou.`
         : snowBlizzard && list ? `O conjunto avaliado também usa ${list}.` : "";
     const openingText = forcesSwitch && !snowBlizzard ? opening + "." : explanation;
     const offense = offenseEvidence(ctx,openingText);
-    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp,build].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
+    const veil = !isMax && ability === "Snow Warning" && support.some(index=>semLendasData.moves[index]==="aurora-veil")
+        ? "A neve também permite usar Aurora Veil para proteger a equipe." : "";
+    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp,veil,build].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
 }

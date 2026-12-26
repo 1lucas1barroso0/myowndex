@@ -42,7 +42,7 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
             const {formats,tier,score,orderScore,place,places}=shown.ratings[mode];
             const entry=shown.entry||shown;
             const id=entry.id+":"+shown.optionKey;
-            const [ability,,attacks,status,kind,required]=readings[mode+"|"+id];
+            const [ability,,attacks,status,kind,required,byFormat]=readings[mode+"|"+id];
             const pool=new Set((/^[0-9]+$/.test(shown.optionKey)?entry.routes[Number(shown.optionKey)][2]:entry.moves)
                 .map(i=>normalize(semLendasData.moves[i])));
             const moves=new Set([...attacks.map(([n])=>n),...status,...required].map(i=>normalize(semLendasData.moves[i])));
@@ -55,7 +55,7 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
             const paragraphs=optionReading(entry,shown,mode);
             const text=paragraphs.join(" ");
             const custom=shown.gimmick==="bond" && !entry.nativeBond;
-            assert.equal(paragraphs.length,custom ? 1 : 2,id);
+            assert.equal(paragraphs.length,custom ? 1 : byFormat ? 5 : 2,id);
             assert.ok(paragraphs.every(p=>p.trim()===p && p.endsWith(".")),id+" "+text);
             if(custom) {
                 assert.match(text,/Battle Bond/,id);
@@ -63,8 +63,20 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                 assert.equal(places,undefined);
             } else {
                 const best=formats.indexOf(Math.max(...formats));
-                const context=["No duelo,","Em duplas,","Em grupo,","No individual 6×6,"][best];
-                assert.ok(text.startsWith(context),id+" "+text);
+                const contexts=["No duelo,","Em duplas,","Em grupo,","No individual 6×6,"];
+                const bestText=paragraphs[byFormat ? best : 0];
+                assert.ok(bestText.startsWith(contexts[best]),id+" "+text);
+                if(byFormat) {
+                    assert.deepEqual(byFormat[best],[ability,readings[mode+"|"+id][1],attacks,status,kind,required],id);
+                    for(const [i,[selectedAbility,,offense,utility,,sequence]] of byFormat.entries()) {
+                        assert.ok(paragraphs[i].startsWith(contexts[i]),id);
+                        assert.ok(paragraphs[i].includes(selectedAbility),id);
+                        for(const move of new Set([...offense.map(([n])=>n),...utility,...sequence])) {
+                            assert.ok(pool.has(normalize(semLendasData.moves[move])),id);
+                            assert.ok(paragraphs[i].includes(formatEnglishName(semLendasData.moves[move])),id);
+                        }
+                    }
+                }
                 if(shown.gimmick==="dyna" || shown.gimmick==="gmax") {
                     assert.match(text,/Max |Dynamax|Gigantamax/,id);
                     assert.doesNotMatch(text,/nocaute instantâneo|forçar a troca|use Protect/i,id);
@@ -72,13 +84,13 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                     // The displayed plan must use the actual evaluated sequence, even
                     // when another utility move comes first in the compact data.
                     const letters=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
-                    const line=letters(paragraphs[0]);
+                    const line=letters(bestText);
                     for(const move of required) {
                         const label=formatEnglishName(semLendasData.moves[move]);
                         assert.ok(line.includes(letters(label)),id+" "+label+" · "+paragraphs[0]);
                     }
                 }
-                if(!best) assert.doesNotMatch(text,/seu parceiro|seus aliados|traga um aliado|rival precisa decidir se troca/i,id);
+                if(!best) assert.doesNotMatch(bestText,/seu parceiro|seus aliados|traga um aliado|rival precisa decidir se troca/i,id);
                 positions.push({place,orderScore});
                 assert.ok(places.every(n=>n>=1 && n<=all.length));
             }
@@ -114,7 +126,8 @@ function baseReading(id, key="restricted") {
     const entry={...pool.find(p=>p.id===id),optionKey:"base"};
     const formats=data[key].without[id+":base"].slice(1,5);
     entry.ratings={without:{formats}};
-    return optionReading(entry,entry,"without");
+    const paragraphs=optionReading(entry,entry,"without");
+    return [paragraphs.length===4 ? paragraphs[formats.indexOf(Math.max(...formats))] : paragraphs[0]];
 }
 
 test("the explanation names the evaluated ability and combination",()=>{

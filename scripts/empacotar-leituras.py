@@ -6,12 +6,17 @@ d=read('src/data/sem-lendas.json');b=read('src/data/vale-tudo-catalogo.json')
 moves=d['moves']+b['moves']
 def norm(s):return s.replace('-','').replace('visegrip','vicegrip')
 idx={norm(m):i for i,m in enumerate(moves)}
+def pack(row):
+    a,t,attacks,support,plan,required=row
+    return [a,t,[[idx[norm(m)],v] for m,v in attacks],[idx[norm(m)] for m in support],plan,[idx[norm(m)] for m in required]]
 for group in ['restricted','open']:
     data=read(Path(sys.argv[1])/f'{group}-readings.json')
     options=read(f'src/data/meta-opcoes-{group}.json')
     out={}
     for mode,entries in options.items():
         for k in entries:
-            a,t,attacks,support,plan,required=data[mode+'|'+k]
-            out[mode+'|'+k]=[a,t,[[idx[norm(m)],v] for m,v in attacks],[idx[norm(m)] for m in support],plan,[idx[norm(m)] for m in required]]
+            key=mode+'|'+k
+            formats=[pack(row) for row in data[key]]
+            best=max(range(4),key=lambda i:entries[k][i+1])
+            out[key]=formats[best]+[formats]
     Path(f'src/data/meta-leituras-{group}.json').write_text(json.dumps(out,separators=(',',':'))+'\n')

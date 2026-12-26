@@ -50,8 +50,9 @@ def check_window(context):
                 if not equip: continue
                 for mode in ('without','with') if key=='base' else ('with',):
                     rating=options[mode][uid]
-                    if contexts[int(np.argmax(rating[1:5]))]!=context: continue
-                    a,element,attacks,status,plan,required=proof[mode+'|'+uid]
+                    record=proof[mode+'|'+uid]
+                    require(len(record[6])==4 and record[:6]==record[6][int(np.argmax(rating[1:5]))],uid,'format coverage')
+                    a,element,attacks,status,plan,required=record[6][contexts.index(context)]
                     cited={norm(catalog[i]) for i in status+required+[n for n,_ in attacks]}
                     require(cited<={norm(move) for move in p.moves},context,uid,'text outside set')
                     require(a==p.ability and element==(p.tera or p.z_type or '') and plan==p.plan[2]

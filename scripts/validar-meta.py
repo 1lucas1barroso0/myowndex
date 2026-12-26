@@ -54,8 +54,9 @@ def check_window(context):
                     rating=options[mode][uid]
                     record=proof[mode+'|'+uid]
                     require(len(record[6])==4 and record[:6]==record[6][int(np.argmax(rating[1:5]))][:6],uid,'format coverage')
-                    a,element,attacks,status,plan,required,selected=record[6][contexts.index(context)]
+                    a,element,attacks,status,plan,required,selected,z_move=record[6][contexts.index(context)]
                     require([norm(catalog[i]) for i in selected]==[norm(move) for move in p.moves],context,uid,'complete build')
+                    require((norm(catalog[z_move]) if z_move is not None else '')==norm(p.z_move),context,uid,'Z-Move source')
                     cited={norm(catalog[i]) for i in status+required+[n for n,_ in attacks]}
                     require(cited<={norm(move) for move in p.moves},context,uid,'text outside set')
                     require(a==p.ability and element==(p.tera or p.z_type or '') and plan==p.plan[2]

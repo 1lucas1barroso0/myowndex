@@ -7,8 +7,8 @@ moves=d['moves']+b['moves']
 def norm(s):return s.replace('-','').replace('visegrip','vicegrip')
 idx={norm(m):i for i,m in enumerate(moves)}
 def pack(row):
-    a,t,attacks,support,plan,required,selected=row
-    return [a,t,[[idx[norm(m)],v] for m,v in attacks],[idx[norm(m)] for m in support],plan,[idx[norm(m)] for m in required],[idx[norm(m)] for m in selected]]
+    a,t,attacks,support,plan,required,selected,z_move=row
+    return [a,t,[[idx[norm(m)],v] for m,v in attacks],[idx[norm(m)] for m in support],plan,[idx[norm(m)] for m in required],[idx[norm(m)] for m in selected],idx[norm(z_move)] if z_move else None]
 for group in ['restricted','open']:
     data=read(Path(sys.argv[1])/f'{group}-readings.json')
     options=read(f'src/data/meta-opcoes-{group}.json')

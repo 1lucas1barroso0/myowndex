@@ -27,7 +27,7 @@ def replay(context):
                 cited={a for a,_ in picked}|set(utility)|set(plan[3])
                 if not cited<=set(p.moves) or len(cited)>4:
                     raise ValueError((uid,context,p.moves,cited))
-                result[mode+'|'+uid]=[p.ability,p.tera or p.z_type or '',picked[:2],utility,plan[2],plan[3],p.moves]
+                result[mode+'|'+uid]=[p.ability,p.tera or p.z_type or '',picked[:2],utility,plan[2],plan[3],p.moves,p.z_move]
     return result
 with get_context('fork').Pool(4) as pool:
     by_format=pool.map(replay,ROLES)

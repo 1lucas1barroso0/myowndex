@@ -1,5 +1,5 @@
 """Store move indices, not duplicated display names. No score is changed."""
-import json,sys
+import base64,gzip,json,sys
 from pathlib import Path
 def read(p):return json.loads(Path(p).read_text())
 d=read('src/data/sem-lendas.json');b=read('src/data/vale-tudo-catalogo.json')
@@ -19,4 +19,6 @@ for group in ['restricted','open']:
             formats=[pack(row) for row in data[key]]
             best=max(range(4),key=lambda i:entries[k][i+1])
             out[key]=formats[best][:6]+[formats]
-    Path(f'src/data/meta-leituras-{group}.json').write_text(json.dumps(out,separators=(',',':'))+'\n')
+    packed=json.dumps(out,separators=(',',':')).encode()
+    payload=base64.b64encode(gzip.compress(packed,mtime=0)).decode('ascii')
+    Path(f'src/data/meta-leituras-{group}.json').write_text(json.dumps(payload)+'\n')

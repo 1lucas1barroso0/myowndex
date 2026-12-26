@@ -3,9 +3,8 @@
 import { semLendasBattleForms, semLendasMatchup, semLendasMoveClass, semLendasMoves, semLendasRanking, semLendasData } from "./semLendas.js";
 import { formatEnglishName } from "./names.js";
 
-import openEvidence from "../data/meta-leituras-open.json" with {type:"json"};
-import restrictedEvidence from "../data/meta-leituras-restricted.json" with {type:"json"};
-import { describeOption } from "./metaTactics.js";
+import { metaEvidence } from "./metaEvidence.js";
+import { describeOption, describeFormatBuild } from "./metaTactics.js";
 
 const types = { normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico", grass: "Planta",
     ice: "Gelo", fighting: "Lutador", poison: "Veneno", ground: "Terra", flying: "Voador",
@@ -1062,7 +1061,7 @@ export function semLendasBattleReading(entry, mode, shown=entry) {
 
 const vocabulary = { types, statNames, techniques, abilityFacts, maxEffects };
 export function optionReading(entry, shown, mode) {
-    const source = entry.openRanking ? openEvidence : restrictedEvidence;
+    const source = metaEvidence(Boolean(entry.openRanking));
     const evidence = source[mode + "|" + entry.id + ":" + shown.optionKey];
     const bestFormat = shown.ratings[mode].formats.indexOf(Math.max(...shown.ratings[mode].formats));
     const best = describeOption(entry, shown, mode, evidence[6]?.[bestFormat] ?? evidence, vocabulary);
@@ -1071,4 +1070,10 @@ export function optionReading(entry, shown, mode) {
         describeOption(entry, shown, mode, row, vocabulary, format)[0]);
     const summary = best[1] || "";
     return [...builds, [summary,"As builds acima são as versões sem itens opcionais."].filter(Boolean).join(" ")];
+}
+
+export function optionFormatBuilds(entry, shown, mode) {
+    const source = metaEvidence(Boolean(entry.openRanking));
+    const evidence = source[mode + "|" + entry.id + ":" + shown.optionKey];
+    return evidence[6].map((row, index) => describeFormatBuild(entry, shown, row, vocabulary, index));
 }

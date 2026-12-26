@@ -526,3 +526,12 @@ html .app-root.game-edition.handheld-edition .sl-area .sl-mode-switch button { m
 .sl-choice-grid label:has(:checked){background:color-mix(in srgb,#008d64 15%,transparent)}
 .sl-filter-panel .sl-mechanics-filter summary {white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 .sl-tier-reading p {line-height:1.5;text-wrap:pretty}
+
+.sl-format-builds { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.55rem; min-width:0; }
+.sl-format-build { min-width:0; display:grid; align-content:start; gap:.45rem; border:1px solid var(--ui-line); border-radius:.6rem; background:var(--ui-raised); padding:.65rem; }
+.sl-format-build-head { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.25rem .55rem; }
+.sl-format-build-head h4 { margin:0; font-size:1rem; color:var(--ui-ink); }
+.sl-format-build-head strong { white-space:nowrap; color:var(--ui-ink); }
+.sl-format-build-data { display:grid; gap:.3rem; margin:0; }
+.sl-format-build-data dt { color:var(--ui-muted); font-size:.8rem; font-weight:600; }
+.sl-format-build-data dd { color:var(--ui-ink); margin:0; overflow-wrap:anywhere; }

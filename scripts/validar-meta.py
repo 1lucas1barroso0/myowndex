@@ -6,6 +6,8 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
+import base64
+import gzip
 import numpy as np
 
 folder,group=Path(sys.argv[1]),sys.argv[2]
@@ -18,7 +20,7 @@ def read(path):
 
 data=Path('src/data')
 options=read(data/f'meta-opcoes-{group}.json')
-proof=read(data/f'meta-leituras-{group}.json')
+proof=json.loads(gzip.decompress(base64.b64decode(read(data/f'meta-leituras-{group}.json'))))
 catalog=read(data/'sem-lendas.json')['moves']+read(data/'vale-tudo-catalogo.json')['moves']
 def norm(move):
     return move.replace('-','').replace('visegrip','vicegrip')

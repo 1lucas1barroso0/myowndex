@@ -32,22 +32,16 @@ function tierEvidence(ctx, mode) {
 
 const contexts = ["No duelo", "Em duplas", "Em grupo", "No individual 6×6"];
 
-export function describeOption(entry, shown, mode, evidence, lexicon, formatOverride) {
+export function describeFormatBuild(entry, shown, evidence, lexicon, format) {
     const [ability, element, pairs, support, plan, required, selected] = evidence;
-    const { formats } = shown.ratings[mode];
-    const format = formatOverride ?? formats.indexOf(Math.max(...formats));
     const kind = shown.gimmick || "base";
-    const moveNames = (selected ?? [...new Set([...pairs.map(([index])=>index),...support,...required])])
-        .map(index=>name(semLendasData.moves[index]));
-    const movesText = moveNames.length ? ` Golpes: ${moveNames.join(", ")}.` : "";
+    const indices = selected ?? [...new Set([...pairs.map(([index])=>index),...support,...required])];
+    const moves = indices.map(index=>name(semLendasData.moves[index]));
     const type = lexicon.types[element.toLowerCase()] || element;
-    const activation = kind === "tera" ? ` Terastalize no tipo ${type}.`
-        : kind === "stellar" ? " Use o Tera Estelar."
-        : kind === "z" && type ? ` Use o Cristal Z do tipo ${type}.`
+    const activation = kind === "tera" && type ? `Tipo Tera ${type}`
+        : kind === "stellar" ? "Tera Estelar"
+        : kind === "z" && type ? `Cristal Z do tipo ${type}`
         : "";
-    const build = `Habilidade: ${ability}.${movesText}${activation}`;
-    if (kind === "bond" && !entry.nativeBond)
-        return [`${build} Battle Bond depende de um nocaute direto e fica fora da classificação.`];
 
     const isMax = kind === "dyna" || kind === "gmax";
     const token = { gimmickState: {active:kind}, speciesName:entry.species, formName:entry.form };
@@ -56,30 +50,49 @@ export function describeOption(entry, shown, mode, evidence, lexicon, formatOver
         const [type, category] = semLendasMoveClass(id,shown.version);
         return {id,name:name(id),move:{name:id,type:{name:type},damage_class:{name:category}}};
     });
-    const ctx = {entry,shown,format,isMax,token,attacks,
-        coverage:new Map(pairs.map(([index,count])=>[semLendasData.moves[index],count]))};
-    const roles = {
-        setup:"a combinação de preparo e ataque", sustain:"a combinação de recuperação e ataque",
-        support:"o apoio à equipe", pivot:"a capacidade de trocar mantendo a iniciativa",
-        attrition:"o desgaste ao longo da luta", disrupt:"a capacidade de interromper a estratégia rival",
-        pass:"a transferência de aumentos a um aliado", moody:"o acúmulo de aumentos ao longo da luta",
-    };
-    const moves = [...new Set(required.length ? required : support)].map(index=>name(semLendasData.moves[index]));
-    const list = moves.length > 1 ? moves.slice(0,-1).join(", ") + " e " + moves.at(-1) : moves[0];
-    const opening = `${contexts[format]}, ${entry.name} joga com ${ability}`;
-    const strategy = list && !isMax ? `${opening}. O forte é ${roles[plan] || "a combinação de golpes"} com ${list}.`
-        : `${opening}${isMax ? ` durante o ${kind==="gmax" ? "Gigantamax" : "Dynamax"}` : ""}.`;
+    const ctx = {isMax,token,attacks,coverage:new Map(pairs.map(([index,count])=>[semLendasData.moves[index],count]))};
+    const actionNames = required.map(index=>name(semLendasData.moves[index]));
+    const [first, second] = actionNames;
     const abilityFact = lexicon.abilityFacts[ability.toLowerCase().replace(/[' ]+/g,"-")];
     const snowBlizzard = !isMax && ability === "Snow Warning" && attacks.some(attack=>attack.id==="blizzard");
-    const explanation = snowBlizzard
-        ? `${contexts[format]}, Snow Warning traz neve assim que ${entry.name} entra em campo. Na neve, Blizzard dispensa a rolagem de acerto.`
-        : strategy;
-    const forcesSwitch = format !== 0 && !isMax && required.some(index=>["roar","whirlwind"].includes(semLendasData.moves[index]));
-    const followUp = forcesSwitch ? `${list} força a troca de um rival, o que corta o efeito dos aumentos que ele acumulou.`
-        : snowBlizzard && list ? `O conjunto avaliado também usa ${list}.` : "";
-    const openingText = forcesSwitch && !snowBlizzard ? opening + "." : explanation;
-    const offense = offenseEvidence(ctx,openingText);
-    const veil = !isMax && ability === "Snow Warning" && support.some(index=>semLendasData.moves[index]==="aurora-veil")
-        ? "A neve também permite usar Aurora Veil para proteger a equipe." : "";
-    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp,veil,build].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
+    const veil = !isMax && ability === "Snow Warning" && support.some(index=>semLendasData.moves[index]==="aurora-veil");
+    const switchMove = format !== 0 && required.find(index=>["roar","whirlwind"].includes(semLendasData.moves[index]));
+    const tactics = [];
+
+    if (snowBlizzard) tactics.push("Snow Warning traz neve na entrada, e Blizzard dispensa a rolagem de acerto enquanto ela durar.");
+    else if (ability === "Imposter") tactics.push("Imposter deixa você copiar o adversário ao entrar em campo.");
+    else if (abilityFact) tactics.push(abilityFact+".");
+
+    if (isMax) {
+        const move = attacks[0] && battleMovePresentation(token,attacks[0].move);
+        if (move) tactics.push(`${attacks[0].name} vira ${move.label} durante o ${kind==="gmax" ? "Gigantamax" : "Dynamax"}.`);
+        else tactics.push(`A estratégia considera a forma ${kind==="gmax" ? "Gigantamax" : "Dynamax"}.`);
+    } else if (plan === "setup" && first && second) {
+        const prep = lexicon.techniques.find(([id])=>id===semLendasData.moves[required[0]])?.[1];
+        tactics.push(prep ? `${prep}. ${second} aproveita esse aumento.` : `A sequência combina o preparo com ${first} e o ataque com ${second}.`);
+    } else if (switchMove !== undefined && switchMove !== false) {
+        tactics.push(`${name(semLendasData.moves[switchMove])} pode forçar a troca de um rival e tirar de campo quem vinha se fortalecendo.`);
+    } else {
+        const facts = required.map(index=>lexicon.techniques.find(([id])=>id===semLendasData.moves[index])?.[1]).filter(Boolean);
+        if (facts.length) tactics.push(...facts.slice(0,2).map(fact=>fact+"."));
+        else if (first) tactics.push(`${first} é ${plan==="sustain" ? "o golpe de recuperação da build" : "a peça central da estratégia"}.`);
+    }
+
+    const offense = offenseEvidence(ctx,tactics.join(" "));
+    if (offense) tactics.push(offense);
+    if (veil) tactics.push("A mesma neve permite usar Aurora Veil para proteger a equipe.");
+    return {ability,moves,activation,strategy:tactics.join(" ")};
+}
+
+export function describeOption(entry, shown, mode, evidence, lexicon, formatOverride) {
+    const {formats} = shown.ratings[mode];
+    const format = formatOverride ?? formats.indexOf(Math.max(...formats));
+    const {ability,moves,activation,strategy} = describeFormatBuild(entry,shown,evidence,lexicon,format);
+    const moveText = moves.length ? ` Golpes: ${moves.join(", ")}.` : "";
+    const build = `Habilidade: ${ability}.${moveText}${activation ? ` ${activation}.` : ""}`;
+    if (shown.gimmick === "bond" && !entry.nativeBond)
+        return [`${build} Battle Bond depende de um nocaute direto e fica fora da classificação.`];
+
+    const reading = `${contexts[format]}, ${entry.name} usa esta build. ${strategy ? strategy+" " : ""}${build}`;
+    return [reading,tierEvidence({entry,shown},mode)].filter(Boolean);
 }

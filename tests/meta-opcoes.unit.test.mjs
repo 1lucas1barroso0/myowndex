@@ -5,11 +5,10 @@ import { buildOptions,optionTier,rankOptions } from "../src/core/metaGallery.js"
 import { semLendasData,openProfiles,semLendasBattleForms } from "../src/core/semLendas.js";
 import { nativeBond } from "../src/core/semLendasFormat.js";
 import { formatEnglishName } from "../src/core/names.js";
-import { optionReading } from "../src/core/semLendasTierText.js";
+import { optionReading, optionFormatBuilds } from "../src/core/semLendasTierText.js";
 import open from "../src/data/meta-opcoes-open.json" with {type:"json"};
 import restricted from "../src/data/meta-opcoes-restricted.json" with {type:"json"};
-import openEvidence from "../src/data/meta-leituras-open.json" with {type:"json"};
-import restrictedEvidence from "../src/data/meta-leituras-restricted.json" with {type:"json"};
+import { metaEvidence } from "../src/core/metaEvidence.js";
 const data={open,restricted};
 for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfiles]]) {
     const profiles=pool.map(p=>({...p,ratings:{},nativeBond:nativeBond(p.id,5),optionKey:"base"}));
@@ -36,7 +35,7 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
             else for(const form of forms.get(p.id)) assert.ok(list.some(q=>q.form===form.form && q.gimmick===form.gimmick),form.name);
         }
         const positions=[];
-        const readings=key==="open"?openEvidence:restrictedEvidence;
+        const readings=metaEvidence(key==="open");
         const normalize=m=>m.replaceAll("-","").replace("visegrip","vicegrip");
         for(const shown of all) {
             const {formats,tier,score,orderScore,place,places}=shown.ratings[mode];
@@ -67,6 +66,8 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                 const bestText=paragraphs[byFormat ? best : 0];
                 assert.ok(bestText.startsWith(contexts[best]),id+" "+text);
                 if(byFormat) {
+                    const builds=optionFormatBuilds(entry,shown,mode);
+                    assert.equal(builds.length,4,id);
                     assert.deepEqual(byFormat[best].slice(0,6),[ability,readings[mode+"|"+id][1],attacks,status,kind,required],id);
                     for(const [i,[selectedAbility,,offense,utility,,sequence,selected]] of byFormat.entries()) {
                         assert.ok(paragraphs[i].startsWith(contexts[i]),id);
@@ -74,6 +75,8 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                         const cited = [...offense.map(([n])=>n),...utility,...sequence];
                         assert.ok(selected.length>=1 && selected.length<=4,id);
                         assert.ok(cited.every(move=>selected.includes(move)),id);
+                        assert.equal(builds[i].ability,selectedAbility,id);
+                        assert.deepEqual(builds[i].moves,selected.map(move=>formatEnglishName(semLendasData.moves[move])),id);
                         for(const move of selected) {
                             assert.ok(pool.has(normalize(semLendasData.moves[move])),id);
                             assert.ok(paragraphs[i].includes(formatEnglishName(semLendasData.moves[move])),id);

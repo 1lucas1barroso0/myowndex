@@ -17,7 +17,7 @@ import { selectDexSpecies } from "../../core/dexCollection.js";
 import openOptions from "../../data/meta-opcoes-open.json";
 import regularOptions from "../../data/meta-opcoes-restricted.json";
 import { nativeBond } from "../../core/semLendasFormat.js";
-import { optionReading } from "../../core/semLendasTierText.js";
+import { optionReading, optionFormatBuilds } from "../../core/semLendasTierText.js";
 import { SEM_LENDAS_MODES } from "../../core/semLendasFormat.js";
 import {
     openProfiles, prepareSemLendasPartner, semLendasData,
@@ -128,14 +128,25 @@ const RULES = [
 ];
 
 const formats = ["Duelo · 1×1","Duplas · 2×2","Grupo · 3+","Individual · 6×6"];
-function Performance({entry,mode}) {
-    return <div className="sl-performance" aria-label="Desempenho por formato">
-        {formats.map((name,i)=>{
-            const place=standings[mode][i].get(entry.ratings[mode].formats[i]);
-            const tier=optionTier(Math.round(entry.ratings[mode].formats[i]*10)/10);
-            const total=choices[mode].all.length;
-            return <div key={name} style={{"--format-color":TIER_COLORS[tier]}}><span>{name}</span><strong>{displayNumber(place)}º <span className="sl-format-tier">{tier}</span></strong>
-                <i><b style={{width:100*(total-place)/Math.max(1,total-1)+"%"}}/></i></div>;
+function FormatBuilds({entry, shown, mode}) {
+    const builds = optionFormatBuilds(entry, shown, mode);
+    return <div className="sl-format-builds" aria-label="Builds por modalidade">
+        {builds.map(({ability, moves, activation, strategy}, i) => {
+            const rating = shown.ratings[mode].formats[i];
+            const place = standings[mode][i].get(rating);
+            const tier = optionTier(Math.round(rating*10)/10);
+            return <section key={formats[i]} className="sl-format-build" aria-label={formats[i]}>
+                <div className="sl-format-build-head">
+                    <h4>{formats[i]}</h4>
+                    <strong>{displayNumber(place)}º <span className="sl-format-tier" style={{"--format-color":TIER_COLORS[tier]}}>{tier}</span></strong>
+                </div>
+                {strategy && <p>{strategy}</p>}
+                <dl className="sl-format-build-data">
+                    <div><dt>Habilidade</dt><dd>{ability}</dd></div>
+                    <div><dt>Golpes</dt><dd>{moves.join(", ")}</dd></div>
+                    {activation && <div><dt>Ativação</dt><dd>{activation}</dd></div>}
+                </dl>
+            </section>;
         })}
     </div>;
 }
@@ -233,8 +244,8 @@ function ProfileDialog({ selected, mode, onClose, onAdd, teamFull }) {
                                 <p>{optionReading(entry, shown, mode)[0]}</p>
                             </section> : <section className="sl-tier-reading" style={{ "--sl-tier-accent": TIER_COLORS[ranking.tier] }} aria-label="Classificação competitiva">
                                 <div className="sl-tier-reading-head"><h3>{displayNumber(ranking.place)}º · Tier {ranking.tier}</h3><span>{SEM_LENDAS_MODES[mode]}</span></div>
-                                {optionReading(entry, shown, mode).map((line,i)=><p key={i} className={i?"sl-outcome":undefined}>{line}</p>)}
-                                <Performance entry={shown} mode={mode}/>
+                                <p className="sl-muted">A nota geral reúne os quatro formatos. As builds abaixo usam apenas os itens exigidos pela forma ou ativação.</p>
+                                <FormatBuilds entry={entry} shown={shown} mode={mode}/>
                             </section>}
                             {record && <div className="species-description sl-record-detail"><h3>{record.measure} <strong>{displayNumber(record.value)}</strong></h3>{record.explanation && <p>{record.explanation}</p>}</div>}
                             <section className="record-stats sl-profile-stats" aria-label="Atributos base">

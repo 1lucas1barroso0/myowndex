@@ -67,11 +67,14 @@ for(const [key,pool] of [["restricted",semLendasData.profiles],["open",openProfi
                 const bestText=paragraphs[byFormat ? best : 0];
                 assert.ok(bestText.startsWith(contexts[best]),id+" "+text);
                 if(byFormat) {
-                    assert.deepEqual(byFormat[best],[ability,readings[mode+"|"+id][1],attacks,status,kind,required],id);
-                    for(const [i,[selectedAbility,,offense,utility,,sequence]] of byFormat.entries()) {
+                    assert.deepEqual(byFormat[best].slice(0,6),[ability,readings[mode+"|"+id][1],attacks,status,kind,required],id);
+                    for(const [i,[selectedAbility,,offense,utility,,sequence,selected]] of byFormat.entries()) {
                         assert.ok(paragraphs[i].startsWith(contexts[i]),id);
                         assert.ok(paragraphs[i].includes(selectedAbility),id);
-                        for(const move of new Set([...offense.map(([n])=>n),...utility,...sequence])) {
+                        const cited = [...offense.map(([n])=>n),...utility,...sequence];
+                        assert.ok(selected.length>=1 && selected.length<=4,id);
+                        assert.ok(cited.every(move=>selected.includes(move)),id);
+                        for(const move of selected) {
                             assert.ok(pool.has(normalize(semLendasData.moves[move])),id);
                             assert.ok(paragraphs[i].includes(formatEnglishName(semLendasData.moves[move])),id);
                         }
@@ -127,7 +130,7 @@ function baseReading(id, key="restricted") {
     const formats=data[key].without[id+":base"].slice(1,5);
     entry.ratings={without:{formats}};
     const paragraphs=optionReading(entry,entry,"without");
-    return [paragraphs.length===4 ? paragraphs[formats.indexOf(Math.max(...formats))] : paragraphs[0]];
+    return [paragraphs.length>=4 ? paragraphs[formats.indexOf(Math.max(...formats))] : paragraphs[0]];
 }
 
 test("the explanation names the evaluated ability and combination",()=>{

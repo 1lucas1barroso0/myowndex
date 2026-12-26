@@ -33,11 +33,11 @@ function tierEvidence(ctx, mode) {
 const contexts = ["No duelo", "Em duplas", "Em grupo", "No individual 6×6"];
 
 export function describeOption(entry, shown, mode, evidence, lexicon, formatOverride) {
-    const [ability, element, pairs, support, plan, required] = evidence;
+    const [ability, element, pairs, support, plan, required, selected] = evidence;
     const { formats } = shown.ratings[mode];
     const format = formatOverride ?? formats.indexOf(Math.max(...formats));
     const kind = shown.gimmick || "base";
-    const moveNames = [...new Set([...pairs.map(([index])=>index),...support,...required])]
+    const moveNames = (selected ?? [...new Set([...pairs.map(([index])=>index),...support,...required])])
         .map(index=>name(semLendasData.moves[index]));
     const movesText = moveNames.length ? ` Golpes: ${moveNames.join(", ")}.` : "";
     const type = lexicon.types[element.toLowerCase()] || element;
@@ -66,7 +66,7 @@ export function describeOption(entry, shown, mode, evidence, lexicon, formatOver
     };
     const moves = [...new Set(required.length ? required : support)].map(index=>name(semLendasData.moves[index]));
     const list = moves.length > 1 ? moves.slice(0,-1).join(", ") + " e " + moves.at(-1) : moves[0];
-    const opening = `${contexts[format]}, ${entry.name} tem seu melhor desempenho com ${ability}`;
+    const opening = `${contexts[format]}, ${entry.name} joga com ${ability}`;
     const strategy = list && !isMax ? `${opening}. O forte é ${roles[plan] || "a combinação de golpes"} com ${list}.`
         : `${opening}${isMax ? ` durante o ${kind==="gmax" ? "Gigantamax" : "Dynamax"}` : ""}.`;
     const abilityFact = lexicon.abilityFacts[ability.toLowerCase().replace(/[' ]+/g,"-")];

@@ -1064,9 +1064,11 @@ const vocabulary = { types, statNames, techniques, abilityFacts, maxEffects };
 export function optionReading(entry, shown, mode) {
     const source = entry.openRanking ? openEvidence : restrictedEvidence;
     const evidence = source[mode + "|" + entry.id + ":" + shown.optionKey];
-    const best = describeOption(entry, shown, mode, evidence, vocabulary);
+    const bestFormat = shown.ratings[mode].formats.indexOf(Math.max(...shown.ratings[mode].formats));
+    const best = describeOption(entry, shown, mode, evidence[6]?.[bestFormat] ?? evidence, vocabulary);
     if (!evidence[6] || (shown.gimmick === "bond" && !entry.nativeBond)) return best;
     const builds = evidence[6].map((row, format) =>
         describeOption(entry, shown, mode, row, vocabulary, format)[0]);
-    return [...builds, ...best.slice(1)];
+    const summary = best[1] || "";
+    return [...builds, [summary,"As builds acima são as versões sem itens opcionais."].filter(Boolean).join(" ")];
 }

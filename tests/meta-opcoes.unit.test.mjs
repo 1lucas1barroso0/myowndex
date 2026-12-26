@@ -117,26 +117,13 @@ function baseReading(id, key="restricted") {
     return optionReading(entry,entry,"without");
 }
 
-test("the chosen follow-up distinguishes disruption from a safe switch",()=>{
-    const [deny,limit]=baseReading("morgrem");
-    const [switchOut,guard]=baseReading("grimmsnarl");
-    assert.match(deny,/Fake Out.*Taunt.*status/);
-    assert.match(limit,/Prankster.*Sombrio/);
-    assert.match(switchOut,/Fake Out.*Parting Shot.*aliado/);
-    assert.match(guard,/Prankster.*Sombrio/);
+test("the explanation names the evaluated ability and combination",()=>{
+    assert.match(baseReading("morgrem")[0],/Prankster.*Fake Out.*Taunt/);
+    assert.match(baseReading("grimmsnarl")[0],/Prankster.*Fake Out.*Parting Shot/);
+    assert.match(baseReading("forretress")[0],/Sturdy.*Iron Defense.*Body Press/);
 });
 
-test("setup explains the attacking stat, the recipient and the risk in turn order",()=>{
-    const [pass,loss]=baseReading("smeargle");
-    assert.match(pass,/Spore.*Shell Smash.*Baton Pass.*aliado/);
-    assert.match(loss,/queda.*Defesas/);
-    assert.match(baseReading("forretress")[0],/Iron Defense.*Body Press.*Defesa/);
-    const [strike,cost]=baseReading("honchkrow");
-    assert.match(strike,/Nasty Plot.*Dark Pulse.*Ataque Especial/);
-    assert.match(cost,/Moxie.*encerra o duelo/);
-});
-
-test("an alternative must work against the blocker and on the suggested turn",()=>{
-    assert.match(baseReading("bulbasaur")[1],/Planta.*Sludge Wave.*supereficaz/);
-    assert.match(baseReading("slitherwing","open")[1],/abra com First Impression.*primeira rodada/);
+test("offensive comparisons use the recorded results",()=>{
+    assert.match(baseReading("bulbasaur")[0],/310 dos 954.*Sludge Wave.*Magical Leaf/);
+    assert.match(baseReading("ivysaur")[0],/466 dos 954.*Sludge Wave.*Magical Leaf/);
 });

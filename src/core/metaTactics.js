@@ -14,7 +14,7 @@ function offenseEvidence(ctx, prose) {
         const other = label(second);
         if (primary !== other) {
             const sample = count === 1 ? "um dos " + total : count + " dos " + total;
-            return `Contra ${sample} adversários avaliados, ${other} tem desempenho ofensivo melhor que ${primary}.`;
+            return `${other} complementa ${primary} e rende mais em ${sample} confrontos avaliados.`;
         }
     }
     const count = ctx.coverage.get(first.id);
@@ -79,7 +79,7 @@ function tierEvidence(ctx, mode) {
         return `Mesmo ${formatsInProse[low]}, onde o desempenho é menor, ${ctx.entry.name} se mantém no tier ${highest}.`;
     }
     if (rating.tier === highest)
-        return `O desempenho ${strong} sustenta a média no tier ${highest}, apesar da queda para o tier ${lowest} ${weak}.`;
+        return `Mesmo com um resultado de tier ${lowest} ${weak}, o desempenho ${strong} mantém a média no tier ${highest}.`;
     return `O desempenho chega ao tier ${highest} ${strong}, mas cai para o tier ${lowest} ${weak}. Com os quatro formatos de mesmo peso, a média fica no tier ${rating.tier}.`;
 }
 
@@ -114,6 +114,14 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     const strategy = list && !isMax ? `${opening}. A avaliação destaca ${roles[plan] || "a combinação de golpes"} com ${list}.`
         : `${opening}${isMax ? ` durante o ${kind==="gmax" ? "Gigantamax" : "Dynamax"}` : ""}.`;
     const abilityFact = lexicon.abilityFacts[ability.toLowerCase().replace(/[' ]+/g,"-")];
-    const offense = offenseEvidence(ctx,strategy);
-    return [[strategy,abilityFact && abilityFact+".",offense].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
+    const snowBlizzard = !isMax && ability === "Snow Warning" && attacks.some(attack=>attack.id==="blizzard");
+    const explanation = snowBlizzard
+        ? `${contexts[format]}, Snow Warning traz neve assim que ${entry.name} entra em campo. Na neve, Blizzard dispensa a rolagem de acerto.`
+        : strategy;
+    const forcesSwitch = !isMax && required.some(index=>["roar","whirlwind"].includes(semLendasData.moves[index]));
+    const followUp = forcesSwitch ? `${list} força a troca de um rival, o que corta o efeito dos aumentos que ele acumulou.`
+        : snowBlizzard && list ? `O conjunto avaliado também usa ${list}.` : "";
+    const openingText = forcesSwitch && !snowBlizzard ? opening + "." : explanation;
+    const offense = offenseEvidence(ctx,openingText);
+    return [[openingText,!snowBlizzard && abilityFact && abilityFact+".",offense,followUp].filter(Boolean).join(" "),tierEvidence(ctx,mode)].filter(Boolean);
 }

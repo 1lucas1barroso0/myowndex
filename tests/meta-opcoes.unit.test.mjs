@@ -124,6 +124,6 @@ test("the explanation names the evaluated ability and combination",()=>{
 });
 
 test("offensive comparisons use the recorded results",()=>{
-    assert.match(baseReading("bulbasaur")[0],/310 dos 954.*Sludge Wave.*Magical Leaf/);
-    assert.match(baseReading("ivysaur")[0],/466 dos 954.*Sludge Wave.*Magical Leaf/);
+    assert.match(baseReading("bulbasaur")[0],/Sludge Wave.*Magical Leaf.*310 dos 954/);
+    assert.match(baseReading("ivysaur")[0],/Sludge Wave.*Magical Leaf.*466 dos 954/);
 });

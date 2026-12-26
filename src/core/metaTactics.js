@@ -4,7 +4,8 @@ import { semLendasZStatus } from "./battleGimmicks.js";
 import { battleMovePresentation } from "./battleMovePresentation.js";
 import { getAbilityMoveBlock, getMoveStatProfile, ignoresGhostTypeImmunity } from "./specialMechanics.js";
 import { isGrounded, moveHasTrait } from "./traitMechanics.js";
-import { semLendasData, semLendasMatchup, semLendasMoveClass } from "./semLendas.js";
+import { optionTier } from "./metaGallery.js";
+import { openProfiles, semLendasData, semLendasMatchup, semLendasMoveClass } from "./semLendas.js";
 
 // Read the actions selected together by the evaluator. Their storage order is
 // not necessarily turn order (notably sleep before boosts and Baton Pass).
@@ -601,6 +602,97 @@ function bondReading(ctx) {
     return [`${opening} ${attempt ? `Procure finalizar um alvo enfraquecido com ${attempt.name}. ` : ""}Uma vez por batalha, um nocaute direto aumenta Ataque, Ataque Especial e Velocidade. Sem esse nocaute, você luta sem o reforço.`];
 }
 
+// Only the best format has a replay of one full set. Its second attack is
+// measured against the first, not against zero. Neither count represents wins.
+function offenseEvidence(ctx, prose) {
+    const [first, second] = ctx.attacks;
+    if (!first) return "";
+    const total = (ctx.entry.openRanking ? openProfiles : semLendasData.profiles).length - 1;
+    const label = attack => ctx.isMax ? battleMovePresentation(ctx.token,attack.move).label : attack.name;
+    const primary = label(first);
+    if (second && ctx.coverage.get(second.id) > 0) {
+        const count = ctx.coverage.get(second.id);
+        const other = label(second);
+        if (primary !== other) {
+            const sample = count === 1 ? "um dos " + total : count + " dos " + total;
+            return `Contra ${sample} adversários avaliados, ${other} oferece mais pressão ofensiva que ${primary}.`;
+        }
+    }
+    const count = ctx.coverage.get(first.id);
+    if (!count) return "";
+    if (count < total) return `${primary} gera pressão ofensiva contra ${count} dos ${total} adversários avaliados.`;
+    if (!prose.includes(primary)) return `${primary} dá uma opção de ataque contra todos os adversários avaliados.`;
+    return "";
+}
+
+const formatsInProse = ["no duelo", "em duplas", "em grupo", "no individual de seis contra seis"];
+function formatList(indices) {
+    const names = indices.map(i => formatsInProse[i]);
+    return names.length < 2 ? names[0] : names.slice(0,-1).join(", ") + " e " + names.at(-1);
+}
+
+// Compare the selected form to its own base, or explain an actual rounded tie
+// using the adjacent entry already supplied by rankOptions. Only compare totals
+// by the stored pre-rounding key, never by re-averaging displayed numbers.
+function comparison(ctx, rating, mode) {
+    const form = ctx.shown !== ctx.entry;
+    const other = form ? ctx.entry.ratings?.[mode] : rating.peer?.ratings[mode];
+    if (!other || !Number.isFinite(rating.orderScore) || rating.orderScore === other.orderScore) return "";
+    if (!form && (rating.score !== other.score || rating.score === 100 || rating.score === 1)) return "";
+    const gains = [], losses = [];
+    rating.formats.forEach((value,i) => {
+        if (value > other.formats[i]) gains.push(i);
+        if (value < other.formats[i]) losses.push(i);
+    });
+    const ahead = rating.orderScore > other.orderScore;
+    const lead = ahead ? gains : losses;
+    const trade = ahead ? losses : gains;
+    if (!lead.length) return "";
+    const direction = ahead ? "acima" : "abaixo";
+    if (!form) {
+        const edge = ahead ? "A vantagem" : "A desvantagem";
+        return `A nota exibida empata com a de ${rating.peer.name}, mas ${edge.toLowerCase()} ${formatList(lead)} deixa esta opção ${direction} na média sem arredondamento.`;
+    }
+    if (trade.length) {
+        return `Em relação à opção sem ativação, o ganho ${formatList(gains)} ${ahead ? "compensa" : "não compensa"} a perda ${formatList(losses)} na média geral.`;
+    }
+    const best = lead.reduce((a,b) => Math.abs(rating.formats[a]-other.formats[a]) >= Math.abs(rating.formats[b]-other.formats[b]) ? a : b);
+    const shift = ahead ? "melhora" : "piora";
+    const scope = lead.length === 4 ? "nos quatro formatos" : formatList(lead);
+    const peak = lead.length === 4 ? `, sobretudo ${formatsInProse[best]}` : "";
+    return `Em relação à opção sem ativação, o desempenho ${shift} ${scope}${peak}.`;
+}
+
+function tierEvidence(ctx, mode) {
+    const rating = ctx.shown.ratings[mode];
+    if (!rating.tier) return "";
+    const contrast = comparison(ctx,rating,mode);
+    if (contrast) return contrast;
+    const tiers = rating.formats.map(value => optionTier(Math.round(value*10)/10));
+    const indices = tiers.map((_,i)=>i);
+    const highest = tiers[ctx.format];
+    const low = rating.formats.indexOf(Math.min(...rating.formats));
+    const lowest = tiers[low];
+    const strong = formatList(indices.filter(i=>tiers[i]===highest));
+    const weak = formatList(indices.filter(i=>tiers[i]===lowest));
+    if (highest === lowest) {
+        if (rating.formats[ctx.format] === rating.formats[low]) return `Os quatro formatos rendem a mesma nota no tier ${highest}.`;
+        return `Mesmo ${formatsInProse[low]}, onde o desempenho é menor, ${ctx.entry.name} se mantém no tier ${highest}.`;
+    }
+    if (rating.tier === highest)
+        return `O desempenho ${strong} sustenta a média no tier ${highest}, apesar da queda para o tier ${lowest} ${weak}.`;
+    return `O desempenho chega ao tier ${highest} ${strong}, mas cai para o tier ${lowest} ${weak}. Com os quatro formatos de mesmo peso, a média fica no tier ${rating.tier}.`;
+}
+
+function composeReading(ctx, mode, lead, detail) {
+    const play = [lead,detail].filter(Boolean).join(" ");
+    const ability = ctx.abilityFacts[ctx.token.ability];
+    const support = !ctx.isMax && ctx.status.find(id => !play.includes(name(id)) && barriers[id]);
+    const feature = ability && !play.includes(ctx.ability) ? ability : support ? barriers[support] : "";
+    const tactic = [lead,feature && feature+".",offenseEvidence(ctx,play)].filter(Boolean);
+    return [tactic.join(" "),[detail,tierEvidence(ctx,mode)].filter(Boolean).join(" ")].filter(Boolean);
+}
+
 // The evidence is one selected set in its best format. Never mix the moves in
 // the aggregated ratings, which also cover other formats and item choices.
 export function describeOption(entry, shown, mode, evidence, lexicon) {
@@ -622,7 +714,7 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     ctx.attacks = [...ctx.coverage.keys()].map(ctx.move);
     ctx.attack = ctx.attacks.find(m=>!neverFollow.has(m.id)) || ctx.attacks[0];
     if (kind === "bond" && !entry.nativeBond) return bondReading(ctx);
-    if (isMax) return maxPlay(ctx);
+    if (isMax) return composeReading(ctx,mode,...maxPlay(ctx));
 
     const hit = ["sustain","setup"].includes(plan) ? ctx.move(ctx.required[1]) : ctx.attack;
     const [play, risk] = selectPlan(ctx);
@@ -633,9 +725,9 @@ export function describeOption(entry, shown, mode, evidence, lexicon) {
     if (activation) {
         const repeatsHit = kind === "mega" && hit && extra?.includes(hit.name) && activation.includes(hit.name);
         const fits = extra && lead.length + activation.length + extra.length <= 355;
-        return [lead, fits && !repeatsHit && kind !== "bond" ? `${activation} ${extra}` : activation];
+        return composeReading(ctx,mode,lead,fits && !repeatsHit && kind !== "bond" ? `${activation} ${extra}` : activation);
     }
     const fact = ctx.abilityFacts[token.ability];
     const detail = extra || alternative(ctx,hit) || attackAdvice(ctx,hit) || exposure(ctx) || (fact && fact+".");
-    return [lead,detail].filter(Boolean);
+    return composeReading(ctx,mode,lead,detail);
 }

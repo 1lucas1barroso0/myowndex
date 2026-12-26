@@ -1,6 +1,5 @@
 import { formatEnglishName as name } from "./names.js";
 import { battleMovePresentation } from "./battleMovePresentation.js";
-import { optionTier } from "./metaGallery.js";
 import { semLendasData, semLendasMoveClass } from "./semLendas.js";
 
 function offenseEvidence(ctx, prose) {
@@ -18,63 +17,17 @@ function offenseEvidence(ctx, prose) {
     return "";
 }
 
-const formatsInProse = ["no duelo", "em duplas", "em grupo", "no individual de seis contra seis"];
-function formatList(indices) {
-    const names = indices.map(i => formatsInProse[i]);
-    return names.length < 2 ? names[0] : names.slice(0,-1).join(", ") + " e " + names.at(-1);
-}
-
-// Compare the selected form to its own base, or explain an actual rounded tie
-// using the adjacent entry already supplied by rankOptions. Only compare totals
-// by the stored pre-rounding key, never by re-averaging displayed numbers.
-function comparison(ctx, rating, mode) {
-    const form = ctx.shown !== ctx.entry;
-    const other = form ? ctx.entry.ratings?.[mode] : rating.peer?.ratings[mode];
-    if (!other || !Number.isFinite(rating.orderScore) || rating.orderScore === other.orderScore) return "";
-    if (!form && (rating.score !== other.score || rating.score === 100 || rating.score === 1)) return "";
-    const gains = [], losses = [];
-    rating.formats.forEach((value,i) => {
-        if (value > other.formats[i]) gains.push(i);
-        if (value < other.formats[i]) losses.push(i);
-    });
-    const ahead = rating.orderScore > other.orderScore;
-    const lead = ahead ? gains : losses;
-    const trade = ahead ? losses : gains;
-    if (!lead.length) return "";
-    const direction = ahead ? "acima" : "abaixo";
-    if (!form) {
-        const edge = ahead ? "A vantagem" : "A desvantagem";
-        return `A nota exibida empata com a de ${rating.peer.name}, mas ${edge.toLowerCase()} ${formatList(lead)} deixa esta opção ${direction} na média sem arredondamento.`;
-    }
-    if (trade.length) {
-        return `Em relação à opção sem ativação, o ganho ${formatList(gains)} ${ahead ? "compensa" : "não compensa"} a perda ${formatList(losses)} na média geral.`;
-    }
-    const best = lead.reduce((a,b) => Math.abs(rating.formats[a]-other.formats[a]) >= Math.abs(rating.formats[b]-other.formats[b]) ? a : b);
-    const shift = ahead ? "melhora" : "piora";
-    const scope = lead.length === 4 ? "nos quatro formatos" : formatList(lead);
-    const peak = lead.length === 4 ? `, sobretudo ${formatsInProse[best]}` : "";
-    return `Em relação à opção sem ativação, o desempenho ${shift} ${scope}${peak}.`;
-}
-
 function tierEvidence(ctx, mode) {
     const rating = ctx.shown.ratings[mode];
     if (!rating.tier) return "";
-    const contrast = comparison(ctx,rating,mode);
-    if (contrast) return contrast;
-    const tiers = rating.formats.map(value => optionTier(Math.round(value*10)/10));
-    const indices = tiers.map((_,i)=>i);
-    const highest = tiers[ctx.format];
-    const low = rating.formats.indexOf(Math.min(...rating.formats));
-    const lowest = tiers[low];
-    const strong = formatList(indices.filter(i=>tiers[i]===highest));
-    const weak = formatList(indices.filter(i=>tiers[i]===lowest));
-    if (highest === lowest) {
-        if (rating.formats[ctx.format] === rating.formats[low]) return `Os quatro formatos rendem a mesma nota no tier ${highest}.`;
-        return `Mesmo ${formatsInProse[low]}, onde o desempenho é menor, ${ctx.entry.name} se mantém no tier ${highest}.`;
+    const other = rating.peer;
+    const tie = other && rating.score === other.ratings[mode].score
+        && rating.orderScore !== other.ratings[mode].orderScore;
+    if (tie) {
+        const direction = rating.orderScore > other.ratings[mode].orderScore ? "à frente" : "atrás";
+        return `A média dos quatro formatos dá o tier ${rating.tier}. A nota arredondada empata com a de ${other.name}, mas a nota exata deixa esta opção ${direction}.`;
     }
-    if (rating.tier === highest)
-        return `O tier ${highest} vem da força ${strong}. ${weak[0].toUpperCase()+weak.slice(1)}, fica no tier ${lowest}.`;
-    return `O melhor desempenho é ${strong}, no tier ${highest}. ${weak[0].toUpperCase()+weak.slice(1)}, cai para o tier ${lowest}. O conjunto fica no tier ${rating.tier}.`;
+    return `A classificação geral combina os quatro formatos. A build acima é a do formato em que esta opção se sai melhor.`;
 }
 
 const contexts = ["No duelo", "Em duplas", "Em grupo", "No individual 6×6"];
